@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MacroView Next — 宏观经济数据浏览器 Demo</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Theme tokens scoped on #app (avoids :root overrides, supports live light/dark switch) */
+    #app[data-theme="light"] {
+      color-scheme: light;
+      --mv-bg: #f4f6f9;
+      --mv-surface: #ffffff;
+      --mv-surface-2: #f8fafc;
+      --mv-surface-hover: #f1f5f9;
+      --mv-border: #e2e8f0;
+      --mv-border-subtle: #edf2f7;
+      --mv-text: #0f172a;
+      --mv-text-muted: #64748b;
+      --mv-brand: #1677ff;
+      --mv-brand-fg: #ffffff;
+      --mv-brand-soft: rgba(22, 119, 255, 0.1);
+      --mv-series-1: #e4583e;
+      --mv-series-1-fill: rgba(228, 88, 62, 0.14);
+      --mv-series-2: #1677ff;
+      --mv-recession: rgba(148, 163, 184, 0.22);
+      --mv-grid: rgba(15, 23, 42, 0.07);
+      --mv-up: #dc2626;
+      --mv-up-bg: rgba(220, 38, 38, 0.1);
+      --mv-down: #059669;
+      --mv-down-bg: rgba(5, 150, 105, 0.1);
+      --mv-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    #app[data-theme="dark"] {
+      color-scheme: dark;
+      --mv-bg: #0b1120;
+      --mv-surface: #111827;
+      --mv-surface-2: #162033;
+      --mv-surface-hover: #1e293b;
+      --mv-border: #243045;
+      --mv-border-subtle: #1b2538;
+      --mv-text: #f1f5f9;
+      --mv-text-muted: #94a3b8;
+      --mv-brand: #38bdf8;
+      --mv-brand-fg: #082f49;
+      --mv-brand-soft: rgba(56, 189, 248, 0.14);
+      --mv-series-1: #fb7185;
+      --mv-series-1-fill: rgba(251, 113, 133, 0.18);
+      --mv-series-2: #38bdf8;
+      --mv-recession: rgba(148, 163, 184, 0.15);
+      --mv-grid: rgba(148, 163, 184, 0.12);
+      --mv-up: #f87171;
+      --mv-up-bg: rgba(248, 113, 113, 0.14);
+      --mv-down: #34d399;
+      --mv-down-bg: rgba(52, 211, 153, 0.14);
+      --mv-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    html, body { margin: 0; padding: 0; }
+    #app {
+      min-height: 100dvh;
+      background: var(--mv-bg);
+      color: var(--mv-text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+    .mv-card {
+      background: var(--mv-surface);
+      border: 1px solid var(--mv-border);
+      box-shadow: var(--mv-shadow);
+    }
+    .mv-scroll { scrollbar-width: thin; scrollbar-color: var(--mv-border) transparent; }
+    .mv-kpi-grid { container-type: inline-size; }
+    .mv-num { font-variant-numeric: tabular-nums; }
+    details summary { list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+    details[open] .mv-chevron { transform: rotate(90deg); }
+    dialog::backdrop { background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(4px); }
+    dialog.mv-drawer[open] { margin: 0; height: 100dvh; max-height: 100dvh; }
+    @media (prefers-reduced-motion: reduce) {
+      #app, .mv-chevron { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="app" data-theme="light">
+  <!-- Redirect Banner to Production Real-Data App -->
+  <div style="background:#1677ff;color:#ffffff;padding:8px 16px;font-size:13px;text-align:center;">
+    当前为静态模拟数据视觉原型。请访问 <strong><a href="../index.html" style="color:#ffffff;text-decoration:underline;">MacroView Next 生产级真实数据工作台 (../index.html) →</a></strong>
+  </div>
+  <!-- Sticky Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-[var(--mv-border)] bg-[var(--mv-surface)]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 lg:px-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="openDrawerBtn" type="button" aria-label="打开指标目录"
+          class="lg:hidden shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--mv-surface-hover)]">
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>目录</span>
+        </button>
+        <div class="flex items-baseline gap-1.5 select-none min-w-0">
+          <span class="text-base sm:text-lg font-extrabold tracking-tight text-[var(--mv-brand)] whitespace-nowrap">MACROVIEW</span>
+          <span class="hidden sm:inline-block whitespace-nowrap rounded bg-[var(--mv-brand-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--mv-brand)]">NEXT DEMO</span>
+        </div>
+        <nav class="hidden md:flex items-center gap-1 ml-3 text-xs font-medium">
+          <span class="rounded-md bg-[var(--mv-brand-soft)] px-2.5 py-1 text-[var(--mv-brand)]">数据浏览器</span>
+          <span class="px-2.5 py-1 text-[var(--mv-text-muted)]">现代化单页原型 · 响应式 + 暗黑模式</span>
+        </nav>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden sm:flex items-center rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2.5 py-1.5 text-xs text-[var(--mv-text-muted)]">
+          <svg class="h-3.5 w-3.5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="topSearch" type="search" placeholder="搜指标 (如 CPI / GDP / 黄金)" class="w-44 bg-transparent text-[var(--mv-text)] outline-none placeholder:text-[var(--mv-text-muted)]" />
+        </div>
+        <!-- Segmented Light / Dark Switch -->
+        <div role="group" aria-label="主题切换" class="inline-flex shrink-0 whitespace-nowrap rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] p-0.5 text-xs">
+          <button id="btnLight" type="button" class="theme-btn whitespace-nowrap rounded-md px-2 sm:px-2.5 py-1 font-medium transition-colors">☀ 浅色</button>
+          <button id="btnDark" type="button" class="theme-btn whitespace-nowrap rounded-md px-2 sm:px-2.5 py-1 font-medium transition-colors">🌙 暗黑</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Native <dialog> Sidebar Drawer -->
+  <dialog id="mobileDrawer" class="mv-drawer w-[300px] max-w-[85vw] border-r border-[var(--mv-border)] bg-[var(--mv-surface)] p-0 text-[var(--mv-text)]">
+    <div class="flex items-center justify-between border-b border-[var(--mv-border)] px-4 py-3">
+      <span class="text-sm font-semibold">宏观指标目录</span>
+      <button id="closeDrawerBtn" type="button" aria-label="关闭目录" class="rounded-md p-1 text-[var(--mv-text-muted)] hover:bg-[var(--mv-surface-hover)]">✕</button>
+    </div>
+    <div id="mobileSidebarHost" class="p-3 overflow-y-auto mv-scroll h-[calc(100dvh-53px)]"></div>
+  </dialog>
+
+  <!-- Main Responsive Layout -->
+  <div class="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:px-6">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:block">
+      <div class="mv-card sticky top-[72px] rounded-xl p-3 max-h-[calc(100dvh-92px)] flex flex-col">
+        <div id="desktopSidebarHost" class="flex flex-col min-h-0 flex-1"></div>
+      </div>
+    </aside>
+
+    <!-- Right Analysis Canvas -->
+    <main class="min-w-0 space-y-4">
+      <!-- Indicator Header & KPI Strip -->
+      <section class="mv-card rounded-xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="metaRegion" class="rounded-md bg-[var(--mv-brand-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--mv-brand)]"></span>
+              <span id="metaFreq" class="rounded-md border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2 py-0.5 text-xs text-[var(--mv-text-muted)]"></span>
+              <span id="metaSource" class="text-xs text-[var(--mv-text-muted)]"></span>
+            </div>
+            <h1 id="indicatorTitle" class="mt-2 text-xl sm:text-2xl font-bold tracking-tight"></h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="favBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mv-surface-hover)]">
+              <span id="favStar">☆</span><span>收藏</span>
+            </button>
+            <button id="aiBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--mv-brand)] px-3 py-1.5 text-xs font-semibold text-[var(--mv-brand-fg)] hover:opacity-90">
+              <span>✦ AI 解读提示词</span>
+            </button>
+          </div>
+        </div>
+        <div id="kpiGrid" class="mv-kpi-grid mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+      </section>
+      <!-- Interactive Chart Card -->
+      <section class="mv-card rounded-xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--mv-border-subtle)]">
+          <div class="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="显示周期" class="inline-flex rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] p-0.5 text-xs">
+              <button data-range="16" class="range-btn rounded-md px-2.5 py-1 font-medium">近4年</button>
+              <button data-range="32" class="range-btn rounded-md px-2.5 py-1 font-medium">近8年</button>
+              <button data-range="all" class="range-btn rounded-md px-2.5 py-1 font-medium">全部</button>
+            </div>
+            <div role="group" aria-label="图表类型" class="inline-flex rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] p-0.5 text-xs">
+              <button data-ctype="line" class="ctype-btn rounded-md px-2.5 py-1 font-medium">折线</button>
+              <button data-ctype="bar" class="ctype-btn rounded-md px-2.5 py-1 font-medium">柱状</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2.5 py-1 text-xs cursor-pointer select-none">
+              <input id="recessionToggle" type="checkbox" checked class="accent-[var(--mv-brand)]" />
+              <span class="text-[var(--mv-text-muted)]">美国衰退阴影</span>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-[var(--mv-text-muted)]">
+              <span>叠加对比:</span>
+              <select id="compareSelect" class="rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2 py-1 text-xs text-[var(--mv-text)] outline-none focus:border-[var(--mv-brand)]"></select>
+            </label>
+            <button id="csvBtn" type="button" class="inline-flex items-center gap-1 rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--mv-surface-hover)]">
+              ⬇ 导出 CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Legend & Live Status -->
+        <div id="chartLegend" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+        <!-- Canvas Chart Viewport -->
+        <div id="chartWrap" class="relative mt-2 h-[320px] sm:h-[380px] w-full select-none">
+          <canvas id="macroCanvas" class="block h-full w-full cursor-crosshair"></canvas>
+          <div id="chartTooltip" class="pointer-events-none hidden absolute z-20 min-w-[170px] rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface)]/95 p-2.5 text-xs shadow-lg backdrop-blur-sm"></div>
+        </div>
+      </section>
+
+      <!-- Methodology + Historical Data Table -->
+      <section class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <!-- Table Card -->
+        <div class="mv-card rounded-xl p-4 sm:p-5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--mv-border-subtle)]">
+            <h2 class="text-sm font-semibold">历史明细数据 <span id="tableCount" class="ml-1 text-xs font-normal text-[var(--mv-text-muted)]"></span></h2>
+            <div class="flex items-center gap-2 text-xs">
+              <button id="sortDateBtn" type="button" class="rounded-md border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2 py-1 hover:bg-[var(--mv-surface-hover)]">按时间 ⇅</button>
+              <button id="toggleRowsBtn" type="button" class="rounded-md border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2 py-1 hover:bg-[var(--mv-surface-hover)]">展开全部</button>
+            </div>
+          </div>
+          <div class="mt-2 overflow-x-auto mv-scroll">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--mv-border)] text-[var(--mv-text-muted)]">
+                  <th class="py-2 pr-3 font-medium">统计期</th>
+                  <th id="thPrimary" class="py-2 px-3 text-right font-medium">数值</th>
+                  <th class="py-2 px-3 text-right font-medium">较上期变化</th>
+                  <th id="thCompare" class="hidden py-2 pl-3 text-right font-medium">对比指标</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody" class="divide-y divide-[var(--mv-border-subtle)] mv-num"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Methodology & Quick Insights -->
+        <div class="mv-card rounded-xl p-4 sm:p-5 space-y-3 h-fit">
+          <h2 class="text-sm font-semibold">指标定义与观察要点</h2>
+          <p id="indicatorDesc" class="text-xs leading-relaxed text-[var(--mv-text-muted)]"></p>
+          <div class="rounded-lg border border-[var(--mv-border-subtle)] bg-[var(--mv-surface-2)] p-3 space-y-1.5 text-xs">
+            <div class="font-medium text-[var(--mv-text)]">Demo 升级亮点</div>
+            <ul class="space-y-1 text-[var(--mv-text-muted)] list-disc pl-4">
+              <li>流体响应式布局：窄屏自动折叠左侧目录至原生抽屉，告别原站 1200px 固定横向滚动条。</li>
+              <li>语义化亮/暗双主题：图表网格、衰退阴影、十字光标与数值色彩实时联动。</li>
+              <li>零注册双轴叠加：任选两项指标直接同框对比，一键生成结构化 AI 解读提示词。</li>
+            </ul>
+          </div>
+          <p class="text-[11px] text-[var(--mv-text-muted)]">注：本 Demo 内置 2015Q1–2026Q3 代表性季度宏观示例序列用于交互预览，正式版接入 FRED / AkShare / World Bank 自动更新。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native <dialog> AI Prompt Modal -->
+  <dialog id="aiDialog" class="w-[min(640px,92vw)] rounded-2xl border border-[var(--mv-border)] bg-[var(--mv-surface)] p-0 text-[var(--mv-text)] shadow-2xl">
+    <div class="flex items-center justify-between border-b border-[var(--mv-border)] px-5 py-3.5">
+      <span class="text-sm font-semibold">✦ AI 宏观解读提示词（已打包当前序列）</span>
+      <button id="closeAiBtn" type="button" class="rounded-md px-2 py-1 text-xs text-[var(--mv-text-muted)] hover:bg-[var(--mv-surface-hover)]">关闭</button>
+    </div>
+    <div class="p-5 space-y-3">
+      <textarea id="aiPromptBox" readonly rows="10" class="w-full rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] p-3 font-mono text-xs leading-relaxed text-[var(--mv-text)] outline-none mv-scroll"></textarea>
+      <div class="flex items-center justify-between gap-2">
+        <span id="copyStatus" class="text-xs text-[var(--mv-text-muted)]">可直接复制到任意大模型进行深度研判</span>
+        <button id="copyAiBtn" type="button" class="rounded-lg bg-[var(--mv-brand)] px-4 py-1.5 text-xs font-semibold text-[var(--mv-brand-fg)] hover:opacity-90">一键复制</button>
+      </div>
+    </div>
+  </dialog>
+</div>
+<script>
+(() => {
+  const PERIODS = [
+    '2015Q1','2015Q2','2015Q3','2015Q4','2016Q1','2016Q2','2016Q3','2016Q4',
+    '2017Q1','2017Q2','2017Q3','2017Q4','2018Q1','2018Q2','2018Q3','2018Q4',
+    '2019Q1','2019Q2','2019Q3','2019Q4','2020Q1','2020Q2','2020Q3','2020Q4',
+    '2021Q1','2021Q2','2021Q3','2021Q4','2022Q1','2022Q2','2022Q3','2022Q4',
+    '2023Q1','2023Q2','2023Q3','2023Q4','2024Q1','2024Q2','2024Q3','2024Q4',
+    '2025Q1','2025Q2','2025Q3','2025Q4','2026Q1','2026Q2','2026Q3'
+  ];
+
+  // NBER US recession periods overlapping 2015Q1-2026Q3
+  const US_RECESSIONS = [{ start: '2020Q1', end: '2020Q2', label: '2020 疫情衰退' }];
+
+  const INDICATORS = [
+    {
+      id: 'cn_gdp_yoy', group: '中国宏观', region: '中国', name: '中国 GDP 同比增速',
+      freq: '季度', unit: '%', source: '中国国家统计局', important: true, defaultType: 'bar',
+      desc: '衡量中国国内生产总值按不变价计算的年度同比增速，是观察宏观总需求、政策刺激节奏与经济周期位置最核心的总量锚。关注名义增速与实际增速裂口（GDP平减指数）及内需/出口结构变化。',
+      values: [
+        7.0,7.0,6.9,6.8, 6.7,6.7,6.7,6.8, 6.9,6.9,6.8,6.8, 6.8,6.7,6.5,6.4,
+        6.3,6.0,5.9,5.8, -6.9,3.1,4.8,6.4, 18.7,8.3,5.2,4.3, 4.8,0.4,3.9,2.9,
+        4.5,6.3,4.9,5.2, 5.3,4.7,4.6,5.4, 5.1,4.9,4.8,5.0, 4.8,4.7,4.5
+      ]
+    },
+    {
+      id: 'cn_cpi_yoy', group: '中国宏观', region: '中国', name: '中国 CPI 同比',
+      freq: '季末值', unit: '%', source: '中国国家统计局', important: true, defaultType: 'line',
+      desc: '居民消费价格指数同比涨幅，反映终端消费通胀与居民生活成本变化。结合核心 CPI（剔除食品与能源）可区分猪周期/油价扰动与真实内需动能。',
+      values: [
+        1.4,1.4,1.6,1.6, 2.3,1.9,1.9,2.1, 0.9,1.5,1.6,1.8, 2.1,1.9,2.5,1.9,
+        2.3,2.7,3.0,4.5, 4.3,2.5,1.7,0.2, 0.4,1.1,0.7,1.5, 1.5,2.5,2.8,1.8,
+        0.7,0.0,0.0,-0.3, 0.1,0.2,0.4,0.1, 0.2,0.4,0.5,0.6, 0.7,0.8,0.9
+      ]
+    },
+    {
+      id: 'cn_pmi', group: '中国宏观', region: '中国', name: '中国官方制造业 PMI',
+      freq: '季末值', unit: '点', source: '国家统计局 / 物流与采购联合会', important: true, defaultType: 'line',
+      refLine: 50,
+      desc: '采购经理人指数以 50.0 为荣枯分界线：高于 50 表示制造业景气扩张，低于 50 表示收缩。因其发布领先于 GDP 和工业增加值，是高频拐点观察指标。',
+      values: [
+        50.1,50.2,49.8,49.7, 50.2,50.0,50.4,51.4, 51.8,51.7,52.4,51.6, 51.5,51.5,50.8,49.4,
+        50.5,49.4,49.8,50.2, 52.0,50.9,51.5,51.9, 51.9,50.9,49.6,50.3, 49.5,50.2,50.1,47.0,
+        51.9,49.0,50.2,49.0, 50.8,49.5,49.8,50.1, 50.5,49.8,50.1,50.3, 50.2,49.9,50.4
+      ]
+    },
+    {
+      id: 'cn_m2_yoy', group: '中国宏观', region: '中国', name: '中国 M2 广义货币同比',
+      freq: '季末值', unit: '%', source: '中国人民银行', important: false, defaultType: 'line',
+      desc: '广义货币供应量（流通中现金 + 企事业单位与居民存款）同比增速，反映信用派生与流动性松紧。通常需与社融增速、M1 剪刀差配合判断资金活化程度。',
+      values: [
+        11.6,11.8,13.1,13.3, 13.4,11.8,11.5,11.3, 10.6,9.4,9.2,8.1, 8.2,8.0,8.3,8.1,
+        8.6,8.5,8.4,8.7, 10.1,11.1,10.9,10.1, 9.4,8.6,8.3,9.0, 9.7,11.4,12.1,11.8,
+        12.7,11.3,10.3,9.7, 8.3,6.2,6.8,7.3, 7.0,7.4,7.8,8.0, 8.1,8.2,8.0
+      ]
+    },
+    {
+      id: 'us_cpi_yoy', group: '美国宏观', region: '美国', name: '美国 CPI 同比增速',
+      freq: '季末值', unit: '%', source: '美国劳工统计局 (BLS)', important: true, defaultType: 'line',
+      refLine: 2.0,
+      desc: '美国城市消费者价格指数同比涨幅，直接影响美联储货币政策路径与美债利率定价。2.0% 是美联储长期通胀目标线。',
+      values: [
+        -0.1,0.1,0.0,0.7, 0.9,1.0,1.5,2.1, 2.4,1.6,2.2,2.1, 2.4,2.9,2.3,1.9,
+        1.9,1.6,1.7,2.3, 1.5,0.6,1.4,1.4, 2.6,5.4,5.4,7.0, 8.5,9.1,8.2,6.5,
+        5.0,3.0,3.7,3.4, 3.5,3.0,2.4,2.9, 2.6,2.7,2.5,2.4, 2.3,2.2,2.3
+      ]
+    },
+    {
+      id: 'us_fed_funds', group: '美国宏观', region: '美国', name: '美国联邦基金有效利率',
+      freq: '季末值', unit: '%', source: '美联储 (FRED / EFFR)', important: true, defaultType: 'line',
+      desc: '美国银行间无担保隔夜拆借加权利率，是全球美元流动性与无风险资产定价的“总阀门”。',
+      values: [
+        0.11,0.13,0.14,0.24, 0.36,0.38,0.40,0.54, 0.79,1.04,1.15,1.30, 1.51,1.82,1.95,2.27,
+        2.41,2.38,2.04,1.55, 0.65,0.08,0.09,0.09, 0.07,0.08,0.08,0.08, 0.20,1.21,2.56,4.10,
+        4.65,5.08,5.33,5.33, 5.33,5.33,5.13,4.48, 4.33,4.08,3.83,3.58, 3.33,3.33,3.08
+      ]
+    },
+    {
+      id: 'us_unrate', group: '美国宏观', region: '美国', name: '美国失业率 (U-3)',
+      freq: '季末值', unit: '%', source: '美国劳工统计局 (BLS)', important: true, defaultType: 'line',
+      desc: '美国季调后标准失业率，与萨姆规则（Sahm Rule）结合是识别美国经济衰退最敏锐的同步指标之一。',
+      values: [
+        5.4,5.3,5.0,5.0, 5.0,4.9,5.0,4.7, 4.4,4.3,4.3,4.1, 4.0,4.0,3.7,3.9,
+        3.8,3.6,3.5,3.6, 4.4,11.0,7.8,6.7, 6.1,5.9,4.8,3.9, 3.7,3.6,3.5,3.5,
+        3.5,3.6,3.8,3.8, 3.8,4.1,4.1,4.1, 4.2,4.3,4.2,4.3, 4.4,4.3,4.2
+      ]
+    },
+    {
+      id: 'us_10y_yield', group: '利率与债券', region: '美国', name: '美国 10 年期国债收益率',
+      freq: '季末值', unit: '%', source: '美国财政部 (FRED / DGS10)', important: true, defaultType: 'line',
+      desc: '全球资产定价之锚，隐含市场对美国长期实际增长、通胀预期及期限溢价的综合判断。与 2 年期利差倒挂常被视为衰退前瞻信号。',
+      values: [
+        1.94,2.35,2.06,2.27, 1.78,1.49,1.60,2.45, 2.40,2.31,2.33,2.40, 2.74,2.85,3.05,2.69,
+        2.41,2.00,1.68,1.92, 0.70,0.66,0.69,0.93, 1.74,1.45,1.52,1.52, 2.32,2.98,3.83,3.88,
+        3.48,3.81,4.59,3.88, 4.20,4.36,3.81,4.58, 4.25,4.18,4.05,3.95, 3.88,3.82,3.90
+      ]
+    },
+    {
+      id: 'gold_usd', group: '商品与汇率', region: '全球', name: '伦敦现货黄金价格',
+      freq: '季末值', unit: 'USD/oz', source: 'LBMA 现货定价', important: true, defaultType: 'line',
+      desc: '兼具抗通胀、避险与去美元化央行购金三重属性。历史上与美债实际利率呈显著负相关，近年受全球央行购金与地缘风险驱动创出新高。',
+      values: [
+        1183,1172,1115,1061, 1233,1322,1316,1152, 1249,1241,1280,1303, 1325,1253,1192,1282,
+        1292,1409,1472,1517, 1577,1781,1886,1898, 1708,1770,1757,1829, 1937,1807,1661,1824,
+        1969,1919,1849,2063, 2230,2327,2635,2624, 3085,3260,3420,3510, 3680,3790,3920
+      ]
+    },
+    {
+      id: 'usdcny', group: '商品与汇率', region: '全球', name: '美元兑人民币汇率 (USD/CNY)',
+      freq: '季末值', unit: 'CNY', source: '中国外汇交易中心', important: false, defaultType: 'line',
+      desc: '1 美元可兑换人民币数量，受中美利差、贸易顺差结汇节奏及央行逆周期调节因子共同影响。',
+      values: [
+        6.20,6.20,6.36,6.49, 6.45,6.65,6.67,6.95, 6.89,6.78,6.65,6.51, 6.27,6.62,6.87,6.88,
+        6.71,6.87,7.14,6.96, 7.09,7.07,6.81,6.53, 6.55,6.46,6.45,6.37, 6.34,6.70,7.12,6.95,
+        6.87,7.25,7.30,7.10, 7.22,7.27,7.02,7.30, 7.26,7.19,7.12,7.08, 7.04,7.01,6.98
+      ]
+    }
+  ];
+  const state = {
+    activeId: 'cn_gdp_yoy',
+    compareId: 'us_10y_yield',
+    range: 'all',
+    chartType: 'line',
+    showRecession: true,
+    search: '',
+    onlyImportant: false,
+    sortDesc: true,
+    showAllRows: false,
+    favorites: new Set(['cn_gdp_yoy', 'us_cpi_yoy']),
+    hoverIndex: -1,
+    theme: 'light'
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const byId = (id) => INDICATORS.find((x) => x.id === id);
+  const fmtVal = (v, unit) => {
+    const dec = Math.abs(v) >= 100 ? 0 : 2;
+    return `${v.toFixed(dec)}${unit === '%' ? '%' : ''}`;
+  };
+
+  function detectInitialTheme() {
+    if (document.documentElement.classList.contains('light')) return 'light';
+    if (document.documentElement.classList.contains('dark')) return 'dark';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    $('app').setAttribute('data-theme', theme);
+    const activeCls = ['bg-[var(--mv-brand)]', 'text-[var(--mv-brand-fg)]', 'shadow-sm'];
+    const idleCls = ['text-[var(--mv-text-muted)]', 'hover:text-[var(--mv-text)]'];
+    [['btnLight', 'light'], ['btnDark', 'dark']].forEach(([id, mode]) => {
+      const el = $(id);
+      el.classList.remove(...activeCls, ...idleCls);
+      el.classList.add(...(theme === mode ? activeCls : idleCls));
+      el.setAttribute('aria-pressed', String(theme === mode));
+    });
+    drawChart();
+  }
+
+  function getSlice() {
+    const primary = byId(state.activeId);
+    const compare = state.compareId ? byId(state.compareId) : null;
+    const total = PERIODS.length;
+    const count = state.range === 'all' ? total : Math.min(total, Number(state.range));
+    const start = total - count;
+    return {
+      primary,
+      compare,
+      periods: PERIODS.slice(start),
+      pVals: primary.values.slice(start),
+      cVals: compare ? compare.values.slice(start) : null
+    };
+  }
+
+  function buildSidebarMarkup() {
+    const kw = state.search.trim().toLowerCase();
+    const groups = [...new Set(INDICATORS.map((i) => i.group))];
+    let html = `
+      <div class="space-y-2 pb-2.5 border-b border-[var(--mv-border-subtle)] shrink-0">
+        <input data-sidebar-search type="search" value="${state.search.replace(/"/g, '&quot;')}"
+          placeholder="筛选指标或国家..."
+          class="w-full rounded-lg border border-[var(--mv-border)] bg-[var(--mv-surface-2)] px-2.5 py-1.5 text-xs text-[var(--mv-text)] outline-none focus:border-[var(--mv-brand)]" />
+        <label class="flex items-center justify-between text-xs text-[var(--mv-text-muted)] cursor-pointer select-none px-0.5">
+          <span>仅展示核心重要指标</span>
+          <input data-important-toggle type="checkbox" ${state.onlyImportant ? 'checked' : ''} class="accent-[var(--mv-brand)]" />
+        </label>
+      </div>
+      <div class="mt-2 space-y-1.5 overflow-y-auto mv-scroll flex-1 pr-0.5">`;
+
+    let totalVisible = 0;
+    for (const g of groups) {
+      const items = INDICATORS.filter((i) => {
+        if (i.group !== g) return false;
+        if (state.onlyImportant && !i.important) return false;
+        if (kw && !(i.name + i.region + i.group + i.id).toLowerCase().includes(kw)) return false;
+        return true;
+      });
+      if (!items.length) continue;
+      totalVisible += items.length;
+      html += `<details open class="rounded-lg">
+        <summary class="flex items-center justify-between cursor-pointer rounded-md px-2 py-1.5 text-xs font-semibold text-[var(--mv-text-muted)] hover:bg-[var(--mv-surface-hover)]">
+          <span class="flex items-center gap-1.5"><span class="mv-chevron inline-block transition-transform text-[10px]">▶</span>${g}</span>
+          <span class="text-[11px] font-normal">${items.length}</span>
+        </summary>
+        <div class="mt-0.5 space-y-0.5 pl-1">`;
+      for (const item of items) {
+        const active = item.id === state.activeId;
+        const last = item.values[item.values.length - 1];
+        const cls = active
+          ? 'bg-[var(--mv-brand-soft)] text-[var(--mv-brand)] font-semibold'
+          : 'text-[var(--mv-text)] hover:bg-[var(--mv-surface-hover)]';
+        html += `<button type="button" data-pick="${item.id}"
+          class="w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${cls}">
+          <span class="truncate">${state.favorites.has(item.id) ? '★ ' : ''}${item.name}</span>
+          <span class="mv-num shrink-0 text-[11px] ${active ? 'text-[var(--mv-brand)]' : 'text-[var(--mv-text-muted)]'}">${fmtVal(last, item.unit)}</span>
+        </button>`;
+      }
+      html += `</div></details>`;
+    }
+    if (!totalVisible) html += `<div class="py-6 text-center text-xs text-[var(--mv-text-muted)]">无匹配指标</div>`;
+    return html + `</div>`;
+  }
+  function renderSidebars() {
+    const markup = buildSidebarMarkup();
+    ['desktopSidebarHost', 'mobileSidebarHost'].forEach((hostId) => {
+      const host = $(hostId);
+      const prevFocus = host.contains(document.activeElement) && document.activeElement.matches('[data-sidebar-search]');
+      host.innerHTML = markup;
+      const input = host.querySelector('[data-sidebar-search]');
+      if (prevFocus && input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+      input.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        $('topSearch').value = state.search;
+        renderSidebars();
+      });
+      host.querySelector('[data-important-toggle]').addEventListener('change', (e) => {
+        state.onlyImportant = e.target.checked;
+        renderSidebars();
+      });
+      host.querySelectorAll('[data-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeId = btn.dataset.pick;
+          if (state.compareId === state.activeId) state.compareId = '';
+          state.hoverIndex = -1;
+          $('mobileDrawer').close();
+          renderAll();
+        });
+      });
+    });
+  }
+
+  function renderMainContent() {
+    const { primary, compare, periods, pVals, cVals } = getSlice();
+    $('metaRegion').textContent = primary.region;
+    $('metaFreq').textContent = `${primary.freq} · 单位: ${primary.unit}`;
+    $('metaSource').textContent = `来源：${primary.source}`;
+    $('indicatorTitle').textContent = primary.name;
+    $('indicatorDesc').textContent = primary.desc;
+    $('favStar').textContent = state.favorites.has(primary.id) ? '★' : '☆';
+
+    const latest = pVals[pVals.length - 1];
+    const prev = pVals[pVals.length - 2];
+    const delta = latest - prev;
+    const minVal = Math.min(...pVals);
+    const maxVal = Math.max(...pVals);
+    const avgVal = pVals.reduce((a, b) => a + b, 0) / pVals.length;
+    const deltaSign = delta > 0 ? '+' : '';
+    const deltaColor = delta > 0 ? 'text-[var(--mv-up)] bg-[var(--mv-up-bg)]' : delta < 0 ? 'text-[var(--mv-down)] bg-[var(--mv-down-bg)]' : 'text-[var(--mv-text-muted)] bg-[var(--mv-surface-2)]';
+
+    $('kpiGrid').innerHTML = `
+      <div class="rounded-xl border border-[var(--mv-border-subtle)] bg-[var(--mv-surface-2)] p-3">
+        <div class="text-[11px] text-[var(--mv-text-muted)]">最新值 (${periods[periods.length - 1]})</div>
+        <div class="mv-num mt-1 text-xl font-bold">${fmtVal(latest, primary.unit)}</div>
+      </div>
+      <div class="rounded-xl border border-[var(--mv-border-subtle)] bg-[var(--mv-surface-2)] p-3">
+        <div class="text-[11px] text-[var(--mv-text-muted)]">较上期变化</div>
+        <div class="mt-1 flex items-center gap-1.5">
+          <span class="mv-num rounded-md px-1.5 py-0.5 text-sm font-bold ${deltaColor}">${deltaSign}${delta.toFixed(2)}</span>
+          <span class="text-[11px] text-[var(--mv-text-muted)]">${primary.unit}</span>
+        </div>
+      </div>
+      <div class="rounded-xl border border-[var(--mv-border-subtle)] bg-[var(--mv-surface-2)] p-3">
+        <div class="text-[11px] text-[var(--mv-text-muted)]">区间最高 / 最低</div>
+        <div class="mv-num mt-1 text-sm font-semibold">${fmtVal(maxVal, primary.unit)} <span class="text-[var(--mv-text-muted)] font-normal">/</span> ${fmtVal(minVal, primary.unit)}</div>
+      </div>
+      <div class="rounded-xl border border-[var(--mv-border-subtle)] bg-[var(--mv-surface-2)] p-3">
+        <div class="text-[11px] text-[var(--mv-text-muted)]">区间均值 (${periods.length}期)</div>
+        <div class="mv-num mt-1 text-xl font-bold">${fmtVal(avgVal, primary.unit)}</div>
+      </div>`;
+
+    // Sync compare dropdown
+    const sel = $('compareSelect');
+    sel.innerHTML = `<option value="">不叠加</option>` + INDICATORS
+      .filter((x) => x.id !== primary.id)
+      .map((x) => `<option value="${x.id}" ${x.id === state.compareId ? 'selected' : ''}>${x.name} (${x.unit})</option>`)
+      .join('');
+
+    // Sync segmented toolbar buttons
+    document.querySelectorAll('.range-btn').forEach((b) => {
+      const on = b.dataset.range === state.range;
+      b.className = `range-btn rounded-md px-2.5 py-1 font-medium transition-colors ${on ? 'bg-[var(--mv-brand)] text-[var(--mv-brand-fg)]' : 'text-[var(--mv-text-muted)] hover:text-[var(--mv-text)]'}`;
+    });
+    document.querySelectorAll('.ctype-btn').forEach((b) => {
+      const on = b.dataset.ctype === state.chartType;
+      b.className = `ctype-btn rounded-md px-2.5 py-1 font-medium transition-colors ${on ? 'bg-[var(--mv-brand)] text-[var(--mv-brand-fg)]' : 'text-[var(--mv-text-muted)] hover:text-[var(--mv-text)]'}`;
+    });
+
+    // Legend
+    $('chartLegend').innerHTML = `
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="inline-flex items-center gap-1.5 font-medium">
+          <span class="inline-block h-2.5 w-2.5 rounded-full bg-[var(--mv-series-1)]"></span>
+          ${primary.name} (左轴 · ${primary.unit})
+        </span>
+        ${compare ? `<span class="inline-flex items-center gap-1.5 font-medium">
+          <span class="inline-block h-2.5 w-2.5 rounded-full bg-[var(--mv-series-2)]"></span>
+          ${compare.name} (右轴 · ${compare.unit})
+        </span>` : ''}
+      </div>
+      <span class="text-[var(--mv-text-muted)]">移动鼠标或手指滑动图表查看精确十字标尺</span>`;
+
+    renderTable(primary, compare, periods, pVals, cVals);
+  }
+  function renderTable(primary, compare, periods, pVals, cVals) {
+    $('thPrimary').textContent = `${primary.name} (${primary.unit})`;
+    const thCmp = $('thCompare');
+    if (compare) {
+      thCmp.textContent = `${compare.name} (${compare.unit})`;
+      thCmp.classList.remove('hidden');
+    } else {
+      thCmp.classList.add('hidden');
+    }
+
+    const rows = periods.map((p, idx) => ({
+      period: p,
+      val: pVals[idx],
+      diff: idx > 0 ? pVals[idx] - pVals[idx - 1] : null,
+      cmp: cVals ? cVals[idx] : null
+    }));
+    if (state.sortDesc) rows.reverse();
+    const visible = state.showAllRows ? rows : rows.slice(0, 10);
+    $('tableCount').textContent = `(${visible.length} / ${rows.length} 期)`;
+    $('toggleRowsBtn').textContent = state.showAllRows ? '收起至10期' : `展开全部 (${rows.length})`;
+
+    $('historyBody').innerHTML = visible.map((r) => {
+      const diffTxt = r.diff === null ? '—' : `${r.diff > 0 ? '+' : ''}${r.diff.toFixed(2)}`;
+      const diffCls = r.diff > 0 ? 'text-[var(--mv-up)]' : r.diff < 0 ? 'text-[var(--mv-down)]' : 'text-[var(--mv-text-muted)]';
+      return `<tr class="hover:bg-[var(--mv-surface-hover)]/60">
+        <td class="py-2 pr-3 font-medium">${r.period}</td>
+        <td class="py-2 px-3 text-right font-semibold">${fmtVal(r.val, primary.unit)}</td>
+        <td class="py-2 px-3 text-right ${diffCls}">${diffTxt}</td>
+        ${compare ? `<td class="py-2 pl-3 text-right text-[var(--mv-series-2)]">${fmtVal(r.cmp, compare.unit)}</td>` : ''}
+      </tr>`;
+    }).join('');
+  }
+
+  function exportCSV() {
+    const { primary, compare, periods, pVals, cVals } = getSlice();
+    const header = compare
+      ? `Period,${primary.name}(${primary.unit}),${compare.name}(${compare.unit})`
+      : `Period,${primary.name}(${primary.unit})`;
+    const lines = periods.map((p, i) => compare ? `${p},${pVals[i]},${cVals[i]}` : `${p},${pVals[i]}`);
+    const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `macroview_${primary.id}${compare ? '_vs_' + compare.id : ''}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function openAiModal() {
+    const { primary, compare, periods, pVals, cVals } = getSlice();
+    const recent = periods.slice(-12).map((p, idx) => {
+      const i = periods.length - 12 + idx;
+      return compare ? `${p}: ${pVals[i]} | ${cVals[i]}` : `${p}: ${pVals[i]}`;
+    }).join('\n');
+    const prompt = [
+      `你是一位资深宏观经济研究员。请基于以下时间序列数据做结构化分析：`,
+      `1. 主指标：${primary.name}（单位：${primary.unit}，来源：${primary.source}）`,
+      compare ? `2. 叠加对比指标：${compare.name}（单位：${compare.unit}，来源：${compare.source}）` : null,
+      `\n【近 12 期数据样本】\n${recent}`,
+      `\n请输出：\n- 当前所处周期位置与拐点特征\n- ${compare ? '两项指标的联动关系与背离原因' : '核心驱动因子与风险提示'}\n- 未来 2–4 个季度的基准情景推演`
+    ].filter(Boolean).join('\n');
+    $('aiPromptBox').value = prompt;
+    $('copyStatus').textContent = '可直接复制到任意大模型进行深度研判';
+    $('aiDialog').showModal();
+  }
+
+  function niceBounds(values, forceZero = false) {
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+    if (forceZero) { min = Math.min(min, 0); max = Math.max(max, 0); }
+    if (min === max) { min -= 1; max += 1; }
+    const pad = (max - min) * 0.1;
+    min -= pad; max += pad;
+    const rawStep = (max - min) / 5;
+    const pow = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const mult = rawStep / pow;
+    const niceMult = mult <= 1 ? 1 : mult <= 2 ? 2 : mult <= 5 ? 5 : 10;
+    const step = niceMult * pow;
+    return {
+      min: Math.floor(min / step) * step,
+      max: Math.ceil(max / step) * step,
+      step
+    };
+  }
+  let chartGeo = null;
+
+  function drawChart() {
+    const canvas = $('macroCanvas');
+    const wrap = $('chartWrap');
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    if (!w || !h) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const cs = getComputedStyle($('app'));
+    const cText = cs.getPropertyValue('--mv-text-muted').trim();
+    const cGrid = cs.getPropertyValue('--mv-grid').trim();
+    const cRec = cs.getPropertyValue('--mv-recession').trim();
+    const cS1 = cs.getPropertyValue('--mv-series-1').trim();
+    const cS1Fill = cs.getPropertyValue('--mv-series-1-fill').trim();
+    const cS2 = cs.getPropertyValue('--mv-series-2').trim();
+    const cSurf = cs.getPropertyValue('--mv-surface').trim();
+
+    const { primary, compare, periods, pVals, cVals } = getSlice();
+    const padL = w < 460 ? 44 : 54;
+    const padR = compare ? (w < 460 ? 44 : 54) : 18;
+    const padT = 18;
+    const padB = 30;
+    const plotW = Math.max(40, w - padL - padR);
+    const plotH = Math.max(40, h - padT - padB);
+    const n = periods.length;
+
+    const pScale = niceBounds(pVals, state.chartType === 'bar');
+    const cScale = compare ? niceBounds(cVals, false) : null;
+    const xAt = (i) => n === 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW;
+    const y1At = (v) => padT + ((pScale.max - v) / (pScale.max - pScale.min)) * plotH;
+    const y2At = (v) => padT + ((cScale.max - v) / (cScale.max - cScale.min)) * plotH;
+    chartGeo = { padL, padR, padT, padB, plotW, plotH, n, w, h, xAt, y1At, y2At };
+
+    // 1. US Recession Bands
+    if (state.showRecession) {
+      for (const rec of US_RECESSIONS) {
+        const i1 = periods.indexOf(rec.start);
+        const i2 = periods.indexOf(rec.end);
+        if (i1 !== -1 || i2 !== -1) {
+          const xStart = i1 !== -1 ? xAt(i1) - (plotW / n) * 0.45 : padL;
+          const xEnd = i2 !== -1 ? xAt(i2) + (plotW / n) * 0.45 : padL + plotW;
+          ctx.fillStyle = cRec;
+          ctx.fillRect(Math.max(padL, xStart), padT, Math.min(padL + plotW, xEnd) - Math.max(padL, xStart), plotH);
+          ctx.fillStyle = cText;
+          ctx.font = '11px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(rec.label, (Math.max(padL, xStart) + Math.min(padL + plotW, xEnd)) / 2, padT + 13);
+        }
+      }
+    }
+
+    // 2. Horizontal Grid & Left Y-Axis Labels
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textBaseline = 'middle';
+    const steps = Math.round((pScale.max - pScale.min) / pScale.step);
+    for (let s = 0; s <= steps; s++) {
+      const val = pScale.min + s * pScale.step;
+      const y = y1At(val);
+      ctx.strokeStyle = Math.abs(val) < 1e-6 ? cText : cGrid;
+      ctx.lineWidth = Math.abs(val) < 1e-6 ? 1 : 1;
+      ctx.setLineDash(Math.abs(val) < 1e-6 ? [3, 3] : []);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = cText;
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.abs(val) >= 100 ? val.toFixed(0) : val.toFixed(1), padL - 8, y);
+    }
+
+    // Optional reference line (e.g. PMI = 50, US CPI target = 2%)
+    if (primary.refLine !== undefined && primary.refLine > pScale.min && primary.refLine < pScale.max) {
+      const ry = y1At(primary.refLine);
+      ctx.save();
+      ctx.strokeStyle = cS1;
+      ctx.globalAlpha = 0.45;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, ry); ctx.lineTo(padL + plotW, ry); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Right Y-Axis Labels (Compare Series)
+    if (compare && cScale) {
+      const cSteps = Math.round((cScale.max - cScale.min) / cScale.step);
+      ctx.fillStyle = cS2;
+      ctx.textAlign = 'left';
+      for (let s = 0; s <= cSteps; s++) {
+        const val = cScale.min + s * cScale.step;
+        const y = y2At(val);
+        if (y >= padT - 4 && y <= padT + plotH + 4) {
+          ctx.fillText(Math.abs(val) >= 100 ? val.toFixed(0) : val.toFixed(1), padL + plotW + 8, y);
+        }
+      }
+    }
+
+    // X-Axis Labels
+    ctx.fillStyle = cText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const maxLabels = Math.max(4, Math.floor(plotW / 76));
+    const xStride = Math.max(1, Math.ceil(n / maxLabels));
+    let lastDrawnX = -Infinity;
+    for (let i = 0; i < n; i += xStride) {
+      const x = xAt(i);
+      ctx.fillText(periods[i], x, padT + plotH + 9);
+      lastDrawnX = x;
+    }
+    if (xAt(n - 1) - lastDrawnX >= 56) {
+      ctx.fillText(periods[n - 1], xAt(n - 1), padT + plotH + 9);
+    }
+    // 3. Primary Series (Bar or Area+Line)
+    if (state.chartType === 'bar') {
+      const zeroY = Math.min(padT + plotH, Math.max(padT, y1At(0)));
+      const barW = Math.max(3, Math.min(18, (plotW / n) * 0.62));
+      for (let i = 0; i < n; i++) {
+        const x = xAt(i) - barW / 2;
+        const y = y1At(pVals[i]);
+        ctx.fillStyle = cS1;
+        ctx.globalAlpha = i === state.hoverIndex ? 1 : 0.78;
+        ctx.beginPath();
+        ctx.roundRect(x, Math.min(y, zeroY), barW, Math.max(1.5, Math.abs(zeroY - y)), 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+      grad.addColorStop(0, cS1Fill);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.beginPath();
+      pVals.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), y1At(v)) : ctx.lineTo(xAt(i), y1At(v))));
+      ctx.lineTo(xAt(n - 1), padT + plotH);
+      ctx.lineTo(xAt(0), padT + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      pVals.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), y1At(v)) : ctx.lineTo(xAt(i), y1At(v))));
+      ctx.strokeStyle = cS1;
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    // 4. Compare Series (Right Axis Line)
+    if (compare && cVals) {
+      ctx.beginPath();
+      cVals.forEach((v, i) => (i === 0 ? ctx.moveTo(xAt(i), y2At(v)) : ctx.lineTo(xAt(i), y2At(v))));
+      ctx.strokeStyle = cS2;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    // 5. Hover Crosshair & Active Dots
+    if (state.hoverIndex >= 0 && state.hoverIndex < n) {
+      const i = state.hoverIndex;
+      const hx = xAt(i);
+      ctx.save();
+      ctx.strokeStyle = cText;
+      ctx.globalAlpha = 0.55;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke();
+      ctx.restore();
+
+      const drawDot = (x, y, color) => {
+        ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = cSurf; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
+      };
+      drawDot(hx, y1At(pVals[i]), cS1);
+      if (compare && cVals) drawDot(hx, y2At(cVals[i]), cS2);
+    }
+  }
+
+  function updateTooltip(clientX) {
+    const tip = $('chartTooltip');
+    if (!chartGeo || clientX === null) {
+      state.hoverIndex = -1;
+      tip.classList.add('hidden');
+      drawChart();
+      return;
+    }
+    const rect = $('macroCanvas').getBoundingClientRect();
+    const rx = clientX - rect.left;
+    const { padL, plotW, n, xAt } = chartGeo;
+    if (rx < padL - 12 || rx > padL + plotW + 12) {
+      state.hoverIndex = -1;
+      tip.classList.add('hidden');
+      drawChart();
+      return;
+    }
+    const ratio = Math.max(0, Math.min(1, (rx - padL) / plotW));
+    const idx = Math.round(ratio * (n - 1));
+    state.hoverIndex = idx;
+    drawChart();
+
+    const { primary, compare, periods, pVals, cVals } = getSlice();
+    const diff = idx > 0 ? pVals[idx] - pVals[idx - 1] : null;
+    const diffStr = diff === null ? '' : ` <span class="text-[11px] ${diff >= 0 ? 'text-[var(--mv-up)]' : 'text-[var(--mv-down)]'}">(${diff >= 0 ? '+' : ''}${diff.toFixed(2)})</span>`;
+    tip.innerHTML = `
+      <div class="font-semibold pb-1 mb-1 border-b border-[var(--mv-border-subtle)]">${periods[idx]}</div>
+      <div class="flex items-center justify-between gap-3 mv-num">
+        <span class="flex items-center gap-1.5 text-[var(--mv-text-muted)]"><i class="inline-block h-2 w-2 rounded-full bg-[var(--mv-series-1)]"></i>${primary.name}</span>
+        <span class="font-semibold">${fmtVal(pVals[idx], primary.unit)}${diffStr}</span>
+      </div>
+      ${compare ? `<div class="mt-1 flex items-center justify-between gap-3 mv-num">
+        <span class="flex items-center gap-1.5 text-[var(--mv-text-muted)]"><i class="inline-block h-2 w-2 rounded-full bg-[var(--mv-series-2)]"></i>${compare.name}</span>
+        <span class="font-semibold text-[var(--mv-series-2)]">${fmtVal(cVals[idx], compare.unit)}</span>
+      </div>` : ''}`;
+    tip.classList.remove('hidden');
+    const tipW = tip.offsetWidth || 210;
+    const left = xAt(idx) + 14 + tipW > rect.width ? Math.max(8, xAt(idx) - tipW - 14) : xAt(idx) + 14;
+    tip.style.left = `${left}px`;
+    tip.style.top = `14px`;
+  }
+  function renderAll() {
+    renderSidebars();
+    renderMainContent();
+    drawChart();
+  }
+
+  // Event bindings
+  $('btnLight').addEventListener('click', () => applyTheme('light'));
+  $('btnDark').addEventListener('click', () => applyTheme('dark'));
+  $('openDrawerBtn').addEventListener('click', () => $('mobileDrawer').showModal());
+  $('closeDrawerBtn').addEventListener('click', () => $('mobileDrawer').close());
+  $('mobileDrawer').addEventListener('click', (e) => { if (e.target === $('mobileDrawer')) $('mobileDrawer').close(); });
+
+  $('topSearch').addEventListener('input', (e) => {
+    state.search = e.target.value;
+    renderSidebars();
+  });
+
+  document.querySelectorAll('.range-btn').forEach((b) => b.addEventListener('click', () => {
+    state.range = b.dataset.range;
+    state.hoverIndex = -1;
+    renderMainContent();
+    drawChart();
+  }));
+  document.querySelectorAll('.ctype-btn').forEach((b) => b.addEventListener('click', () => {
+    state.chartType = b.dataset.ctype;
+    renderMainContent();
+    drawChart();
+  }));
+  $('recessionToggle').addEventListener('change', (e) => {
+    state.showRecession = e.target.checked;
+    drawChart();
+  });
+  $('compareSelect').addEventListener('change', (e) => {
+    state.compareId = e.target.value;
+    renderMainContent();
+    drawChart();
+  });
+  $('favBtn').addEventListener('click', () => {
+    if (state.favorites.has(state.activeId)) state.favorites.delete(state.activeId);
+    else state.favorites.add(state.activeId);
+    renderSidebars();
+    renderMainContent();
+  });
+  $('csvBtn').addEventListener('click', exportCSV);
+  $('aiBtn').addEventListener('click', openAiModal);
+  $('closeAiBtn').addEventListener('click', () => $('aiDialog').close());
+  $('aiDialog').addEventListener('click', (e) => { if (e.target === $('aiDialog')) $('aiDialog').close(); });
+  $('copyAiBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('aiPromptBox').value);
+      $('copyStatus').textContent = '✓ 已复制到剪贴板！';
+    } catch {
+      $('aiPromptBox').select();
+      $('copyStatus').textContent = '已全选文本，请按 ⌘C / Ctrl+C 复制';
+    }
+  });
+  $('sortDateBtn').addEventListener('click', () => {
+    state.sortDesc = !state.sortDesc;
+    renderMainContent();
+  });
+  $('toggleRowsBtn').addEventListener('click', () => {
+    state.showAllRows = !state.showAllRows;
+    renderMainContent();
+  });
+
+  const canvas = $('macroCanvas');
+  canvas.addEventListener('pointermove', (e) => updateTooltip(e.clientX));
+  canvas.addEventListener('pointerdown', (e) => updateTooltip(e.clientX));
+  canvas.addEventListener('pointerleave', () => updateTooltip(null));
+
+  new ResizeObserver(() => drawChart()).observe($('chartWrap'));
+  window.addEventListener('themechange', () => applyTheme(detectInitialTheme()));
+
+  // Bootstrap
+  renderSidebars();
+  renderMainContent();
+  applyTheme(detectInitialTheme());
+})();
+</script>
+</body>
+</html>

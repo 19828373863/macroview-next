@@ -1,0 +1,10 @@
+# Local workspace & macOS artifacts
+.work/
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+*.tmp.*
+.env
+.venv/
+node_modules/

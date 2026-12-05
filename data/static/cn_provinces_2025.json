@@ -1,0 +1,43 @@
+{
+  "year": 2025,
+  "source": "国家统计局及各省区市2025年国民经济和社会发展统计公报",
+  "national_benchmark": {
+    "gdp_cny_100m": 1401879,
+    "gdp_yoy": 5.0,
+    "gdp_per_capita_cny": 99665,
+    "population_10k": 140489
+  },
+  "provinces": [
+    {"name": "广东", "region": "东部", "gdp_cny_100m": 145846.76, "gdp_yoy": 3.9, "population_10k": 12859.00, "pop_chg_10k": 79.00},
+    {"name": "江苏", "region": "东部", "gdp_cny_100m": 142351.50, "gdp_yoy": 5.3, "population_10k": 8518.00, "pop_chg_10k": -8.00},
+    {"name": "山东", "region": "东部", "gdp_cny_100m": 103197.50, "gdp_yoy": 5.5, "population_10k": 10043.00, "pop_chg_10k": -37.17},
+    {"name": "浙江", "region": "东部", "gdp_cny_100m": 94545.00, "gdp_yoy": 5.5, "population_10k": 6701.00, "pop_chg_10k": 31.00},
+    {"name": "四川", "region": "西部", "gdp_cny_100m": 67665.34, "gdp_yoy": 5.5, "population_10k": 8318.00, "pop_chg_10k": -46.00},
+    {"name": "河南", "region": "中部", "gdp_cny_100m": 66633.00, "gdp_yoy": 5.6, "population_10k": 9744.00, "pop_chg_10k": -41.00},
+    {"name": "湖北", "region": "中部", "gdp_cny_100m": 62661.00, "gdp_yoy": 5.5, "population_10k": 5811.00, "pop_chg_10k": -23.00},
+    {"name": "福建", "region": "东部", "gdp_cny_100m": 60199.45, "gdp_yoy": 5.0, "population_10k": 4190.00, "pop_chg_10k": -3.00},
+    {"name": "上海", "region": "东部", "gdp_cny_100m": 56708.71, "gdp_yoy": 5.4, "population_10k": 2485.41, "pop_chg_10k": 5.15},
+    {"name": "湖南", "region": "中部", "gdp_cny_100m": 55308.65, "gdp_yoy": 4.8, "population_10k": 6492.00, "pop_chg_10k": -47.00},
+    {"name": "安徽", "region": "中部", "gdp_cny_100m": 52989.00, "gdp_yoy": 5.5, "population_10k": 6082.00, "pop_chg_10k": -41.00},
+    {"name": "北京", "region": "东部", "gdp_cny_100m": 52073.00, "gdp_yoy": 5.4, "population_10k": 2180.00, "pop_chg_10k": -3.20},
+    {"name": "河北", "region": "东部", "gdp_cny_100m": 49305.20, "gdp_yoy": 5.6, "population_10k": 7354.00, "pop_chg_10k": -24.00},
+    {"name": "陕西", "region": "西部", "gdp_cny_100m": 36551.10, "gdp_yoy": 5.1, "population_10k": 3936.00, "pop_chg_10k": -17.00},
+    {"name": "江西", "region": "中部", "gdp_cny_100m": 36020.00, "gdp_yoy": 5.2, "population_10k": 4474.00, "pop_chg_10k": -28.01},
+    {"name": "重庆", "region": "西部", "gdp_cny_100m": 33757.93, "gdp_yoy": 5.3, "population_10k": 3187.26, "pop_chg_10k": -3.21},
+    {"name": "辽宁", "region": "东北", "gdp_cny_100m": 33182.90, "gdp_yoy": 3.7, "population_10k": 4131.00, "pop_chg_10k": -24.00},
+    {"name": "云南", "region": "西部", "gdp_cny_100m": 32765.78, "gdp_yoy": 4.1, "population_10k": 4644.00, "pop_chg_10k": -11.00},
+    {"name": "广西", "region": "西部", "gdp_cny_100m": 29727.45, "gdp_yoy": 5.1, "population_10k": 4989.00, "pop_chg_10k": -24.00},
+    {"name": "内蒙古", "region": "西部", "gdp_cny_100m": 26710.30, "gdp_yoy": 4.7, "population_10k": 2374.00, "pop_chg_10k": -14.00},
+    {"name": "山西", "region": "中部", "gdp_cny_100m": 25495.68, "gdp_yoy": 4.0, "population_10k": 3424.01, "pop_chg_10k": -21.95},
+    {"name": "贵州", "region": "西部", "gdp_cny_100m": 23562.17, "gdp_yoy": 4.9, "population_10k": 3857.00, "pop_chg_10k": -3.00},
+    {"name": "新疆", "region": "西部", "gdp_cny_100m": 21462.00, "gdp_yoy": 5.5, "population_10k": 2639.00, "pop_chg_10k": 16.20},
+    {"name": "天津", "region": "东部", "gdp_cny_100m": 18539.82, "gdp_yoy": 4.8, "population_10k": 1363.00, "pop_chg_10k": -1.00},
+    {"name": "黑龙江", "region": "东北", "gdp_cny_100m": 16878.10, "gdp_yoy": 4.2, "population_10k": 3001.00, "pop_chg_10k": -28.00},
+    {"name": "吉林", "region": "东北", "gdp_cny_100m": 14800.00, "gdp_yoy": 5.0, "population_10k": 2296.69, "pop_chg_10k": -20.62},
+    {"name": "甘肃", "region": "西部", "gdp_cny_100m": 13697.50, "gdp_yoy": 5.8, "population_10k": 2443.00, "pop_chg_10k": -15.34},
+    {"name": "海南", "region": "东部", "gdp_cny_100m": 8109.00, "gdp_yoy": 4.2, "population_10k": 1055.00, "pop_chg_10k": 6.69},
+    {"name": "宁夏", "region": "西部", "gdp_cny_100m": 5696.00, "gdp_yoy": 5.3, "population_10k": 732.00, "pop_chg_10k": 3.00},
+    {"name": "青海", "region": "西部", "gdp_cny_100m": 3951.00, "gdp_yoy": 4.1, "population_10k": 592.00, "pop_chg_10k": -1.00},
+    {"name": "西藏", "region": "西部", "gdp_cny_100m": 2765.00, "gdp_yoy": 7.0, "population_10k": 374.00, "pop_chg_10k": 4.00}
+  ]
+}

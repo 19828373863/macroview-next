@@ -1,0 +1,502 @@
+/**
+ * MacroView Next top-level application shell:
+ * - Hash/Query routing across pulse / explorer / lab / global / studio
+ * - Light/Dark theme persistence & broadcast
+ * - Global Macro Knowledge Encyclopedia dialog, Cmd+K Quick Search Catalog & One-Click Research Brief
+ * - Global keyboard shortcuts (1-5, Cmd/Ctrl+K, /, ?, T)
+ */
+import { formatDelta, formatNum, freqLabel } from "./analytics.js";
+import { INDICATOR_GUIDES, MODEL_GUIDES, renderIndicatorGuideHtml } from "./knowledge.js";
+import { generateMacroBrief } from "./report.js";
+import { parseRouteState, store, syncUrlState } from "./store.js";
+import { mountExplorerView } from "./views/explorer.js";
+import { mountGlobalView } from "./views/global.js";
+import { mountLabView } from "./views/lab.js";
+import { mountPulseView } from "./views/pulse.js";
+import { mountStudioView } from "./views/studio.js";
+
+const appEl = document.getElementById("app");
+const viewRoot = document.getElementById("viewRoot");
+const btnMobileMenu = document.getElementById("btnMobileMenu");
+const mobileDrawer = document.getElementById("mobileDrawer");
+const aiDialog = document.getElementById("aiDialog");
+const aiPromptText = document.getElementById("aiPromptText");
+const knowledgeDialog = document.getElementById("knowledgeDialog");
+const reportDialog = document.getElementById("reportDialog");
+const encyclopediaDialog = document.getElementById("encyclopediaDialog");
+const toastEl = document.getElementById("mvToast");
+
+const MODEL_ROUTE_MAP = {
+  cycle_clock: { view: "pulse" },
+  recession_radar: { view: "lab", tab: "recession" },
+  cn_scissors: { view: "lab", tab: "scissors" },
+  lead_lag: { view: "lab", tab: "leadlag" },
+  real_rate: { view: "lab", tab: "realrate" },
+  corr_matrix: { view: "lab", tab: "matrix" },
+  historical_analog: { view: "lab", tab: "analog" },
+  stress_curve: { view: "lab", tab: "stress" },
+  global_basics: { view: "global" },
+};
+
+let currentViewHandle = null;
+let currentViewName = "";
+let toastTimer = null;
+
+function showToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2400);
+}
+
+function applyTheme(theme) {
+  const val = store.setTheme(theme);
+  document.documentElement.dataset.theme = val;
+  appEl.setAttribute("data-theme", val);
+  document.querySelectorAll(".mv-theme-btn").forEach((btn) => {
+    const on = btn.dataset.themeTarget === val;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  window.dispatchEvent(new CustomEvent("mv-theme-change", { detail: { theme: val } }));
+}
+
+function openAiModal(promptText) {
+  aiPromptText.value = promptText;
+  if (typeof aiDialog.showModal === "function") {
+    aiDialog.showModal();
+  }
+}
+
+async function openEncyclopediaModal() {
+  if (!encyclopediaDialog) return;
+  const manifest = await store.loadManifest();
+  const indicators = manifest.indicators || [];
+  const groups = store.getGroups();
+  const modelEntries = Object.entries(MODEL_GUIDES).map(([key, m]) => ({
+    kind: "model",
+    key,
+    title: m.title,
+    group: "分析模型",
+    region: "模型方法",
+    summary: m.tagline,
+    route: MODEL_ROUTE_MAP[key] || { view: "lab" },
+  }));
+  const indEntries = indicators.map((ind) => ({
+    kind: "indicator",
+    key: ind.id,
+    title: ind.name,
+    group: ind.group,
+    region: ind.region,
+    freq: ind.freq,
+    unit: ind.unit,
+    latest_value: ind.latest_value,
+    percentile_5y: ind.percentile_5y,
+    summary: INDICATOR_GUIDES[ind.id]?.summary || "",
+  }));
+
+  const allEntries = [...modelEntries, ...indEntries];
+  let activeCat = "ALL";
+  let query = "";
+
+  const catCounts = new Map();
+  catCounts.set("ALL", allEntries.length);
+  catCounts.set("分析模型", modelEntries.length);
+  for (const g of groups) {
+    catCounts.set(g, indEntries.filter((x) => x.group === g).length);
+  }
+  const catList = ["ALL", "分析模型", ...groups];
+
+  encyclopediaDialog.innerHTML = `
+    <div class="mv-modal-head">
+      <div>
+        <h3>📖 MacroView 宏观百科全书 & 快捷检索台</h3>
+        <p class="mv-muted">一站式检索全站 ${indicators.length} 项官方宏观指标 + ${modelEntries.length} 大机构级分析模型 · 快捷键 ⌘K / Ctrl+K</p>
+      </div>
+      <button type="button" class="mv-icon-btn" id="btnCloseEnc" aria-label="关闭百科全书">✕</button>
+    </div>
+    <div class="mv-modal-body" style="display:flex;flex-direction:column;gap:10px">
+      <input id="encSearchInput" type="search" class="mv-input" placeholder="输入关键词秒搜指标、模型、地区或经济学概念（如：萨姆、剪刀差、TIPS、VIX、LPR）…" style="width:100%" />
+      <div class="mv-seg" id="encCatSeg">
+        ${catList
+          .map(
+            (c) =>
+              `<button type="button" class="mv-seg-btn ${c === "ALL" ? "active" : ""}" data-ecat="${c}">${c === "ALL" ? "全部" : c} (${catCounts.get(c) || 0})</button>`
+          )
+          .join("")}
+      </div>
+      <div id="encGrid" class="mv-enc-grid"></div>
+    </div>
+  `;
+
+  const gridEl = encyclopediaDialog.querySelector("#encGrid");
+  const searchEl = encyclopediaDialog.querySelector("#encSearchInput");
+
+  const renderList = () => {
+    const q = query.trim().toLowerCase();
+    const list = allEntries.filter((item) => {
+      if (activeCat !== "ALL" && item.group !== activeCat) return false;
+      if (q) {
+        const hay = `${item.title} ${item.key} ${item.group} ${item.region} ${item.summary}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!list.length) {
+      gridEl.innerHTML = `<div class="mv-muted" style="grid-column:1/-1;text-align:center;padding:24px">未找到匹配的指标或模型，请尝试其他关键词。</div>`;
+      return;
+    }
+
+    gridEl.innerHTML = list
+      .map((item) => {
+        const badgeRight =
+          item.kind === "indicator"
+            ? `<span class="mv-badge num">${formatNum(item.latest_value)} ${item.unit} · ${item.percentile_5y ?? "—"}%分位</span>`
+            : `<span class="mv-badge mv-badge-brand">分析模型</span>`;
+        const jumpBtn =
+          item.kind === "indicator"
+            ? `<button type="button" class="mv-btn mv-btn-sm" data-ejump-ind="${item.key}">📊 浏览器</button>`
+            : `<button type="button" class="mv-btn mv-btn-sm" data-ejump-mod="${item.key}">🔬 打开模型</button>`;
+        return `
+          <article class="mv-enc-card" data-eknow="${item.key}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+              <strong style="font-size:13.5px;line-height:1.35">${item.title}</strong>
+              ${badgeRight}
+            </div>
+            <p class="mv-muted" style="margin:5px 0 8px;line-height:1.5">${item.summary}</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <span class="mv-muted" style="font-size:11.5px">${item.group} · ${item.region}</span>
+              <div class="mv-btn-group">
+                <button type="button" class="mv-btn mv-btn-sm" data-eknow-btn="${item.key}">📖 读百科</button>
+                ${jumpBtn}
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  };
+
+  encyclopediaDialog.querySelector("#btnCloseEnc").onclick = () => encyclopediaDialog.close();
+  encyclopediaDialog.onclick = (e) => {
+    if (e.target === encyclopediaDialog) encyclopediaDialog.close();
+  };
+  encyclopediaDialog.querySelector("#encCatSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ecat]");
+    if (!b) return;
+    activeCat = b.dataset.ecat;
+    encyclopediaDialog.querySelectorAll("#encCatSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    renderList();
+  });
+  searchEl.addEventListener("input", () => {
+    query = searchEl.value;
+    renderList();
+  });
+  gridEl.addEventListener("click", (e) => {
+    const jInd = e.target.closest("[data-ejump-ind]");
+    if (jInd) {
+      e.stopPropagation();
+      encyclopediaDialog.close();
+      renderRoute({ view: "explorer", id: jInd.dataset.ejumpInd }, true);
+      return;
+    }
+    const jMod = e.target.closest("[data-ejump-mod]");
+    if (jMod) {
+      e.stopPropagation();
+      const target = MODEL_ROUTE_MAP[jMod.dataset.ejumpMod] || { view: "lab" };
+      encyclopediaDialog.close();
+      renderRoute(target, true);
+      return;
+    }
+    const kBtn = e.target.closest("[data-eknow-btn]") || e.target.closest("[data-eknow]");
+    if (kBtn) {
+      const key = kBtn.dataset.eknowBtn || kBtn.dataset.eknow;
+      encyclopediaDialog.close();
+      openKnowledge(key);
+    }
+  });
+
+  renderList();
+  if (!encyclopediaDialog.open && typeof encyclopediaDialog.showModal === "function") {
+    encyclopediaDialog.showModal();
+  }
+  setTimeout(() => searchEl.focus(), 30);
+}
+
+async function openReportModal() {
+  if (!reportDialog) return;
+  reportDialog.innerHTML = `
+    <div class="mv-modal-head">
+      <div><h3>📄 正在生成今日宏观投研简报…</h3><p class="mv-muted">正在汇总 50 项官方真实数据与 7 大模型信号</p></div>
+      <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭">✕</button>
+    </div>
+    <div class="mv-modal-body"><div class="mv-loading-screen" style="min-height:180px"><div class="mv-spinner"></div></div></div>
+  `;
+  reportDialog.querySelector("#btnCloseRep")?.addEventListener("click", () => reportDialog.close());
+  if (!reportDialog.open && typeof reportDialog.showModal === "function") {
+    reportDialog.showModal();
+  }
+
+  try {
+    const brief = await generateMacroBrief(store);
+    reportDialog.innerHTML = `
+      <div class="mv-modal-head mv-no-print">
+        <div>
+          <h3>📄 MacroView Next 今日宏观投研简报</h3>
+          <p class="mv-muted">基于实时静态官方数据自动汇编 · 支持 A4 打印 / 另存 PDF 与 Markdown 导出</p>
+        </div>
+        <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭简报">✕</button>
+      </div>
+      <div class="mv-modal-body mv-report-scroll">${brief.html}</div>
+      <div class="mv-modal-foot mv-no-print">
+        <span class="mv-muted">可一键打印为干净白底黑字 PDF 研报</span>
+        <div class="mv-btn-group">
+          <button type="button" class="mv-btn" id="btnCopyRepMd">📋 复制 Markdown 研报</button>
+          <button type="button" class="mv-btn mv-btn-primary" id="btnPrintRep">🖨 打印 / 另存 PDF</button>
+        </div>
+      </div>
+    `;
+    reportDialog.querySelector("#btnCloseRep")?.addEventListener("click", () => reportDialog.close());
+    reportDialog.querySelector("#btnPrintRep")?.addEventListener("click", () => window.print());
+    reportDialog.querySelector("#btnCopyRepMd")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(brief.markdown);
+        showToast("已复制完整 Markdown 宏观研报");
+      } catch {
+        showToast("剪贴板权限受限，请手动选择复制");
+      }
+    });
+    reportDialog.onclick = (e) => {
+      if (e.target === reportDialog) reportDialog.close();
+    };
+  } catch (err) {
+    reportDialog.querySelector(".mv-modal-body").innerHTML = `<p class="mv-muted">生成研报失败：${err.message}</p>`;
+  }
+}
+
+function openKnowledge(key, liveContext = null) {
+  if (!knowledgeDialog) return;
+
+  const isIndicator = Boolean(INDICATOR_GUIDES[key]);
+  const isModel = Boolean(MODEL_GUIDES[key]);
+
+  if (isIndicator) {
+    const meta = liveContext || store.getIndicatorMeta(key);
+    const title = meta?.name || key;
+    const liveStr = meta
+      ? `最新读数 ${formatNum(meta.latest_value)} ${meta.unit}（${meta.latest_date}） · 较上期 ${formatDelta(meta.chg, meta.unit)} · 近 5 年分位 ${meta.percentile_5y ?? "—"}%`
+      : "";
+    const badges = meta
+      ? `<span class="mv-badge">${meta.region}</span><span class="mv-badge">${freqLabel(meta.freq)}</span><span class="mv-badge">${meta.source}</span>`
+      : "";
+
+    knowledgeDialog.innerHTML = `
+      <div class="mv-modal-head">
+        <div>
+          <h3>📖 ${title}</h3>
+          <div class="mv-btn-group" style="margin-top:4px">${badges}</div>
+        </div>
+        <button type="button" class="mv-icon-btn" id="btnCloseKnow" aria-label="关闭百科">✕</button>
+      </div>
+      <div class="mv-modal-body mv-know-scroll">
+        ${renderIndicatorGuideHtml(key, meta, liveStr)}
+      </div>
+      <div class="mv-modal-foot">
+        <span class="mv-muted">点击关联指标可继续切换阅读百科</span>
+        <div class="mv-btn-group">
+          <button type="button" class="mv-btn mv-btn-primary" id="btnKnowGoExp">📊 去数据浏览器分析</button>
+          <button type="button" class="mv-btn" id="btnKnowDone">关闭</button>
+        </div>
+      </div>
+    `;
+
+    knowledgeDialog.querySelectorAll("[data-know-related]").forEach((btn) => {
+      const rid = btn.dataset.knowRelated;
+      const rmeta = store.getIndicatorMeta(rid);
+      if (rmeta) btn.textContent = rmeta.name;
+      btn.addEventListener("click", () => openKnowledge(rid));
+    });
+    knowledgeDialog.querySelector("#btnKnowGoExp")?.addEventListener("click", () => {
+      knowledgeDialog.close();
+      renderRoute({ view: "explorer", id: key }, true);
+    });
+  } else if (isModel) {
+    const m = MODEL_GUIDES[key];
+    knowledgeDialog.innerHTML = `
+      <div class="mv-modal-head">
+        <div>
+          <h3>📖 ${m.title}</h3>
+          <p class="mv-muted">${m.tagline}</p>
+        </div>
+        <button type="button" class="mv-icon-btn" id="btnCloseKnow" aria-label="关闭百科">✕</button>
+      </div>
+      <div class="mv-modal-body mv-know-scroll">
+        <div class="mv-guide-grid">
+          <div class="mv-quad-box"><strong>核心经济学原理</strong><p>${m.principle}</p></div>
+          <div class="mv-quad-box"><strong>三步实战读法</strong><ol class="mv-guide-list">${m.howToRead.map((s) => `<li>${s}</li>`).join("")}</ol></div>
+          <div class="mv-quad-box"><strong>关键信号解读</strong><ul class="mv-guide-list">${m.signals.map((s) => `<li>${s}</li>`).join("")}</ul></div>
+          <div class="mv-quad-box"><strong>模型局限与避坑提醒</strong><p>${m.limitations}</p></div>
+        </div>
+      </div>
+      <div class="mv-modal-foot">
+        <span class="mv-muted">MacroView Next 宏观知识百科 · 快捷键 ⌘K 检索全库</span>
+        <button type="button" class="mv-btn mv-btn-primary" id="btnKnowDone">我知道了</button>
+      </div>
+    `;
+  } else {
+    openKnowledge("cycle_clock");
+    return;
+  }
+
+  knowledgeDialog.querySelector("#btnCloseKnow")?.addEventListener("click", () => knowledgeDialog.close());
+  knowledgeDialog.querySelector("#btnKnowDone")?.addEventListener("click", () => knowledgeDialog.close());
+  knowledgeDialog.onclick = (e) => {
+    if (e.target === knowledgeDialog) knowledgeDialog.close();
+  };
+  if (!knowledgeDialog.open && typeof knowledgeDialog.showModal === "function") {
+    knowledgeDialog.showModal();
+  }
+}
+
+async function renderRoute(routePatch = null, pushHistory = false) {
+  const route = routePatch ? syncUrlState(routePatch, !pushHistory) : parseRouteState();
+  const targetView = route.view || "pulse";
+
+  if (currentViewHandle && typeof currentViewHandle.destroy === "function") {
+    currentViewHandle.destroy();
+    currentViewHandle = null;
+  }
+
+  currentViewName = targetView;
+
+  document.querySelectorAll(".mv-nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.nav === targetView);
+  });
+  btnMobileMenu.classList.toggle("hidden", targetView !== "explorer");
+
+  const ctx = {
+    navigate: (view, extra = {}) => renderRoute({ view, ...extra }, true),
+    toast: showToast,
+    openAiModal,
+    openKnowledge,
+    openReport: openReportModal,
+    openEncyclopedia: openEncyclopediaModal,
+  };
+
+  try {
+    if (targetView === "pulse") {
+      currentViewHandle = await mountPulseView(viewRoot, ctx);
+    } else if (targetView === "explorer") {
+      currentViewHandle = await mountExplorerView(viewRoot, ctx, route);
+    } else if (targetView === "lab") {
+      currentViewHandle = await mountLabView(viewRoot, ctx, route);
+    } else if (targetView === "global") {
+      currentViewHandle = await mountGlobalView(viewRoot, ctx);
+    } else if (targetView === "studio") {
+      currentViewHandle = await mountStudioView(viewRoot, ctx);
+    }
+  } catch (err) {
+    viewRoot.innerHTML = `
+      <div class="mv-card mv-stage-card">
+        <h2>数据加载失败</h2>
+        <p>${err.message}</p>
+        <p class="mv-muted">请确认已在项目根目录启动本地静态服务（<code>python3 -m http.server 8080</code>）且 <code>data/manifest.json</code> 存在。</p>
+        <button type="button" class="mv-btn mv-btn-primary" id="btnReloadApp">重新加载</button>
+      </div>
+    `;
+    viewRoot.querySelector("#btnReloadApp")?.addEventListener("click", () => renderRoute());
+  }
+}
+
+function initShell() {
+  if (window.location.protocol === "file:") {
+    document.getElementById("fileProtocolBanner")?.classList.remove("hidden");
+  }
+
+  applyTheme(store.getTheme());
+  document.querySelectorAll(".mv-theme-btn").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.themeTarget));
+  });
+  document.getElementById("btnOpenEncyclopedia")?.addEventListener("click", () => openEncyclopediaModal());
+  document.getElementById("btnOpenReport")?.addEventListener("click", () => openReportModal());
+
+  document.querySelectorAll("[data-nav]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      renderRoute({ view: el.dataset.nav }, true);
+    });
+  });
+
+  btnMobileMenu?.addEventListener("click", () => {
+    if (typeof mobileDrawer?.showModal === "function") mobileDrawer.showModal();
+  });
+  document.getElementById("btnCloseDrawer")?.addEventListener("click", () => mobileDrawer?.close());
+  mobileDrawer?.addEventListener("click", (e) => {
+    if (e.target === mobileDrawer) mobileDrawer.close();
+  });
+
+  const closeAi = () => aiDialog?.close();
+  document.getElementById("btnCloseAi")?.addEventListener("click", closeAi);
+  document.getElementById("btnDoneAi")?.addEventListener("click", closeAi);
+  aiDialog?.addEventListener("click", (e) => {
+    if (e.target === aiDialog) closeAi();
+  });
+  document.getElementById("btnCopyAi")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(aiPromptText.value);
+      showToast("已复制 AI 研报提示词");
+    } catch {
+      aiPromptText.select();
+      showToast("已全选文本，请按 Cmd/Ctrl+C 复制");
+    }
+  });
+
+  window.addEventListener("popstate", () => renderRoute());
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+      e.preventDefault();
+      openEncyclopediaModal();
+      return;
+    }
+
+    const tag = (e.target?.tagName || "").toLowerCase();
+    const isTyping = tag === "input" || tag === "textarea" || tag === "select";
+
+    if (e.key === "/" && !e.shiftKey && !isTyping) {
+      e.preventDefault();
+      currentViewHandle?.focusSearch?.();
+      return;
+    }
+    if (e.key === "?" && !isTyping) {
+      e.preventDefault();
+      const key = currentViewHandle?.getKnowledgeKey?.() || (currentViewName === "global" ? "global_basics" : "cycle_clock");
+      openKnowledge(key);
+      return;
+    }
+    if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === "k" || e.key === "K") {
+      e.preventDefault();
+      openEncyclopediaModal();
+    } else if (e.key === "t" || e.key === "T") {
+      applyTheme(appEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    } else if (e.key === "1") {
+      renderRoute({ view: "pulse" }, true);
+    } else if (e.key === "2") {
+      renderRoute({ view: "explorer" }, true);
+    } else if (e.key === "3") {
+      renderRoute({ view: "lab" }, true);
+    } else if (e.key === "4") {
+      renderRoute({ view: "global" }, true);
+    } else if (e.key === "5") {
+      renderRoute({ view: "studio" }, true);
+    }
+  });
+
+  renderRoute();
+}
+
+initShell();

@@ -1,0 +1,16 @@
+"""Adapter registry mapping upstream.adapter names to fetch callables."""
+from typing import Any, Callable, Dict, List, Tuple
+
+from .dbnomics import fetch_dbnomics
+from .eastmoney import fetch_eastmoney
+from .fred import fetch_fred
+from .us_treasury import fetch_us_treasury
+
+AdapterFn = Callable[[Dict[str, Any]], List[Tuple[Any, Any]]]
+
+ADAPTERS: Dict[str, AdapterFn] = {
+    "eastmoney": fetch_eastmoney,
+    "dbnomics": fetch_dbnomics,
+    "us_treasury": fetch_us_treasury,
+    "fred": fetch_fred,
+}

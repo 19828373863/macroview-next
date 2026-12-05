@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MacroView Next — 现代宏观经济数据工作台</title>
+  <link rel="stylesheet" href="./web/styles.css" />
+</head>
+<body>
+  <div id="app" data-theme="light">
+    <!-- File protocol hint banner (auto-shown only under file://) -->
+    <div id="fileProtocolBanner" class="mv-banner mv-banner-warn hidden" role="alert">
+      <div class="mv-banner-inner">
+        <span>检测到直接以本地文件方式打开，浏览器会拦截 JSON 静态数据请求。请在项目根目录运行：<code>python3 -m http.server 8080</code>，然后通过本地 8080 端口访问本页。</span>
+      </div>
+    </div>
+
+    <!-- Top Navigation Bar (5 Views) -->
+    <header class="mv-header">
+      <div class="mv-header-inner">
+        <div class="mv-brand-wrap">
+          <button id="btnMobileMenu" type="button" class="mv-icon-btn mv-only-mobile hidden" aria-label="打开指标目录">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <a href="#pulse" class="mv-brand" data-nav="pulse">
+            <span class="mv-logo-mark" aria-hidden="true">M</span>
+            <span class="mv-brand-text">
+              <strong>MacroView</strong><span class="mv-brand-sub">Next</span>
+            </span>
+          </a>
+        </div>
+
+        <nav class="mv-nav" aria-label="主导航">
+          <button type="button" class="mv-nav-btn" data-nav="pulse">宏观脉搏</button>
+          <button type="button" class="mv-nav-btn" data-nav="explorer">数据浏览器</button>
+          <button type="button" class="mv-nav-btn" data-nav="lab">分析模型</button>
+          <button type="button" class="mv-nav-btn" data-nav="global">全球与省市</button>
+          <button type="button" class="mv-nav-btn" data-nav="studio">制图工坊</button>
+        </nav>
+
+        <div class="mv-header-actions">
+          <button id="btnOpenEncyclopedia" type="button" class="mv-btn mv-btn-sm" title="宏观百科全书与快捷检索 (⌘K)">📖<span class="mv-hide-xs"> 百科</span></button>
+          <button id="btnOpenReport" type="button" class="mv-btn mv-btn-sm" title="一键生成今日宏观投研简报">📄<span class="mv-hide-xs"> 研报</span></button>
+          <div class="mv-theme-switch" role="group" aria-label="主题切换">
+            <button id="btnLight" type="button" class="mv-theme-btn" data-theme-target="light" aria-pressed="true">☀<span class="mv-hide-xs"> 浅色</span></button>
+            <button id="btnDark" type="button" class="mv-theme-btn" data-theme-target="dark" aria-pressed="false">🌙<span class="mv-hide-xs"> 暗黑</span></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View Mount Container -->
+    <main id="viewRoot" class="mv-main" aria-live="polite">
+      <div class="mv-loading-screen">
+        <div class="mv-spinner"></div>
+        <p>正在加载真实宏观数据索引…</p>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mv-footer">
+      <div class="mv-footer-inner">
+        <span>MacroView Next · 静态分片零运维宏观数据平台 · 快捷键：1-5 切视图 · ⌘K 百科检索 · / 搜指标 · ? 当前百科 · T 切主题</span>
+        <span id="footerMeta" class="num">数据来源：国家统计局、人民银行、海关总署、FRED、欧洲央行、美国财政部、World Bank</span>
+      </div>
+    </footer>
+
+    <!-- Mobile Explorer Sidebar Drawer -->
+    <dialog id="mobileDrawer" class="mv-drawer" aria-label="指标目录抽屉">
+      <div class="mv-drawer-head">
+        <strong>指标目录</strong>
+        <button id="btnCloseDrawer" type="button" class="mv-icon-btn" aria-label="关闭目录">✕</button>
+      </div>
+      <div id="mobileDrawerBody" class="mv-drawer-body"></div>
+    </dialog>
+
+    <!-- AI Research Prompt Modal -->
+    <dialog id="aiDialog" class="mv-modal" aria-label="AI 宏观深度解读提示词">
+      <div class="mv-modal-head">
+        <div>
+          <h3>✦ AI 深度研报提示词</h3>
+          <p class="mv-muted">已自动注入当前真实历史读数、5 年历史分位与相关性摘要</p>
+        </div>
+        <button id="btnCloseAi" type="button" class="mv-icon-btn" aria-label="关闭弹窗">✕</button>
+      </div>
+      <div class="mv-modal-body">
+        <textarea id="aiPromptText" class="mv-textarea num" rows="13" readonly></textarea>
+      </div>
+      <div class="mv-modal-foot">
+        <span class="mv-muted">可一键复制粘贴至任意大模型生成深度投研报告</span>
+        <div class="mv-btn-group">
+          <button id="btnCopyAi" type="button" class="mv-btn mv-btn-primary">复制提示词</button>
+          <button id="btnDoneAi" type="button" class="mv-btn">关闭</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Global Macro Knowledge Encyclopedia Modal -->
+    <dialog id="knowledgeDialog" class="mv-modal mv-knowledge-modal" aria-label="宏观知识百科"></dialog>
+
+    <!-- One-Click Macro Research Brief Modal -->
+    <dialog id="reportDialog" class="mv-modal mv-report-modal" aria-label="一键宏观投研简报"></dialog>
+
+    <!-- Macro Encyclopedia & Cmd+K Quick Search Modal -->
+    <dialog id="encyclopediaDialog" class="mv-modal mv-encyclopedia-modal" aria-label="宏观百科全书与快捷检索台"></dialog>
+
+    <!-- Toast Notification -->
+    <div id="mvToast" class="mv-toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./web/app.js"></script>
+</body>
+</html>

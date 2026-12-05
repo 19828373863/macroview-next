@@ -1,0 +1,136 @@
+"""Shared HTTP client with retries, stdlib fallback, and curl --http1.1 backoff."""
+import json
+import ssl
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import warnings
+from typing import Any, Dict, Optional, Tuple
+
+warnings.filterwarnings("ignore", message="urllib3 v2 only supports OpenSSL")
+
+try:
+    import requests  # type: ignore
+except ImportError:
+    requests = None
+
+DEFAULT_HEADERS = {
+    "User-Agent": "MacroViewNext/1.0 (+https://macroview.local)",
+    "Accept": "application/json, text/csv, */*",
+}
+
+CURL_RETRY_BACKOFFS: Tuple[float, ...] = (0.8, 1.6, 2.4)
+
+_SESSION = requests.Session() if requests is not None else None
+if _SESSION is not None:
+    _SESSION.headers.update(DEFAULT_HEADERS)
+
+
+def _is_ssl_error(exc: Exception) -> bool:
+    if isinstance(exc, ssl.SSLError):
+        return True
+    cause = getattr(exc, "__cause__", None) or getattr(exc, "__context__", None)
+    if isinstance(cause, ssl.SSLError):
+        return True
+    if isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, ssl.SSLError):
+        return True
+    msg = str(exc).upper()
+    return any(
+        tok in msg
+        for tok in ("SSL", "TLS", "EOF OCCURRED IN VIOLATION", "CERTIFICATE_VERIFY_FAILED")
+    )
+
+
+def _curl_get(url: str, timeout: int = 20, max_retries: int = 3) -> str:
+    last_err = ""
+    last_rc = -1
+    attempts = max(1, max_retries + 1)
+    for attempt in range(attempts):
+        proc = subprocess.run(
+            [
+                "curl",
+                "--http1.1",
+                "-fsSL",
+                "--max-time",
+                str(timeout),
+                "-A",
+                DEFAULT_HEADERS["User-Agent"],
+                url,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return proc.stdout
+        last_rc = proc.returncode
+        last_err = proc.stderr.strip()
+        if attempt < len(CURL_RETRY_BACKOFFS) and attempt < attempts - 1:
+            time.sleep(CURL_RETRY_BACKOFFS[attempt])
+        elif attempt < attempts - 1:
+            time.sleep(CURL_RETRY_BACKOFFS[-1])
+    raise RuntimeError(f"curl --http1.1 failed ({last_rc}) after {attempts} attempts: {last_err}")
+
+
+def _python_http_get(full_url: str, timeout: int) -> str:
+    if _SESSION is not None:
+        resp = _SESSION.get(full_url, timeout=timeout)
+        resp.raise_for_status()
+        return resp.text
+
+    req = urllib.request.Request(full_url, headers=DEFAULT_HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8")
+
+
+def get_text(
+    url: str,
+    params: Optional[Dict[str, Any]] = None,
+    timeout: int = 20,
+    retries: int = 2,
+    curl_fallback: bool = False,
+    prefer_curl: bool = False,
+) -> str:
+    full_url = url
+    if params:
+        qs = urllib.parse.urlencode(params)
+        full_url = f"{url}{'&' if '?' in url else '?'}{qs}"
+
+    if prefer_curl:
+        return _curl_get(full_url, timeout=timeout, max_retries=3)
+
+    last_err: Optional[Exception] = None
+    for attempt in range(retries + 1):
+        try:
+            return _python_http_get(full_url, timeout=timeout)
+        except Exception as exc:
+            last_err = exc
+            if curl_fallback and _is_ssl_error(exc):
+                return _curl_get(full_url, timeout=timeout, max_retries=3)
+            if attempt < retries:
+                time.sleep(0.6 * (attempt + 1))
+
+    if curl_fallback:
+        return _curl_get(full_url, timeout=timeout, max_retries=3)
+    raise RuntimeError(f"GET failed for {full_url}: {last_err}") from last_err
+
+
+def get_json(
+    url: str,
+    params: Optional[Dict[str, Any]] = None,
+    timeout: int = 20,
+    retries: int = 2,
+    curl_fallback: bool = False,
+    prefer_curl: bool = False,
+) -> Any:
+    text = get_text(
+        url,
+        params=params,
+        timeout=timeout,
+        retries=retries,
+        curl_fallback=curl_fallback,
+        prefer_curl=prefer_curl,
+    )
+    return json.loads(text)

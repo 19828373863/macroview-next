@@ -1,0 +1,787 @@
+# 声明式宏观指标注册表（Phase 1 初始清单）
+# 新增指标只需在此追加条目，运行 scripts/fetch_all.py 即可自动生成静态 JSON 并出现在前端目录中
+
+indicators:
+  # ================= 中国宏观（东方财富实测可用，~100ms） =================
+  - id: cn_gdp_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国 GDP 同比增速
+    freq: Q
+    unit: "%"
+    source: 中国国家统计局
+    important: true
+    default_chart: bar
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_GDP
+      date_col: REPORT_DATE
+      value_col: SUM_SAME
+    desc: 衡量中国国内生产总值按不变价计算的累计同比增速，是观察宏观总需求与周期位置的核心锚。
+
+  - id: cn_cpi_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国 CPI 同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CPI
+      date_col: REPORT_DATE
+      value_col: NATIONAL_SAME
+    desc: 居民消费价格指数当月同比涨幅，反映终端消费通胀与内需强弱。
+
+  - id: cn_ppi_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国 PPI 同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_PPI
+      date_col: REPORT_DATE
+      value_col: BASE_SAME
+    desc: 工业生产者出厂价格指数同比，与 CPI 剪刀差可观察中下游企业利润挤压或修复。
+
+  - id: cn_pmi_mfg
+    group: 中国宏观
+    region: 中国
+    name: 中国官方制造业 PMI
+    freq: M
+    unit: 点
+    source: 中国国家统计局
+    important: true
+    default_chart: line
+    ref_line: 50.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_PMI
+      date_col: REPORT_DATE
+      value_col: MAKE_INDEX
+    desc: 50.0 为荣枯分界线，高于 50 表示制造业景气扩张，是领先于工业增加值的高频拐点指标。
+
+  - id: cn_m2_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国 M2 货币供应同比
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CURRENCY_SUPPLY
+      date_col: REPORT_DATE
+      value_col: BASIC_CURRENCY_SAME
+    desc: 广义货币供应量同比增速，配合 M1 剪刀差可判断货币宽松向实体信用派生的传导效率。
+
+  - id: cn_fx_reserve
+    group: 中国宏观
+    region: 中国
+    name: 中国外汇储备
+    freq: M
+    unit: 亿美元
+    source: 国家外汇管理局
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_GOLD_CURRENCY
+      date_col: REPORT_DATE
+      value_col: FOREX
+    desc: 中国官方外汇储备规模（亿美元），反映跨境资本流动、汇率干预与对外清偿能力。
+
+  - id: cn_retail_yoy
+    group: 中国宏观
+    region: 中国
+    name: 社会消费品零售总额同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_TOTAL_RETAIL
+      date_col: REPORT_DATE
+      value_col: RETAIL_TOTAL_SAME
+    desc: 反映国内终端商品零售与餐饮消费景气度。
+
+  - id: cn_ind_yoy
+    group: 中国宏观
+    region: 中国
+    name: 规模以上工业增加值同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_INDUS_GROW
+      date_col: REPORT_DATE
+      value_col: BASE_SAME
+    desc: 月度实体生产端增速核心同步指标，与制造业 PMI 互为印证。
+
+  - id: cn_export_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国出口金额同比
+    freq: M
+    unit: "%"
+    source: 海关总署
+    important: true
+    default_chart: bar
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CUSTOMS
+      date_col: REPORT_DATE
+      value_col: EXIT_BASE_SAME
+    desc: 出口当月同比增速，反映全球外需周期与中国制造业出口竞争力。
+
+  - id: cn_lpr_5y
+    group: 利率与债券
+    region: 中国
+    name: 中国 5 年期以上 LPR
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_RATE
+      date_col: TRADE_DATE
+      value_col: LPR5Y
+    desc: 居民中长期房贷与企业中长期贷款定价基准利率。
+
+  - id: cn_10y_yield
+    group: 利率与债券
+    region: 中国
+    name: 中国 10 年期国债收益率
+    freq: D
+    unit: "%"
+    source: 中债估值（via 东方财富）
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_TREASURYYIELD
+      date_col: SOLAR_DATE
+      value_col: EMM00166466
+    desc: 中国无风险长期利率基准，与美债 10 年期之差构成中美利差核心锚。
+
+  - id: us_10y_yield
+    group: 利率与债券
+    region: 美国
+    name: 美国 10 年期国债收益率
+    freq: D
+    unit: "%"
+    source: 美国财政部（via 东方财富）
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_TREASURYYIELD
+      date_col: SOLAR_DATE
+      value_col: EMG00001310
+    desc: 全球资产定价之锚，直接影响成长股估值、黄金价格与美元汇率。
+
+  - id: us_10y2y_spread
+    group: 利率与债券
+    region: 美国
+    name: 美国 10Y-2Y 国债期限利差
+    freq: D
+    unit: "%"
+    source: 美国财政部（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_TREASURYYIELD
+      date_col: SOLAR_DATE
+      value_col: EMG01339436
+    desc: 10 年期减 2 年期美债收益率，跌破 0（倒挂）及随后陡峭化是经典衰退前瞻信号。
+
+  # ================= 欧美官方一手接口（免 Key 实测直通） =================
+  - id: eu_ecb_rate
+    group: 欧美宏观
+    region: 欧元区
+    name: 欧洲央行主要再融资利率
+    freq: D
+    unit: "%"
+    source: 欧洲央行 (via DBnomics)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: dbnomics
+      provider: ECB
+      dataset: FM
+      series: B.U2.EUR.4F.KR.MRR_FR.LEV
+    desc: 欧元区基准政策利率，决定欧元流动性与欧债短端收益率中枢。
+
+  - id: us_public_debt
+    group: 欧美宏观
+    region: 美国
+    name: 美国联邦公众持有国债总额
+    freq: D
+    unit: 万亿美元
+    source: 美国财政部 Fiscal Data
+    important: true
+    default_chart: line
+    upstream:
+      adapter: us_treasury
+      endpoint: accounting/od/debt_to_penny
+      date_col: record_date
+      value_col: debt_held_public_amt
+      scale: 1e-12
+    desc: 美国财政部每日披露的公众持有联邦债务总额（单位已换算为万亿美元），反映美国财政扩张斜率。
+
+  # ================= FRED 核心序列（建议 GitHub Actions 海外节点拉取） =================
+  - id: us_cpi_yoy
+    group: 欧美宏观
+    region: 美国
+    name: 美国 CPI 同比增速 (SA)
+    freq: M
+    unit: "%"
+    source: 美国劳工统计局 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 2.0
+    upstream:
+      adapter: fred
+      series_id: CPIAUCSL
+      transform: yoy_pct
+    desc: 美国城市消费者价格指数（季调）按年同比增速，2.0% 为美联储长期通胀目标锚。
+
+  - id: us_fed_funds
+    group: 欧美宏观
+    region: 美国
+    name: 美国联邦基金有效利率 (EFFR)
+    freq: D
+    unit: "%"
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: EFFR
+    desc: 美元无风险隔夜资金定价基准，全球流动性总阀门。
+
+  - id: us_unrate
+    group: 欧美宏观
+    region: 美国
+    name: 美国失业率 (U-3)
+    freq: M
+    unit: "%"
+    source: 美国劳工统计局 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: UNRATE
+    desc: 美国季调标准失业率，结合萨姆规则监测美国衰退拐点。
+
+  - id: us_core_cpi_yoy
+    group: 欧美宏观
+    region: 美国
+    name: 美国核心 CPI 同比增速 (SA)
+    freq: M
+    unit: "%"
+    source: 美国劳工统计局 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 2.0
+    upstream:
+      adapter: fred
+      series_id: CPILFESL
+      transform: yoy_pct
+    desc: 剔除食品与能源后的美国核心消费者价格指数同比增速，2.0% 为美联储通胀锚。
+
+  - id: us_payems_chg
+    group: 欧美宏观
+    region: 美国
+    name: 美国非农就业人数月度变动
+    freq: M
+    unit: 千人
+    source: 美国劳工统计局 (FRED)
+    important: true
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: PAYEMS
+      transform: mom_diff
+    desc: 美国季调非农就业总人数月度环比变动（千人），衡量美国劳动力市场景气度。
+
+  - id: us_wti_crude
+    group: 大宗与汇率
+    region: 全球
+    name: WTI 原油现货价格
+    freq: D
+    unit: 美元/桶
+    source: 美国能源信息署 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DCOILWTICO
+    desc: 西德克萨斯中质原油（WTI）日度现货价格，全球能源通胀与大宗商品定价核心。
+
+  - id: us_usdcny
+    group: 大宗与汇率
+    region: 中国
+    name: 美元兑人民币即期汇率
+    freq: D
+    unit: CNY/USD
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXCHUS
+    desc: 美元兑在岸人民币日度汇率，反映中美利差、贸易顺差与跨境资本流向。
+
+  # ================= 新增中国核心宏观与利率（东方财富已实测核验） =================
+  - id: cn_pmi_nonmfg
+    group: 中国宏观
+    region: 中国
+    name: 中国官方非制造业 PMI
+    freq: M
+    unit: 点
+    source: 中国国家统计局
+    important: true
+    default_chart: line
+    ref_line: 50.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_PMI
+      date_col: REPORT_DATE
+      value_col: NMAKE_INDEX
+    desc: 反映服务业与建筑业商务活动景气度，50.0 为扩张与收缩分界线。
+
+  - id: cn_m1_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国 M1 货币供应同比
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CURRENCY_SUPPLY
+      date_col: REPORT_DATE
+      value_col: CURRENCY_SAME
+    desc: 狭义货币供应量同比增速，反映企业活期存款活跃度，与 M2 之差构成 M1-M2 剪刀差。
+
+  - id: cn_rmb_loan
+    group: 中国宏观
+    region: 中国
+    name: 中国新增人民币贷款
+    freq: M
+    unit: 亿元
+    source: 中国人民银行
+    important: true
+    default_chart: bar
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_RMB_LOAN
+      date_col: REPORT_DATE
+      value_col: RMB_LOAN
+    desc: 金融机构当月新增人民币贷款规模（亿元），观测实体信用扩张脉冲的核心指标。
+
+  - id: cn_fai_yoy
+    group: 中国宏观
+    region: 中国
+    name: 城镇固定资产投资累计同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_ASSET_INVEST
+      date_col: REPORT_DATE
+      value_col: BASE_SAME
+    desc: 城镇固定资产投资完成额累计同比增速，覆盖制造业、基建与房地产投资。
+
+  - id: cn_trade_balance
+    group: 中国宏观
+    region: 中国
+    name: 中国当月贸易差额
+    freq: M
+    unit: 亿美元
+    source: 海关总署
+    important: true
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CUSTOMS
+      date_col: REPORT_DATE
+      value_col: EXIT_BASE
+      diff_col: IMPORT_BASE
+      scale: 1e-5
+    desc: 当月货物出口减进口差额（亿美元），反映经常项目顺差强度与外需拉动。
+
+  - id: cn_gold_reserve
+    group: 中国宏观
+    region: 中国
+    name: 中国官方黄金储备
+    freq: M
+    unit: 亿美元
+    source: 国家外汇管理局
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_GOLD_CURRENCY
+      date_col: REPORT_DATE
+      value_col: GOLD_RESERVES
+    desc: 中国官方黄金储备市值规模（亿美元），反映央行储备资产多元化趋势。
+
+  - id: cn_lpr_1y
+    group: 利率与债券
+    region: 中国
+    name: 中国 1 年期 LPR
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_RATE
+      date_col: TRADE_DATE
+      value_col: LPR1Y
+    desc: 企业一般流动资金贷款定价基准，体现货币政策向实体短端融资成本的传导。
+
+  - id: cn_2y_yield
+    group: 利率与债券
+    region: 中国
+    name: 中国 2 年期国债收益率
+    freq: D
+    unit: "%"
+    source: 中债估值（via 东方财富）
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_TREASURYYIELD
+      date_col: SOLAR_DATE
+      value_col: EMM00588704
+    desc: 中国国债收益率曲线短端锚点，与 10 年期国债之差反映期限利差与宽松预期。
+
+  - id: cn_shibor_on
+    group: 利率与债券
+    region: 中国
+    name: SHIBOR 隔夜拆借利率
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="001")'
+    desc: 上海银行间同业拆放隔夜利率（O/N），高频反映银行体系流动性松紧。
+
+  # ================= 新增欧元区官方汇率（ECB via DBnomics） =================
+  - id: eu_eurusd
+    group: 大宗与汇率
+    region: 欧元区
+    name: 欧元兑美元参考汇率
+    freq: D
+    unit: USD/EUR
+    source: 欧洲央行 (via DBnomics)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: dbnomics
+      provider: ECB
+      dataset: EXR
+      series: D.USD.EUR.SP00.A
+    desc: 欧洲央行官方日度欧元兑美元汇率，衡量欧美货币政策分化与美元强弱。
+
+  - id: eu_eurcny
+    group: 大宗与汇率
+    region: 欧元区
+    name: 欧元兑人民币参考汇率
+    freq: D
+    unit: CNY/EUR
+    source: 欧洲央行 (via DBnomics)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: dbnomics
+      provider: ECB
+      dataset: EXR
+      series: D.CNY.EUR.SP00.A
+    desc: 欧洲央行官方日度欧元兑人民币参考汇率，反映中欧贸易结算汇率中枢。
+
+
+  # ================= Milestone 5 扩充：美债全期限、TIPS、通胀预期与日英央行 (17项，总计50项) =================
+  - id: us_2y_yield
+    group: 利率与债券
+    region: 美国
+    name: 美国 2 年期国债收益率
+    freq: D
+    unit: "%"
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DGS2
+    desc: 对美联储未来 2 年加息/降息路径最敏感的短端国债利率锚。
+
+  - id: us_30y_yield
+    group: 利率与债券
+    region: 美国
+    name: 美国 30 年期国债收益率
+    freq: D
+    unit: "%"
+    source: 美联储 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DGS30
+    desc: 反映美国超长期通胀预期、财政赤字溢价与房贷定价的长端基准。
+
+  - id: us_real_10y_tips
+    group: 利率与债券
+    region: 美国
+    name: 美国 10 年期 TIPS 实际利率
+    freq: D
+    unit: "%"
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: DFII10
+    desc: 扣除通胀预期后的美国 10 年期国债真实收益率，是黄金与成长股估值的全球头号定价锚。
+
+  - id: us_breakeven_10y
+    group: 利率与债券
+    region: 美国
+    name: 美国 10 年期盈亏平衡通胀预期
+    freq: D
+    unit: "%"
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 2.0
+    upstream:
+      adapter: fred
+      series_id: T10YIE
+    desc: 由 10Y 名义美债减去 10Y TIPS 得出的债券市场隐含未来 10 年年均通胀预期。
+
+  - id: jp_policy_rate
+    group: 利率与债券
+    region: 日本
+    name: 日本央行政策基准利率
+    freq: M
+    unit: "%"
+    source: OECD / 日本央行 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: IRSTCI01JPM156N
+    desc: 日本短期货币市场利率，观察日本走出负利率与全球日元套息交易反转的核心指标。
+
+  - id: jp_10y_yield
+    group: 利率与债券
+    region: 日本
+    name: 日本 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / 日本央行 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01JPM156N
+    desc: 日本长端无风险利率，反映日央行 YCC 退出与全球债市套利边际变化。
+
+  - id: uk_boe_rate
+    group: 利率与债券
+    region: 英国
+    name: 英国央行 SONIA 基准利率
+    freq: D
+    unit: "%"
+    source: 英国央行 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: IUDSOIA
+    desc: 英镑隔夜平均指数利率，紧密锚定英国央行货币政策利率，反映英国紧缩/宽松周期。
+
+  - id: us_m2_yoy
+    group: 欧美宏观
+    region: 美国
+    name: 美国 M2 货币供应同比
+    freq: M
+    unit: "%"
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: M2SL
+      transform: yoy_pct
+    desc: 美国广义货币供应量按年同比增速，与中国 M2 对照可追踪中美 G2 全球流动性周期。
+
+  - id: us_umcsent
+    group: 欧美宏观
+    region: 美国
+    name: 美国密歇根消费者信心指数
+    freq: M
+    unit: 点
+    source: 密歇根大学 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: UMCSENT
+    desc: 美国居民对财务状况、通胀感受与耐用品消费意愿的经典月度情绪调查指数。
+
+  - id: us_houst
+    group: 欧美宏观
+    region: 美国
+    name: 美国新屋开工年化总数
+    freq: M
+    unit: 千套
+    source: 美国普查局 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: HOUST
+    desc: 对按揭利率最为敏感的美国实体周期领先指标，历史上多次早于非农反映衰退与复苏拐点。
+
+  - id: us_dxy_broad
+    group: 大宗与汇率
+    region: 全球
+    name: 美元广义贸易加权指数
+    freq: D
+    unit: 指数
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DTWEXBGS
+    desc: 美联储编制的美元对一篮子主要及新兴市场贸易伙伴的广义名义汇率指数，反映全球美元松紧。
+
+  - id: us_usdjpy
+    group: 大宗与汇率
+    region: 日本
+    name: 美元兑日元即期汇率
+    freq: D
+    unit: JPY/USD
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXJPUS
+    desc: 反映美日利差与全球套息交易（Carry Trade）冷暖的核心亚洲汇率风向标。
+
+  - id: global_copper
+    group: 大宗与汇率
+    region: 全球
+    name: 全球铜价（铜博士）
+    freq: M
+    unit: 美元/吨
+    source: IMF (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: PCOPPUSDM
+    desc: 伦敦金属交易所月度精炼铜均价，因广泛用于电力与制造业而被称为「铜博士」，领先反映全球工业周期。
+
+  - id: us_vix
+    group: 金融与风险
+    region: 全球
+    name: CBOE VIX 股市恐慌指数
+    freq: D
+    unit: 点
+    source: CBOE (FRED)
+    important: true
+    default_chart: line
+    ref_line: 20.0
+    upstream:
+      adapter: fred
+      series_id: VIXCLS
+    desc: 衡量标普 500 指数未来 30 天隐含波动率，低于 15 偏乐观、突破 30 通常标志全球避险冲击。
+
+  - id: us_hy_oas
+    group: 金融与风险
+    region: 美国
+    name: 美国高收益债信用利差 (HY OAS)
+    freq: D
+    unit: "%"
+    source: ICE BofA (FRED)
+    important: true
+    default_chart: line
+    ref_line: 4.5
+    upstream:
+      adapter: fred
+      series_id: BAMLH0A0HYM2
+    desc: 美国垃圾债相对同期限国债的期权调整利差，是华尔街监测企业违约风险与流动性危机的头号温度计。
+
+  - id: us_sp500
+    group: 金融与风险
+    region: 美国
+    name: 标普 500 指数 (S&P 500)
+    freq: D
+    unit: 点
+    source: S&P Dow Jones (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: SP500
+    desc: 覆盖美国 500 家核心上市公司的全球基准股指，便于将利率、通胀与流动性周期直接映射到大类资产表现。
+
+  - id: cn_house_sh
+    group: 中国宏观
+    region: 中国
+    name: 上海二手住宅价格同比指数
+    freq: M
+    unit: 指数
+    source: 中国国家统计局 (70城)
+    important: true
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_HOUSE_PRICE
+      date_col: REPORT_DATE
+      value_col: SECOND_HOUSE_SAME
+      filter: '(CITY="上海")'
+    desc: 国家统计局 70 个大中城市中上海二手住宅价格同比指数（上年同月=100），反映中国一线核心城市房地产周期温度。

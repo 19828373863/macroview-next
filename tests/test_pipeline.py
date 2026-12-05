@@ -1,0 +1,381 @@
+"""Unit tests for MacroView Next data pipeline (Python stdlib unittest only)."""
+import json
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = ROOT_DIR / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from adapters import eastmoney
+from adapters.fred import _apply_mom_diff, _apply_yoy_pct, merge_usrec_recessions
+from adapters.worldbank import parse_wb_countries_response, parse_wb_indicator_response
+from build_global_economy import build_global_economy_payload
+from config_loader import load_indicators_config
+from fetch_all import run_pipeline
+from validator import (
+    atomic_write_json,
+    clean_and_validate_points,
+    compute_change,
+    compute_percentile_5y,
+    compute_sparkline,
+    normalize_date,
+)
+
+
+class TestDateNormalizationAndCleaning(unittest.TestCase):
+    def test_normalize_date_daily_monthly_quarterly(self):
+        self.assertEqual(normalize_date("2026-12-04 00:00:00", "D"), "2026-12-04")
+        self.assertEqual(normalize_date("2026-10-15", "M"), "2026-10-01")
+        self.assertEqual(normalize_date("2026-10", "M"), "2026-10-01")
+        self.assertEqual(normalize_date("2026Q3", "Q"), "2026-09-01")
+        self.assertEqual(normalize_date("2026-Q1", "Q"), "2026-03-01")
+        self.assertIsNone(normalize_date("2026-02-30", "D"))
+        self.assertIsNone(normalize_date("", "M"))
+        self.assertIsNone(normalize_date(None, "D"))
+
+    def test_clean_filters_nan_inf_and_sorts_dedups(self):
+        raw = [
+            ("2026-03-01", "4.5"),
+            ("2026-01-01", 4.1),
+            ("2026-02-01", float("nan")),
+            ("2026-02-15", float("inf")),
+            ("2026-02-20", "-inf"),
+            ("2026-02-01", "4.2"),
+            ("2026-03-01", 4.6),
+            ("bad-date", 9.9),
+            ("2026-04-01", None),
+        ]
+        pts = clean_and_validate_points(raw, freq="M")
+        self.assertEqual(pts, [["2026-01-01", 4.1], ["2026-02-01", 4.2], ["2026-03-01", 4.6]])
+        for _, v in pts:
+            self.assertTrue(math.isfinite(v))
+
+    def test_drop_ratio_circuit_breaker(self):
+        raw = [(f"2026-0{i}-01", float(i)) for i in range(1, 8)]
+        with self.assertRaises(ValueError):
+            clean_and_validate_points(raw, freq="M", existing_count=10)
+        pts = clean_and_validate_points(raw, freq="M", existing_count=8)
+        self.assertEqual(len(pts), 7)
+
+
+class TestAtomicWriteAndPrecomputedStats(unittest.TestCase):
+    def test_atomic_write_leaves_no_tmp_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "sub" / "manifest.json"
+            payload = {"ok": True, "name": "宏观测试"}
+            atomic_write_json(target, payload)
+            self.assertTrue(target.exists())
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8")), payload)
+            self.assertEqual(list(target.parent.glob("*.tmp*")), [])
+
+    def test_change_percentile_5y_and_sparkline(self):
+        pts = [
+            ["2019-01-01", 999.0],
+            ["2021-01-01", 10.0],
+            ["2022-01-01", 20.0],
+            ["2023-01-01", 30.0],
+            ["2024-01-01", 40.0],
+            ["2025-01-01", 50.0],
+            ["2026-01-01", 60.0],
+        ]
+        self.assertEqual(compute_change(pts), 10.0)
+        self.assertIsNone(compute_change([["2026-01-01", 1.0]]))
+        self.assertEqual(compute_percentile_5y(pts), 100.0)
+
+        long_pts = [[f"2020-01-{i+1:02d}", float(i)] for i in range(28)] + [
+            [f"2020-02-{i+1:02d}", float(28 + i)] for i in range(22)
+        ]
+        spark = compute_sparkline(long_pts, max_points=24)
+        self.assertEqual(len(spark), 24)
+        self.assertEqual(spark[0], 0.0)
+        self.assertEqual(spark[-1], 49.0)
+
+
+class TestFredTransformsAndUsrec(unittest.TestCase):
+    def test_yoy_pct(self):
+        raw = [
+            ("2024-01-01", 100.0),
+            ("2024-02-01", 100.0),
+            ("2025-01-01", 103.5),
+            ("2025-02-01", 105.0),
+        ]
+        yoy = _apply_yoy_pct(raw)
+        self.assertEqual(len(yoy), 2)
+        self.assertEqual(yoy[0][0], "2025-01-01")
+        self.assertAlmostEqual(yoy[0][1], 3.5, places=6)
+        self.assertAlmostEqual(yoy[1][1], 5.0, places=6)
+
+    def test_mom_diff(self):
+        raw = [
+            ("2025-03-01", 159200.0),
+            ("2025-01-01", 158800.0),
+            ("2025-02-01", 159050.0),
+        ]
+        self.assertEqual(_apply_mom_diff(raw), [("2025-02-01", 250.0), ("2025-03-01", 150.0)])
+
+    def test_merge_usrec_recessions(self):
+        raw = [
+            ("1980-01-01", 1.0),
+            ("2007-11-01", 0.0),
+            ("2007-12-01", 1.0),
+            ("2008-01-01", 1.0),
+            ("2009-06-01", 1.0),
+            ("2009-07-01", 0.0),
+            ("2020-02-01", 1.0),
+            ("2020-04-01", 1.0),
+            ("2020-05-01", 0.0),
+        ]
+        spans = merge_usrec_recessions(raw, min_year=1990)
+        self.assertEqual(
+            spans,
+            [
+                {"start": "2007-12-01", "end": "2009-06-01", "label": "2008 金融危机"},
+                {"start": "2020-02-01", "end": "2020-04-01", "label": "2020 疫情衰退"},
+            ],
+        )
+
+
+class TestEastmoneyAdapterAndConfig(unittest.TestCase):
+    def setUp(self):
+        eastmoney._REPORT_CACHE.clear()
+
+    def test_eastmoney_diff_col_scale_and_filter_cache_isolation(self):
+        calls = []
+
+        def fake_get_json(url, params=None, timeout=20, curl_fallback=False):
+            calls.append(dict(params or {}))
+            filt = (params or {}).get("filter", "")
+            if filt:
+                return {
+                    "success": True,
+                    "result": {
+                        "pages": 1,
+                        "data": [{"REPORT_DATE": "2026-12-04", "IR_RATE": 1.255}],
+                    },
+                }
+            return {
+                "success": True,
+                "result": {
+                    "pages": 1,
+                    "data": [
+                        {
+                            "REPORT_DATE": "2026-10-01",
+                            "EXIT_BASE": 30000000.0,
+                            "IMPORT_BASE": 20000000.0,
+                            "IR_RATE": 9.99,
+                        }
+                    ],
+                },
+            }
+
+        with mock.patch.object(eastmoney, "get_json", side_effect=fake_get_json):
+            # 1) diff_col + scale (trade balance in 100M USD)
+            pts_trade = eastmoney.fetch_eastmoney(
+                {
+                    "report": "RPT_ECONOMY_CUSTOMS",
+                    "date_col": "REPORT_DATE",
+                    "value_col": "EXIT_BASE",
+                    "diff_col": "IMPORT_BASE",
+                    "scale": 1e-5,
+                }
+            )
+            self.assertEqual(len(pts_trade), 1)
+            self.assertAlmostEqual(pts_trade[0][1], 100.0, places=6)
+
+            # 2) filter isolation on same report/date_col
+            pts_unfiltered = eastmoney.fetch_eastmoney(
+                {
+                    "report": "RPT_IMP_INTRESTRATEN",
+                    "date_col": "REPORT_DATE",
+                    "value_col": "IR_RATE",
+                }
+            )
+            pts_filtered = eastmoney.fetch_eastmoney(
+                {
+                    "report": "RPT_IMP_INTRESTRATEN",
+                    "date_col": "REPORT_DATE",
+                    "value_col": "IR_RATE",
+                    "filter": '(MARKET_CODE="001")(INDICATOR_ID="001")',
+                }
+            )
+            self.assertAlmostEqual(pts_unfiltered[0][1], 9.99, places=6)
+            self.assertAlmostEqual(pts_filtered[0][1], 1.255, places=6)
+            # Must have issued 3 distinct calls (filtered did not collide with unfiltered cache)
+            self.assertEqual(len(calls), 3)
+
+    def test_project_indicators_yaml_has_50_complete_unique_entries(self):
+        cfg_path = ROOT_DIR / "config" / "indicators.yaml"
+        specs = load_indicators_config(cfg_path)
+        self.assertEqual(len(specs), 50)
+        ids = [s["id"] for s in specs]
+        self.assertEqual(len(ids), len(set(ids)), "Duplicate indicator IDs found")
+
+        required_top = ("id", "group", "region", "name", "freq", "unit", "source", "upstream")
+        for spec in specs:
+            for key in required_top:
+                self.assertIn(key, spec, f"Missing {key} in {spec.get('id')}")
+                self.assertTrue(spec[key], f"Empty {key} in {spec.get('id')}")
+            self.assertIn(spec["freq"], ("D", "M", "Q"))
+            self.assertIn(
+                spec["upstream"].get("adapter"),
+                ("eastmoney", "dbnomics", "us_treasury", "fred"),
+            )
+
+        by_id = {s["id"]: s for s in specs}
+        self.assertEqual(
+            by_id["cn_shibor_on"]["upstream"].get("filter"),
+            '(MARKET_CODE="001")(INDICATOR_ID="001")',
+        )
+        self.assertEqual(by_id["cn_trade_balance"]["upstream"].get("diff_col"), "IMPORT_BASE")
+        self.assertAlmostEqual(float(by_id["cn_trade_balance"]["upstream"].get("scale")), 1e-5)
+
+
+class TestWorldBankAndGlobalEconomy(unittest.TestCase):
+    def test_parse_wb_sample_filters_aggregates_and_reads_gdp(self):
+        sample_path = ROOT_DIR / ".work" / "wb-sample.json"
+        sample = json.loads(sample_path.read_text(encoding="utf-8"))
+
+        meta_c, countries = parse_wb_countries_response(sample["countries"])
+        self.assertEqual(meta_c["total"], 296)
+        iso3s = [c["iso3"] for c in countries]
+        self.assertIn("ABW", iso3s)
+        self.assertNotIn("AFE", iso3s)  # Aggregate region.id == "NA" filtered out
+
+        meta_g, obs = parse_wb_indicator_response(sample["gdp"])
+        self.assertEqual(meta_g["total"], 8)
+        self.assertGreaterEqual(len(obs), 2)
+        self.assertEqual(obs[0]["iso3"], "CHN")
+        self.assertEqual(obs[0]["year"], 2025)
+        self.assertGreater(obs[0]["value"], 1.9e13)
+
+    def test_build_global_economy_payload_and_race(self):
+        countries_meta = {
+            "USA": {"iso3": "USA", "iso2": "US", "name_en": "United States", "region_id": "NAC", "region": "North America"},
+            "CHN": {"iso3": "CHN", "iso2": "CN", "name_en": "China", "region_id": "EAS", "region": "East Asia & Pacific"},
+            "JPN": {"iso3": "JPN", "iso2": "JP", "name_en": "Japan", "region_id": "EAS", "region": "East Asia & Pacific"},
+        }
+        indicator_data = {
+            "gdp_usd_bn": {
+                "USA": {1980: 2.86e12, 2024: 2.91e13, 2025: 3.05e13},
+                "CHN": {1980: 1.91e11, 2024: 1.87e13, 2025: 1.95e13},
+                "JPN": {1980: 1.12e12, 2024: 4.02e12, 2025: 4.18e12},
+            },
+            "gdp_growth": {
+                "USA": {2024: 2.8, 2025: 2.2},
+                "CHN": {2024: 5.0, 2025: 5.0},
+                "JPN": {2024: 0.1, 2025: 1.1},
+            },
+            "gdp_per_capita": {
+                "USA": {2025: 89000.0},
+                "CHN": {2025: 13800.0},
+                "JPN": {2025: 33500.0},
+            },
+            "cpi": {"USA": {2025: 2.7}, "CHN": {2025: 0.5}},
+            "unemp": {"USA": {2025: 4.1}},
+            "trade_gdp": {"CHN": {2025: 37.5}},
+            "debt_gdp": {"USA": {2024: 120.5}},
+        }
+        payload = build_global_economy_payload(
+            countries_meta=countries_meta,
+            indicator_data=indicator_data,
+            updated_at="2026-12-05T15:00:00Z",
+            start_year=1980,
+            top_n=80,
+            race_top_k=2,
+        )
+        self.assertEqual(payload["latest_year"], 2025)
+        self.assertEqual([c["iso3"] for c in payload["countries"]], ["USA", "CHN", "JPN"])
+        self.assertIn("G7", payload["countries"][0]["groups"])
+        self.assertIn("BRICS", payload["countries"][1]["groups"])
+        self.assertEqual(payload["countries"][1]["name_zh"], "中国")
+        self.assertEqual(len(payload["countries"][1]["gdp_sparkline"]), 15)
+
+        race = payload["race"]
+        self.assertEqual(race["years"][0], 1980)
+        self.assertEqual(race["years"][-1], 2025)
+        # JPN was #2 in 1980, CHN was #2 in 2025 -> all 3 enter top-2 race across years
+        race_ids = {s["iso3"] for s in race["series"]}
+        self.assertEqual(race_ids, {"USA", "CHN", "JPN"})
+        for s in race["series"]:
+            self.assertEqual(len(s["values"]), len(race["years"]))
+
+
+class TestCnProvincesOutput(unittest.TestCase):
+    def test_cn_provinces_json_integrity(self):
+        out_path = ROOT_DIR / "data" / "cn_provinces.json"
+        self.assertTrue(out_path.exists(), "data/cn_provinces.json must exist")
+        data = json.loads(out_path.read_text(encoding="utf-8"))
+        provinces = data["provinces"]
+        self.assertEqual(len(provinces), 31)
+        self.assertEqual([p["name"] for p in provinces[:3]], ["广东", "江苏", "山东"])
+        self.assertEqual([p["rank"] for p in provinces], list(range(1, 32)))
+        for p in provinces:
+            self.assertGreater(p["gdp_per_capita_cny"], 40000)
+            self.assertLess(p["gdp_per_capita_cny"], 300000)
+            self.assertGreater(p["share_pct"], 0.0)
+        regions = {r["region"] for r in data["region_summary"]}
+        self.assertEqual(regions, {"东部", "中部", "西部", "东北"})
+
+
+class TestPipelineFallbackAndManifest(unittest.TestCase):
+    def test_pipeline_writes_manifest_even_when_adapter_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cfg = root / "indicators.yaml"
+            cfg.write_text(
+                "\n".join(
+                    [
+                        "indicators:",
+                        "  - id: ok_ind",
+                        "    group: Test",
+                        "    region: CN",
+                        "    name: OK Indicator",
+                        "    freq: M",
+                        "    unit: \"%\"",
+                        "    source: TestSrc",
+                        "    important: true",
+                        "    upstream:",
+                        "      adapter: eastmoney",
+                        "  - id: fail_ind",
+                        "    group: Test",
+                        "    region: US",
+                        "    name: Fail Indicator",
+                        "    freq: M",
+                        "    unit: \"%\"",
+                        "    source: TestSrc",
+                        "    important: false",
+                        "    upstream:",
+                        "      adapter: fred",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            out_dir = root / "data"
+
+            def fake_ok(upstream, timeout=20):
+                return [("2026-01-01", 1.0), ("2026-02-01", 2.0), ("2026-03-01", 3.5)]
+
+            def fake_fail(upstream, timeout=20):
+                raise RuntimeError("network timeout")
+
+            with mock.patch.dict("fetch_all.ADAPTERS", {"eastmoney": fake_ok, "fred": fake_fail}):
+                rc = run_pipeline(cfg, out_dir, only_ids=set(), skip_adapters={"fred"}, timeout=5)
+            self.assertEqual(rc, 0)
+            manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(manifest["indicators"]), 1)
+            entry = manifest["indicators"][0]
+            self.assertEqual(entry["id"], "ok_ind")
+            self.assertEqual(entry["start_date"], "2026-01-01")
+            self.assertEqual(entry["chg"], 1.5)
+            self.assertEqual(entry["percentile_5y"], 100.0)
+            self.assertEqual(entry["sparkline"], [1.0, 2.0, 3.5])
+
+
+if __name__ == "__main__":
+    unittest.main()

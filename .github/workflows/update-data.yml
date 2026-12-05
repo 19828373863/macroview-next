@@ -1,0 +1,74 @@
+name: MacroView Next Daily Data Sync
+
+on:
+  schedule:
+    # 02:30 UTC (10:30 Beijing): China NBS / PBOC / Customs morning releases
+    - cron: "30 2 * * *"
+    # 22:30 UTC (06:30 Beijing): US / EU overnight FRED, Treasury, ECB & World Bank updates
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+    inputs:
+      skip_global:
+        description: "Skip World Bank global_economy.json rebuild"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macroview-data-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run pipeline unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Fetch 50 core macro indicators
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python3 scripts/fetch_all.py --timeout 25
+
+      - name: Build global economy matrix & GDP race
+        if: ${{ github.event.inputs.skip_global != 'true' }}
+        run: python3 scripts/build_global_economy.py --timeout 30
+
+      - name: Build China 31-province dataset
+        run: python3 scripts/build_cn_provinces.py
+
+      - name: Verify generated JSON artifacts
+        run: |
+          python3 -c '
+          import json
+          from pathlib import Path
+          m = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          g = json.loads(Path("data/global_economy.json").read_text(encoding="utf-8"))
+          p = json.loads(Path("data/cn_provinces.json").read_text(encoding="utf-8"))
+          print("Verified:", "manifest=", len(m["indicators"]), "global=", len(g["countries"]), "provinces=", len(p["provinces"]))
+          assert len(m["indicators"]) >= 28
+          assert len(g["countries"]) >= 50
+          assert len(p["provinces"]) == 31
+          '
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/manifest.json data/series/*.json data/global_economy.json data/cn_provinces.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore(data): automated macro data sync ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi

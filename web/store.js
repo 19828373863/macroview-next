@@ -1,0 +1,195 @@
+/**
+ * MacroView Next async data store, favorites persistence, and URL state sync.
+ */
+
+const FAV_KEY = "mv_favorites_v1";
+const THEME_KEY = "mv_theme_v1";
+
+class DataStore {
+  constructor() {
+    this._manifest = null;
+    this._manifestPromise = null;
+    this._seriesCache = new Map();
+    this._seriesPending = new Map();
+    this._globalCache = null;
+    this._provincesCache = null;
+    this._byId = new Map();
+    this._favorites = this._readFavorites();
+  }
+
+  _readFavorites() {
+    try {
+      const raw = localStorage.getItem(FAV_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  _saveFavorites() {
+    try {
+      localStorage.setItem(FAV_KEY, JSON.stringify([...this._favorites]));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }
+
+  isFavorite(id) {
+    return this._favorites.has(id);
+  }
+
+  toggleFavorite(id) {
+    if (this._favorites.has(id)) {
+      this._favorites.delete(id);
+    } else {
+      this._favorites.add(id);
+    }
+    this._saveFavorites();
+    return this._favorites.has(id);
+  }
+
+  getFavorites() {
+    return [...this._favorites];
+  }
+
+  getTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "light" || saved === "dark") return saved;
+    } catch {
+      // Ignore
+    }
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      return "dark";
+    }
+    return "light";
+  }
+
+  setTheme(theme) {
+    const val = theme === "dark" ? "dark" : "light";
+    try {
+      localStorage.setItem(THEME_KEY, val);
+    } catch {
+      // Ignore
+    }
+    return val;
+  }
+
+  async _fetchJson(url) {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} (${url})`);
+    }
+    return res.json();
+  }
+
+  async loadManifest(force = false) {
+    if (this._manifest && !force) return this._manifest;
+    if (this._manifestPromise && !force) return this._manifestPromise;
+
+    this._manifestPromise = this._fetchJson("./data/manifest.json")
+      .then((data) => {
+        this._manifest = data;
+        this._byId.clear();
+        for (const ind of data.indicators || []) {
+          this._byId.set(ind.id, ind);
+        }
+        return data;
+      })
+      .finally(() => {
+        this._manifestPromise = null;
+      });
+    return this._manifestPromise;
+  }
+
+  getIndicatorMeta(id) {
+    return this._byId.get(id) || null;
+  }
+
+  getGroups() {
+    if (!this._manifest) return [];
+    return [...new Set((this._manifest.indicators || []).map((i) => i.group))];
+  }
+
+  async loadSeries(id, force = false) {
+    if (!id) return null;
+    if (this._seriesCache.has(id) && !force) return this._seriesCache.get(id);
+    if (this._seriesPending.has(id) && !force) return this._seriesPending.get(id);
+
+    const p = this._fetchJson(`./data/series/${encodeURIComponent(id)}.json`)
+      .then((data) => {
+        this._seriesCache.set(id, data);
+        return data;
+      })
+      .finally(() => {
+        this._seriesPending.delete(id);
+      });
+    this._seriesPending.set(id, p);
+    return p;
+  }
+
+  async loadGlobalEconomy(force = false) {
+    if (this._globalCache && !force) return this._globalCache;
+    this._globalCache = await this._fetchJson("./data/global_economy.json");
+    return this._globalCache;
+  }
+
+  async loadCnProvinces(force = false) {
+    if (this._provincesCache && !force) return this._provincesCache;
+    this._provincesCache = await this._fetchJson("./data/cn_provinces.json");
+    return this._provincesCache;
+  }
+}
+
+export const store = new DataStore();
+
+const VALID_VIEWS = new Set(["pulse", "explorer", "lab", "global", "studio"]);
+
+export function parseRouteState() {
+  const params = new URLSearchParams(window.location.search);
+  const hashView = (window.location.hash || "").replace(/^#\/?/, "").split("?")[0];
+  let view = params.get("view") || hashView || "pulse";
+  if (!VALID_VIEWS.has(view)) view = "pulse";
+
+  return {
+    view,
+    id: params.get("id") || "",
+    cmp: params.get("cmp") || "",
+    mode: params.get("mode") || "dual",
+    range: params.get("range") || "5Y",
+    ctype: params.get("ctype") || "",
+    from: params.get("from") || "",
+    to: params.get("to") || "",
+    tab: params.get("tab") || "",
+    a: params.get("a") || "",
+    b: params.get("b") || "",
+  };
+}
+
+export function syncUrlState(patch, replace = true) {
+  const cur = parseRouteState();
+  const next = { ...cur, ...patch };
+  const params = new URLSearchParams();
+  params.set("view", next.view);
+  if (next.view === "explorer") {
+    if (next.id) params.set("id", next.id);
+    if (next.cmp) params.set("cmp", next.cmp);
+    if (next.mode && next.mode !== "dual") params.set("mode", next.mode);
+    if (next.range && next.range !== "5Y") params.set("range", next.range);
+    if (next.ctype) params.set("ctype", next.ctype);
+    if (next.from) params.set("from", next.from);
+    if (next.to) params.set("to", next.to);
+  } else if (next.view === "lab") {
+    if (next.tab) params.set("tab", next.tab);
+    if (next.a) params.set("a", next.a);
+    if (next.b) params.set("b", next.b);
+  }
+  const url = `${window.location.pathname}?${params.toString()}#${next.view}`;
+  if (replace) {
+    window.history.replaceState(null, "", url);
+  } else {
+    window.history.pushState(null, "", url);
+  }
+  return next;
+}
