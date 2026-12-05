@@ -9,6 +9,7 @@ import { formatDelta, formatNum, freqLabel } from "./analytics.js";
 import { INDICATOR_GUIDES, MODEL_GUIDES, renderIndicatorGuideHtml } from "./knowledge.js";
 import { generateMacroBrief } from "./report.js";
 import { parseRouteState, store, syncUrlState } from "./store.js";
+import { mountAcademyView } from "./views/academy.js";
 import { mountExplorerView } from "./views/explorer.js";
 import { mountGlobalView } from "./views/global.js";
 import { mountLabView } from "./views/lab.js";
@@ -544,6 +545,8 @@ async function renderRoute(routePatch = null, pushHistory = false) {
       currentViewHandle = await mountGlobalView(viewRoot, ctx);
     } else if (targetView === "studio") {
       currentViewHandle = await mountStudioView(viewRoot, ctx);
+    } else if (targetView === "academy") {
+      currentViewHandle = await mountAcademyView(viewRoot, ctx);
     }
   } catch (err) {
     viewRoot.innerHTML = `
@@ -643,6 +646,8 @@ function initShell() {
       renderRoute({ view: "global" }, true);
     } else if (e.key === "5") {
       renderRoute({ view: "studio" }, true);
+    } else if (e.key === "6") {
+      renderRoute({ view: "academy" }, true);
     }
   });
 

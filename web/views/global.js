@@ -1,5 +1,6 @@
 /**
- * View 3: Global Top-80 Heat Matrix + 1980-Latest 60fps GDP Bar Chart Race + China 31-Province Panorama
+ * View 3: Global Top-80 Regional Treemap Atlas + Heat Matrix + 60fps GDP Bar Chart Race
+ *       + China 31-Province Pure SVG Geographic Tile Cartogram (9x8) & Bubble Scatter
  */
 import { formatNum } from "../analytics.js";
 import { cssVar, setupHiDpiCanvas } from "../charts.js";
@@ -17,16 +18,116 @@ const GLOBAL_GROUPS = [
 ];
 
 const REGION_COLORS = {
-  "亚洲": "#e4583e",
-  "欧洲": "#1677ff",
-  "美洲": "#10b981",
-  "非洲": "#f59e0b",
-  "大洋洲": "#8b5cf6",
-  "东部": "#e4583e",
-  "中部": "#1677ff",
-  "西部": "#10b981",
-  "东北": "#8b5cf6",
+  "亚洲": "#c2410c",
+  "欧洲": "#1d4ed8",
+  "美洲": "#0f766e",
+  "非洲": "#b45309",
+  "大洋洲": "#7c3aed",
+  "东部": "#c2410c",
+  "中部": "#1d4ed8",
+  "西部": "#0f766e",
+  "东北": "#7c3aed",
 };
+
+// Standard 9x8 China 31-Province Geographic Topology Tile Grid
+const CN_TILE_COORDS = [
+  { name: "黑龙江", col: 7, row: 0 },
+  { name: "新疆", col: 0, row: 1 },
+  { name: "内蒙古", col: 4, row: 1 },
+  { name: "吉林", col: 7, row: 1 },
+  { name: "甘肃", col: 2, row: 2 },
+  { name: "宁夏", col: 3, row: 2 },
+  { name: "山西", col: 4, row: 2 },
+  { name: "河北", col: 5, row: 2 },
+  { name: "北京", col: 6, row: 2 },
+  { name: "辽宁", col: 7, row: 2 },
+  { name: "青海", col: 1, row: 3 },
+  { name: "陕西", col: 3, row: 3 },
+  { name: "河南", col: 4, row: 3 },
+  { name: "山东", col: 5, row: 3 },
+  { name: "天津", col: 6, row: 3 },
+  { name: "西藏", col: 0, row: 4 },
+  { name: "四川", col: 2, row: 4 },
+  { name: "重庆", col: 3, row: 4 },
+  { name: "湖北", col: 4, row: 4 },
+  { name: "安徽", col: 5, row: 4 },
+  { name: "江苏", col: 6, row: 4 },
+  { name: "上海", col: 7, row: 4 },
+  { name: "云南", col: 2, row: 5 },
+  { name: "贵州", col: 3, row: 5 },
+  { name: "湖南", col: 4, row: 5 },
+  { name: "江西", col: 5, row: 5 },
+  { name: "浙江", col: 6, row: 5 },
+  { name: "广西", col: 3, row: 6 },
+  { name: "广东", col: 4, row: 6 },
+  { name: "福建", col: 5, row: 6 },
+  { name: "海南", col: 4, row: 7 },
+];
+
+const PROV_METRICS = {
+  gdp_cny_100m: { label: "GDP 总量 (亿元)", unit: "亿元", fmt: (v) => formatNum(v, 0), palette: "warm" },
+  gdp_yoy: { label: "实际增速 (%)", unit: "%", fmt: (v) => `${formatNum(v, 1)}%`, palette: "teal" },
+  gdp_per_capita_cny: { label: "人均 GDP (万元)", unit: "万元", fmt: (v) => `${(v / 10000).toFixed(1)}万`, palette: "blue" },
+  pop_chg_10k: { label: "人口变动 (万人)", unit: "万人", fmt: (v) => `${v > 0 ? "+" : ""}${formatNum(v, 1)}`, palette: "diverging" },
+};
+
+function lerpRgb(c1, c2, t) {
+  const k = Math.max(0, Math.min(1, t));
+  const r = Math.round(c1[0] + (c2[0] - c1[0]) * k);
+  const g = Math.round(c1[1] + (c2[1] - c1[1]) * k);
+  const b = Math.round(c1[2] + (c2[2] - c1[2]) * k);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function colorForScale(val, min, max, palette) {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "#94a3b8";
+  if (palette === "diverging") {
+    const absMax = Math.max(Math.abs(min), Math.abs(max), 1);
+    if (val >= 0) return lerpRgb([226, 232, 240], [194, 65, 12], Math.min(1, val / absMax));
+    return lerpRgb([226, 232, 240], [15, 118, 110], Math.min(1, Math.abs(val) / absMax));
+  }
+  const t = (val - min) / Math.max(1e-6, max - min);
+  if (palette === "warm") return lerpRgb([254, 243, 199], [194, 65, 12], t);
+  if (palette === "teal") return lerpRgb([204, 251, 241], [15, 118, 110], t);
+  return lerpRgb([219, 234, 254], [29, 78, 216], t);
+}
+
+/**
+ * Pure binary-split proportional Treemap layout (returns [{ ...item, x, y, w, h }]).
+ */
+function layoutTreemap(items, x, y, w, h) {
+  const valid = items.filter((it) => it.weight > 0).sort((a, b) => b.weight - a.weight);
+  const out = [];
+  const recurse = (list, rx, ry, rw, rh) => {
+    if (!list.length || rw <= 0 || rh <= 0) return;
+    if (list.length === 1) {
+      out.push({ ...list[0], x: rx, y: ry, w: rw, h: rh });
+      return;
+    }
+    const total = list.reduce((s, it) => s + it.weight, 0);
+    let acc = 0;
+    let split = 1;
+    for (let i = 0; i < list.length - 1; i++) {
+      acc += list[i].weight;
+      split = i + 1;
+      if (acc >= total * 0.5) break;
+    }
+    const first = list.slice(0, split);
+    const second = list.slice(split);
+    const ratio = first.reduce((s, it) => s + it.weight, 0) / Math.max(1e-9, total);
+    if (rw >= rh) {
+      const w1 = rw * ratio;
+      recurse(first, rx, ry, w1, rh);
+      recurse(second, rx + w1, ry, rw - w1, rh);
+    } else {
+      const h1 = rh * ratio;
+      recurse(first, rx, ry, rw, h1);
+      recurse(second, rx, ry + h1, rw, rh - h1);
+    }
+  };
+  recurse(valid, x, y, w, h);
+  return out;
+}
 
 function renderMiniSpark(values, color = "var(--mv-brand)") {
   const valid = (values || []).filter((v) => v !== null && Number.isFinite(v));
@@ -50,16 +151,16 @@ export async function mountGlobalView(container, ctx) {
   container.innerHTML = `
     <div class="mv-subtabs-bar">
       <div class="mv-seg" id="globalSubSeg">
-        <button type="button" class="mv-seg-btn active" data-sub="matrix">🌍 全球百国矩阵</button>
+        <button type="button" class="mv-seg-btn active" data-sub="matrix">🌍 全球树图与百国矩阵</button>
         <button type="button" class="mv-seg-btn" data-sub="race">🏁 1980–最新 GDP 动态排位赛</button>
-        <button type="button" class="mv-seg-btn" data-sub="provinces">🗺 中国 31 省市全景 (2025)</button>
+        <button type="button" class="mv-seg-btn" data-sub="provinces">🗺 中国 31 省市瓦片地图 (2025)</button>
       </div>
       <div class="mv-btn-group">
         <span id="globalSubMeta" class="mv-muted num"></span>
         <button type="button" id="btnGlobalBasics" class="mv-btn mv-btn-sm">📖 指标小课堂</button>
       </div>
     </div>
-    <div id="globalSubRoot">
+    <div id="globalSubRoot" class="mv-fade-in">
       <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载全球与省市宏观数据集…</p></div>
     </div>
     <dialog id="countryDialog" class="mv-modal" aria-label="国家宏观档案卡"></dialog>
@@ -81,12 +182,11 @@ export async function mountGlobalView(container, ctx) {
     activeResizeObs = null;
   };
 
-  // Load both datasets in parallel
   const [gRes, pRes] = await Promise.allSettled([store.loadGlobalEconomy(), store.loadCnProvinces()]);
   if (gRes.status === "fulfilled") globalData = gRes.value;
   if (pRes.status === "fulfilled") provData = pRes.value;
 
-  // ==================== SUBVIEW 3.1: GLOBAL MATRIX ====================
+  // ==================== SUBVIEW 3.1: GLOBAL TREEMAP ATLAS + MATRIX ====================
   const renderMatrixSub = () => {
     cleanupSub();
     if (!globalData) {
@@ -113,8 +213,29 @@ export async function mountGlobalView(container, ctx) {
     let query = "";
     let sortKey = "gdp_usd_bn";
     let sortDesc = true;
+    let tmColorBy = "gdp_growth"; // gdp_growth | gdp_per_capita
+    let selectedIso3 = "";
 
     subRoot.innerHTML = `
+      <!-- Regional Proportional Treemap Atlas (Pure SVG) -->
+      <section class="mv-card" style="margin-bottom:16px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>全球 80 经济体区域比例矩形树图（Regional Treemap Atlas）</h2>
+            <span class="mv-muted">方块面积 = ${globalData.latest_year} 名义 GDP 规模 · 按大洲聚类 · 点击任意经济体打开宏观档案并联动下方排行</span>
+          </div>
+          <div class="mv-seg" id="tmColorSeg">
+            <button type="button" class="mv-seg-btn active" data-tmc="gdp_growth">着色：实际增速 (%)</button>
+            <button type="button" class="mv-seg-btn" data-tmc="gdp_per_capita">着色：人均 GDP ($)</button>
+          </div>
+        </div>
+        <div class="mv-treemap-wrap" id="tmWrap">
+          <div id="tmSvgHost"></div>
+          <div id="tmTooltip" class="mv-tooltip hidden"></div>
+        </div>
+        <div id="tmLegend" class="mv-color-legend"></div>
+      </section>
+
       <section class="mv-card">
         <div class="mv-radar-toolbar">
           <div class="mv-seg" id="wbGroupSeg">
@@ -141,11 +262,14 @@ export async function mountGlobalView(container, ctx) {
             <tbody id="wbTableBody"></tbody>
           </table>
         </div>
-        <p class="mv-muted" style="margin:10px 0 0">提示：点击任意列头升降序排列；点击任意国家行可打开该国宏观档案与全球中位数对比卡。</p>
+        <p class="mv-muted" style="margin:10px 0 0">提示：点击任意列头升降序排列；点击树图方块或表格行可打开该国宏观档案与全球中位数对比卡。</p>
       </section>
     `;
 
     const tbody = subRoot.querySelector("#wbTableBody");
+    const tmSvgHost = subRoot.querySelector("#tmSvgHost");
+    const tmTip = subRoot.querySelector("#tmTooltip");
+    const tmWrap = subRoot.querySelector("#tmWrap");
 
     const openCountryProfile = (c) => {
       const l = c.latest || {};
@@ -198,6 +322,72 @@ export async function mountGlobalView(container, ctx) {
       countryDialog.showModal();
     };
 
+    const drawTreemap = () => {
+      const W = 960;
+      const H = 370;
+      const regionBuckets = new Map();
+      for (const c of countries) {
+        const gdp = c.latest?.gdp_usd_bn || 0;
+        if (gdp <= 0) continue;
+        const reg = c.region || "其他";
+        if (!regionBuckets.has(reg)) regionBuckets.set(reg, { region: reg, weight: 0, items: [] });
+        const b = regionBuckets.get(reg);
+        b.weight += gdp;
+        b.items.push({ ...c, weight: gdp });
+      }
+      const regRects = layoutTreemap([...regionBuckets.values()], 0, 0, W, H);
+
+      const vals = countries.map((c) => c.latest?.[tmColorBy]).filter((v) => v !== null && v !== undefined && Number.isFinite(v));
+      const minV = tmColorBy === "gdp_growth" ? -2 : 0;
+      const maxV = tmColorBy === "gdp_growth" ? 7 : Math.min(90000, Math.max(...vals, 60000));
+
+      const cellsHtml = [];
+      for (const rr of regRects) {
+        const headerH = rr.h > 44 && rr.w > 70 ? 18 : 0;
+        const inner = layoutTreemap(rr.items, rr.x + 2, rr.y + headerH + 2, Math.max(1, rr.w - 4), Math.max(1, rr.h - headerH - 4));
+        if (headerH > 0) {
+          cellsHtml.push(
+            `<rect x="${rr.x + 1}" y="${rr.y + 1}" width="${Math.max(1, rr.w - 2)}" height="${Math.max(1, rr.h - 2)}" rx="4" fill="none" stroke="var(--mv-border-strong)" stroke-width="1" />` +
+            `<text x="${rr.x + 6}" y="${rr.y + 13}" fill="var(--mv-text-2)" font-size="11" font-weight="700">${rr.region} ($${(rr.weight / 1000).toFixed(1)}T)</text>`
+          );
+        }
+        for (const box of inner) {
+          const v = box.latest?.[tmColorBy];
+          const fill = tmColorBy === "gdp_growth"
+            ? colorForScale(v, minV, maxV, "teal")
+            : colorForScale(v, minV, maxV, "blue");
+          const isDarkBg = tmColorBy === "gdp_growth" ? (v ?? 0) >= 3.2 : (v ?? 0) >= 35000;
+          const fg = isDarkBg ? "#ffffff" : "#0f172a";
+          const showLabel = box.w >= 46 && box.h >= 26;
+          const showSub = box.w >= 72 && box.h >= 42;
+          const gdpStr = box.weight >= 1000 ? `$${(box.weight / 1000).toFixed(1)}T` : `$${box.weight.toFixed(0)}B`;
+          const isSel = selectedIso3 === box.iso3;
+          cellsHtml.push(
+            `<g class="mv-tm-cell" data-tm-iso="${box.iso3}">` +
+              `<rect x="${box.x + 0.8}" y="${box.y + 0.8}" width="${Math.max(1, box.w - 1.6)}" height="${Math.max(1, box.h - 1.6)}" rx="3" fill="${fill}" stroke="${isSel ? "#f59e0b" : "var(--mv-surface)"}" stroke-width="${isSel ? 2.4 : 1}" />` +
+              (showLabel
+                ? `<text x="${box.x + 5}" y="${box.y + 15}" fill="${fg}" font-size="${box.w > 95 ? 12 : 10}" font-weight="700">${box.name_zh}</text>`
+                : "") +
+              (showSub
+                ? `<text x="${box.x + 5}" y="${box.y + 29}" fill="${fg}" font-size="10" opacity="0.88" class="num">${gdpStr}</text>`
+                : "") +
+            `</g>`
+          );
+        }
+      }
+
+      tmSvgHost.innerHTML = `<svg class="mv-treemap-svg" viewBox="0 0 ${W} ${H}" aria-label="全球80经济体区域比例矩形树图">${cellsHtml.join("")}</svg>`;
+
+      const barGrad = tmColorBy === "gdp_growth"
+        ? "linear-gradient(90deg, rgb(204,251,241), rgb(15,118,110))"
+        : "linear-gradient(90deg, rgb(219,234,254), rgb(29,78,216))";
+      subRoot.querySelector("#tmLegend").innerHTML =
+        `<span>${tmColorBy === "gdp_growth" ? "实际增速色标" : "人均 GDP 色标"}：</span>` +
+        `<span class="num">${tmColorBy === "gdp_growth" ? "≤ -2%" : "$0"}</span>` +
+        `<span class="mv-color-bar" style="background:${barGrad}"></span>` +
+        `<span class="num">${tmColorBy === "gdp_growth" ? "≥ +7%" : "$90k+"}</span>`;
+    };
+
     const drawTable = () => {
       const q = query.trim().toLowerCase();
       let list = countries.filter((c) => {
@@ -225,8 +415,9 @@ export async function mountGlobalView(container, ctx) {
           const l = c.latest || {};
           const gdpPct = Math.min(100, ((l.gdp_usd_bn || 0) / maxGdp) * 100).toFixed(1);
           const gCls = l.gdp_growth > 0 ? "mv-cell-pos" : l.gdp_growth < 0 ? "mv-cell-neg" : "";
+          const rowHl = selectedIso3 === c.iso3 ? ` style="outline:2px solid var(--mv-brand)"` : "";
           return `
-            <tr class="mv-clickable-row" data-iso3="${c.iso3}">
+            <tr class="mv-clickable-row" data-iso3="${c.iso3}"${rowHl}>
               <td class="mv-muted">${idx + 1}</td>
               <td style="text-align:left"><strong>${c.name_zh}</strong> <span class="mv-muted">${c.iso3}</span></td>
               <td class="mv-heat-cell" style="--heat-pct:${gdpPct}%"><strong>${formatNum(l.gdp_usd_bn, 1)}</strong></td>
@@ -243,6 +434,46 @@ export async function mountGlobalView(container, ctx) {
         .join("");
     };
 
+    subRoot.querySelector("#tmColorSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tmc]");
+      if (!b) return;
+      tmColorBy = b.dataset.tmc;
+      subRoot.querySelectorAll("#tmColorSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawTreemap();
+    });
+
+    tmSvgHost.addEventListener("mousemove", (e) => {
+      const g = e.target.closest("[data-tm-iso]");
+      if (!g) { tmTip.classList.add("hidden"); return; }
+      const c = countries.find((x) => x.iso3 === g.dataset.tmIso);
+      if (!c) return;
+      const l = c.latest || {};
+      tmTip.innerHTML =
+        `<div class="mv-tooltip-date">${c.name_zh} (${c.iso3} · ${c.region})</div>` +
+        `<div class="mv-tooltip-row"><span>${globalData.latest_year} GDP</span><strong class="num">$${formatNum(l.gdp_usd_bn, 1)}B</strong></div>` +
+        `<div class="mv-tooltip-row"><span>实际增速</span><strong class="num">${l.gdp_growth !== null && l.gdp_growth !== undefined ? `${formatNum(l.gdp_growth)}%` : "—"}</strong></div>` +
+        `<div class="mv-tooltip-row"><span>人均 GDP</span><strong class="num">${l.gdp_per_capita ? `$${formatNum(l.gdp_per_capita, 0)}` : "—"}</strong></div>` +
+        `<div class="mv-muted" style="margin-top:3px">点击打开国家宏观档案</div>`;
+      tmTip.classList.remove("hidden");
+      const rect = tmWrap.getBoundingClientRect();
+      let left = e.clientX - rect.left + 12;
+      if (left + 215 > rect.width) left = Math.max(8, e.clientX - rect.left - 215);
+      const top = Math.max(8, Math.min(e.clientY - rect.top - 10, rect.height - 120));
+      tmTip.style.left = `${left}px`;
+      tmTip.style.top = `${top}px`;
+    });
+    tmSvgHost.addEventListener("mouseleave", () => tmTip.classList.add("hidden"));
+    tmSvgHost.addEventListener("click", (e) => {
+      const g = e.target.closest("[data-tm-iso]");
+      if (!g) return;
+      const c = countries.find((x) => x.iso3 === g.dataset.tmIso);
+      if (!c) return;
+      selectedIso3 = c.iso3;
+      drawTreemap();
+      drawTable();
+      openCountryProfile(c);
+    });
+
     subRoot.querySelector("#wbGroupSeg").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-g]");
       if (!btn) return;
@@ -258,19 +489,21 @@ export async function mountGlobalView(container, ctx) {
       const th = e.target.closest("th[data-sort]");
       if (!th) return;
       if (sortKey === th.dataset.sort) sortDesc = !sortDesc;
-      else {
-        sortKey = th.dataset.sort;
-        sortDesc = true;
-      }
+      else { sortKey = th.dataset.sort; sortDesc = true; }
       drawTable();
     });
     tbody.addEventListener("click", (e) => {
       const tr = e.target.closest("tr[data-iso3]");
       if (!tr) return;
       const found = countries.find((c) => c.iso3 === tr.dataset.iso3);
-      if (found) openCountryProfile(found);
+      if (found) {
+        selectedIso3 = found.iso3;
+        drawTreemap();
+        openCountryProfile(found);
+      }
     });
 
+    drawTreemap();
     drawTable();
   };
 
@@ -287,7 +520,7 @@ export async function mountGlobalView(container, ctx) {
     const series = race.series || [];
     subMeta.textContent = `全球 Top 15 经济体名义 GDP 历史演进 (${years[0]}–${years[years.length - 1]}) · 点击任意条形锁定追踪`;
 
-    let progress = 0; // float index in [0, years.length - 1]
+    let progress = 0;
     let playing = true;
     let speed = 1;
     let lockedIso3 = "";
@@ -330,7 +563,6 @@ export async function mountGlobalView(container, ctx) {
     const btnPlay = subRoot.querySelector("#btnRacePlay");
     const btnUnlock = subRoot.querySelector("#btnRaceUnlock");
 
-    // Precompute ranks per integer year for smooth Y interpolation
     const yearRanks = years.map((_, yi) => {
       const pairs = series
         .map((s) => ({ iso3: s.iso3, val: s.values[yi] }))
@@ -378,18 +610,13 @@ export async function mountGlobalView(container, ctx) {
       const rowH = (h - padT - padB) / 15;
       const barH = Math.max(12, rowH * 0.72);
 
-      // Vertical subtle grid
       c.strokeStyle = gridCol;
       c.lineWidth = 1;
       for (let g = 1; g <= 4; g++) {
         const gx = padL + (plotW * g) / 4;
-        c.beginPath();
-        c.moveTo(gx, padT);
-        c.lineTo(gx, h - padB);
-        c.stroke();
+        c.beginPath(); c.moveTo(gx, padT); c.lineTo(gx, h - padB); c.stroke();
       }
 
-      // Watermark year in bottom-right
       const displayYear = years[Math.round(progress)] || years[i0];
       c.save();
       c.fillStyle = textMuted;
@@ -465,26 +692,16 @@ export async function mountGlobalView(container, ctx) {
       if (playing) startLoop();
       else stopRace();
     });
-
     subRoot.querySelector("#btnRaceReplay").addEventListener("click", () => {
-      progress = 0;
-      playing = true;
-      btnPlay.textContent = "⏸ 暂停";
-      startLoop();
+      progress = 0; playing = true; btnPlay.textContent = "⏸ 暂停"; startLoop();
     });
-
     subRoot.querySelector("#raceSpeedSeg").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-spd]");
       if (!btn) return;
       speed = Number(btn.dataset.spd);
       subRoot.querySelectorAll("#raceSpeedSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
     });
-
-    slider.addEventListener("input", () => {
-      progress = Number(slider.value);
-      drawFrame();
-    });
-
+    slider.addEventListener("input", () => { progress = Number(slider.value); drawFrame(); });
     canvas.addEventListener("click", (e) => {
       const rect = canvas.getBoundingClientRect();
       const my = e.clientY - rect.top;
@@ -495,19 +712,14 @@ export async function mountGlobalView(container, ctx) {
         drawFrame();
       }
     });
-
-    btnUnlock.addEventListener("click", () => {
-      lockedIso3 = "";
-      btnUnlock.classList.add("hidden");
-      drawFrame();
-    });
+    btnUnlock.addEventListener("click", () => { lockedIso3 = ""; btnUnlock.classList.add("hidden"); drawFrame(); });
 
     activeResizeObs = new ResizeObserver(() => drawFrame());
     activeResizeObs.observe(subRoot.querySelector("#raceWrap"));
     startLoop();
   };
 
-  // ==================== SUBVIEW 3.3: CHINA 31 PROVINCES ====================
+  // ==================== SUBVIEW 3.3: CHINA 31-PROVINCE TILE CARTOGRAM + SCATTER ====================
   const renderProvincesSub = () => {
     cleanupSub();
     if (!provData) {
@@ -516,12 +728,15 @@ export async function mountGlobalView(container, ctx) {
     }
 
     const provinces = provData.provinces || [];
+    const byName = new Map(provinces.map((p) => [p.name, p]));
     const regions = provData.region_summary || [];
     const bench = provData.national_benchmark || { gdp_yoy: 5.0, gdp_per_capita_cny: 99665 };
     subMeta.textContent = `来源：${provData.source} · 全国增速基准 ${bench.gdp_yoy}%`;
 
     let filterRegion = "全部";
-    let xAxisMode = "per_capita"; // per_capita | gdp
+    let mapMetric = "gdp_cny_100m";
+    let selectedProv = provinces[0]?.name || "广东";
+    let xAxisMode = "per_capita";
     let sortKey = "gdp_cny_100m";
     let sortDesc = true;
 
@@ -541,6 +756,31 @@ export async function mountGlobalView(container, ctx) {
           )
           .join("")}
       </div>
+
+      <!-- China 31-Province Pure SVG Geographic Tile Cartogram -->
+      <section class="mv-card" style="margin-bottom:16px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>中国 31 省市地理拓扑瓦片地图（2025 官方公报）</h2>
+            <span class="mv-muted">9×8 地理拓扑布局 · 不扭曲京津沪渝琼面积 · 点击省市瓦片联动下方散点图与右侧详情卡</span>
+          </div>
+          <div class="mv-seg" id="provMetricSeg">
+            ${Object.entries(PROV_METRICS)
+              .map(([k, m]) => `<button type="button" class="mv-seg-btn ${k === mapMetric ? "active" : ""}" data-pm="${k}">${m.label.split(" ")[0]}</button>`)
+              .join("")}
+          </div>
+        </div>
+
+        <div class="mv-map-layout">
+          <div class="mv-cartogram-wrap" id="cartogramWrap">
+            <div id="cartogramSvgHost"></div>
+            <div id="cartogramTip" class="mv-tooltip hidden"></div>
+            <div id="cartogramLegend" class="mv-color-legend"></div>
+          </div>
+
+          <aside class="mv-quad-box" id="provDetailCard" style="padding:14px 15px"></aside>
+        </div>
+      </section>
 
       <section class="mv-card" style="margin-bottom:16px">
         <div class="mv-clock-head">
@@ -588,9 +828,112 @@ export async function mountGlobalView(container, ctx) {
       </section>
     `;
 
+    const cartoHost = subRoot.querySelector("#cartogramSvgHost");
+    const cartoWrap = subRoot.querySelector("#cartogramWrap");
+    const cartoTip = subRoot.querySelector("#cartogramTip");
+    const detailCard = subRoot.querySelector("#provDetailCard");
     const canvas = subRoot.querySelector("#provScatterCanvas");
     const tip = subRoot.querySelector("#provTooltip");
     const tbody = subRoot.querySelector("#provTableBody");
+
+    const renderDetailCard = () => {
+      const p = byName.get(selectedProv) || provinces[0];
+      if (!p) return;
+      const yoyDiff = Number((p.gdp_yoy - bench.gdp_yoy).toFixed(1));
+      const pcRatio = ((p.gdp_per_capita_cny / bench.gdp_per_capita_cny) * 100).toFixed(0);
+      detailCard.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div>
+            <strong style="font-size:18px;font-family:var(--mv-font-serif)">${p.name}</strong>
+            <span class="mv-badge" style="margin-left:6px">${p.region}地区</span>
+          </div>
+          <span class="mv-badge mv-badge-brand num">全国 #${p.rank}</span>
+        </div>
+        <div class="mv-lab-kpi-grid mv-lab-kpi-2" style="gap:8px;margin-bottom:10px">
+          <div class="mv-pillar-card">
+            <span class="mv-muted">2025 名义 GDP</span>
+            <strong class="num" style="font-size:16px;margin-top:3px">${formatNum(p.gdp_cny_100m, 1)} 亿</strong>
+            <span class="mv-muted num">占全国 ${p.share_pct}%</span>
+          </div>
+          <div class="mv-pillar-card">
+            <span class="mv-muted">实际 GDP 增速</span>
+            <strong class="num" style="font-size:16px;margin-top:3px;color:${yoyDiff >= 0 ? "var(--mv-up)" : "var(--mv-down)"}">${formatNum(p.gdp_yoy, 1)}%</strong>
+            <span class="mv-muted num">较全国 ${yoyDiff >= 0 ? `+${yoyDiff}` : yoyDiff} pct</span>
+          </div>
+          <div class="mv-pillar-card">
+            <span class="mv-muted">人均 GDP</span>
+            <strong class="num" style="font-size:16px;margin-top:3px">¥${formatNum(p.gdp_per_capita_cny, 0)}</strong>
+            <span class="mv-muted num">全国均值 ${pcRatio}%</span>
+          </div>
+          <div class="mv-pillar-card">
+            <span class="mv-muted">常住人口与增量</span>
+            <strong class="num" style="font-size:16px;margin-top:3px">${formatNum(p.population_10k, 1)} 万</strong>
+            <span class="mv-muted num">年变动 ${p.pop_chg_10k > 0 ? `+${p.pop_chg_10k}` : p.pop_chg_10k} 万</span>
+          </div>
+        </div>
+        <div class="mv-muted" style="font-size:11.5px;line-height:1.5">
+          下方气泡散点图已同步用金色光环高亮「<strong>${p.name}</strong>」所在位置；可点击地图任意瓦片或上方区域卡切换对比。
+        </div>
+      `;
+    };
+
+    const drawCartogram = () => {
+      const mInfo = PROV_METRICS[mapMetric];
+      const vals = provinces.map((p) => p[mapMetric]).filter((v) => Number.isFinite(v));
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+
+      // Compute rank for current metric
+      const sortedForMetric = [...provinces].sort((a, b) => b[mapMetric] - a[mapMetric]);
+      const metricRank = new Map(sortedForMetric.map((p, i) => [p.name, i + 1]));
+
+      const cellW = 64;
+      const cellH = 52;
+      const gap = 5;
+      const W = 9 * (cellW + gap) + gap;
+      const H = 8 * (cellH + gap) + gap;
+
+      const tiles = CN_TILE_COORDS.map((tc) => {
+        const p = byName.get(tc.name);
+        if (!p) return "";
+        const val = p[mapMetric];
+        const fill = colorForScale(val, minV, maxV, mInfo.palette);
+        const norm = (val - minV) / Math.max(1e-6, maxV - minV);
+        const darkText = mInfo.palette === "diverging" ? Math.abs(val) < Math.max(Math.abs(minV), Math.abs(maxV)) * 0.55 : norm < 0.52;
+        const fg = darkText ? "#0f172a" : "#ffffff";
+        const x = gap + tc.col * (cellW + gap);
+        const y = gap + tc.row * (cellH + gap);
+        const dim = filterRegion !== "全部" && p.region !== filterRegion ? 0.25 : 1;
+        const isSel = selectedProv === p.name;
+        const shortVal =
+          mapMetric === "gdp_cny_100m"
+            ? `${(val / 10000).toFixed(1)}万亿`
+            : mapMetric === "gdp_per_capita_cny"
+            ? `${(val / 10000).toFixed(1)}万`
+            : mInfo.fmt(val);
+        return `
+          <g class="mv-tile-g ${isSel ? "selected" : ""}" data-prov="${p.name}" data-mrank="${metricRank.get(p.name)}" opacity="${dim}">
+            <rect x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="8" fill="${fill}" stroke="var(--mv-surface)" stroke-width="1.2" />
+            <text x="${x + cellW / 2}" y="${y + 21}" text-anchor="middle" fill="${fg}" font-size="12" font-weight="700">${p.name}</text>
+            <text x="${x + cellW / 2}" y="${y + 39}" text-anchor="middle" fill="${fg}" font-size="10" opacity="0.9" class="num">${shortVal}</text>
+          </g>
+        `;
+      }).join("");
+
+      cartoHost.innerHTML = `<svg class="mv-cartogram-svg" viewBox="0 0 ${W} ${H}" aria-label="中国31省市地理拓扑瓦片图">${tiles}</svg>`;
+
+      const gradMap = {
+        warm: "linear-gradient(90deg, rgb(254,243,199), rgb(194,65,12))",
+        teal: "linear-gradient(90deg, rgb(204,251,241), rgb(15,118,110))",
+        blue: "linear-gradient(90deg, rgb(219,234,254), rgb(29,78,216))",
+        diverging: "linear-gradient(90deg, rgb(15,118,110), rgb(226,232,240), rgb(194,65,12))",
+      };
+      subRoot.querySelector("#cartogramLegend").innerHTML =
+        `<span>${mInfo.label}：</span>` +
+        `<span class="num">${mInfo.fmt(minV)}</span>` +
+        `<span class="mv-color-bar" style="background:${gradMap[mInfo.palette]}"></span>` +
+        `<span class="num">${mInfo.fmt(maxV)}</span>`;
+    };
 
     const drawScatter = () => {
       const { ctx: c, w, h } = setupHiDpiCanvas(canvas);
@@ -601,10 +944,7 @@ export async function mountGlobalView(container, ctx) {
       c.clearRect(0, 0, w, h);
 
       const list = filterRegion === "全部" ? provinces : provinces.filter((p) => p.region === filterRegion);
-      const padL = 52;
-      const padR = 26;
-      const padT = 20;
-      const padB = 36;
+      const padL = 52, padR = 26, padT = 20, padB = 36;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
 
@@ -619,19 +959,14 @@ export async function mountGlobalView(container, ctx) {
       const toX = (v) => padL + ((v - xMin) / (xMax - xMin)) * plotW;
       const toY = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
 
-      // Grid
       c.strokeStyle = gridCol;
       c.fillStyle = textMuted;
       c.font = "11px sans-serif";
       for (let i = 0; i <= 4; i++) {
         const yv = yMin + ((yMax - yMin) * i) / 4;
         const py = toY(yv);
-        c.beginPath();
-        c.moveTo(padL, py);
-        c.lineTo(padL + plotW, py);
-        c.stroke();
-        c.textAlign = "right";
-        c.textBaseline = "middle";
+        c.beginPath(); c.moveTo(padL, py); c.lineTo(padL + plotW, py); c.stroke();
+        c.textAlign = "right"; c.textBaseline = "middle";
         c.fillText(`${yv.toFixed(1)}%`, padL - 6, py);
 
         const xv = xMin + ((xMax - xMin) * i) / 4;
@@ -641,22 +976,15 @@ export async function mountGlobalView(container, ctx) {
         c.fillText(`${xv.toFixed(1)}${xAxisMode === "per_capita" ? "万" : "万亿"}`, px, padT + plotH + 8);
       }
 
-      // National benchmark crosshairs
       c.save();
       c.strokeStyle = textMuted;
       c.setLineDash([5, 4]);
       c.lineWidth = 1.2;
       const by = toY(bench.gdp_yoy);
-      c.beginPath();
-      c.moveTo(padL, by);
-      c.lineTo(padL + plotW, by);
-      c.stroke();
+      c.beginPath(); c.moveTo(padL, by); c.lineTo(padL + plotW, by); c.stroke();
       if (xAxisMode === "per_capita") {
         const bx = toX(bench.gdp_per_capita_cny / 10000);
-        c.beginPath();
-        c.moveTo(bx, padT);
-        c.lineTo(bx, padT + plotH);
-        c.stroke();
+        c.beginPath(); c.moveTo(bx, padT); c.lineTo(bx, padT + plotH); c.stroke();
       }
       c.restore();
 
@@ -665,24 +993,33 @@ export async function mountGlobalView(container, ctx) {
         const px = toX(xVal(p));
         const py = toY(p.gdp_yoy);
         const r = Math.max(5.5, Math.min(20, Math.sqrt(p.population_10k / 45)));
-        const col = REGION_COLORS[p.region] || "#1677ff";
+        const col = REGION_COLORS[p.region] || "#1d4ed8";
+        const isSel = p.name === selectedProv;
+
+        if (isSel) {
+          c.beginPath();
+          c.arc(px, py, r + 6, 0, Math.PI * 2);
+          c.strokeStyle = "#f59e0b";
+          c.lineWidth = 2.6;
+          c.stroke();
+        }
 
         c.beginPath();
         c.arc(px, py, r, 0, Math.PI * 2);
         c.fillStyle = col;
-        c.globalAlpha = 0.72;
+        c.globalAlpha = isSel ? 0.95 : 0.72;
         c.fill();
         c.globalAlpha = 1;
         c.strokeStyle = surfaceCol;
         c.lineWidth = 1.4;
         c.stroke();
 
-        if (p.rank <= 10 || p.name === "北京" || p.name === "上海" || p.name === "西藏" || list.length <= 12) {
+        if (isSel || p.rank <= 10 || p.name === "北京" || p.name === "上海" || p.name === "西藏" || list.length <= 12) {
           c.fillStyle = textCol;
-          c.font = "600 10.5px sans-serif";
+          c.font = `${isSel ? "800" : "600"} 10.5px sans-serif`;
           c.textAlign = "center";
           c.textBaseline = "bottom";
-          c.fillText(p.name, px, py - r - 2);
+          c.fillText(p.name, px, py - r - 3);
         }
         hitNodes.push({ p, px, py, r, col });
       }
@@ -691,19 +1028,12 @@ export async function mountGlobalView(container, ctx) {
         const rect = canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
-        let best = null;
-        let bestD = 26;
+        let best = null, bestD = 26;
         for (const n of hitNodes) {
           const d = Math.hypot(n.px - mx, n.py - my);
-          if (d < Math.max(n.r + 6, bestD)) {
-            bestD = d;
-            best = n;
-          }
+          if (d < Math.max(n.r + 6, bestD)) { bestD = d; best = n; }
         }
-        if (!best) {
-          tip.classList.add("hidden");
-          return;
-        }
+        if (!best) { tip.classList.add("hidden"); return; }
         const p = best.p;
         tip.innerHTML =
           `<div class="mv-tooltip-date"><i class="mv-legend-dot" style="background:${best.col}"></i>${p.name} (#${p.rank} · ${p.region})</div>` +
@@ -718,6 +1048,18 @@ export async function mountGlobalView(container, ctx) {
         tip.style.top = `${Math.max(8, Math.min(best.py - 20, h - 130))}px`;
       };
       canvas.onmouseleave = () => tip.classList.add("hidden");
+      canvas.onclick = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const hit = hitNodes.find((n) => Math.hypot(n.px - mx, n.py - my) < n.r + 8);
+        if (hit) {
+          selectedProv = hit.p.name;
+          drawCartogram();
+          renderDetailCard();
+          drawScatter();
+        }
+      };
     };
 
     const drawProvTable = () => {
@@ -732,7 +1074,7 @@ export async function mountGlobalView(container, ctx) {
               ? `<span class="mv-badge mv-badge-up num">+${formatNum(p.pop_chg_10k, 1)}</span>`
               : `<span class="mv-muted num">${formatNum(p.pop_chg_10k, 1)}</span>`;
           return `
-            <tr>
+            <tr class="mv-clickable-row" data-tprov="${p.name}" ${p.name === selectedProv ? 'style="background:var(--mv-brand-soft)"' : ""}>
               <td class="mv-muted">${p.rank}</td>
               <td style="text-align:left"><strong>${p.name}</strong></td>
               <td><span class="mv-badge">${p.region}</span></td>
@@ -748,12 +1090,60 @@ export async function mountGlobalView(container, ctx) {
         .join("");
     };
 
+    subRoot.querySelector("#provMetricSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pm]");
+      if (!b) return;
+      mapMetric = b.dataset.pm;
+      subRoot.querySelectorAll("#provMetricSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawCartogram();
+    });
+
+    cartoHost.addEventListener("mousemove", (e) => {
+      const g = e.target.closest("[data-prov]");
+      if (!g) { cartoTip.classList.add("hidden"); return; }
+      const p = byName.get(g.dataset.prov);
+      if (!p) return;
+      const mInfo = PROV_METRICS[mapMetric];
+      cartoTip.innerHTML =
+        `<div class="mv-tooltip-date">${p.name} · ${p.region}地区 (GDP 全国 #${p.rank})</div>` +
+        `<div class="mv-tooltip-row"><span>${mInfo.label}</span><strong class="num">${mInfo.fmt(p[mapMetric])} (#${g.dataset.mrank})</strong></div>` +
+        `<div class="mv-tooltip-row"><span>实际增速</span><strong class="num">${formatNum(p.gdp_yoy, 1)}%</strong></div>` +
+        `<div class="mv-tooltip-row"><span>人均 GDP</span><strong class="num">¥${formatNum(p.gdp_per_capita_cny, 0)}</strong></div>`;
+      cartoTip.classList.remove("hidden");
+      const rect = cartoWrap.getBoundingClientRect();
+      let left = e.clientX - rect.left + 12;
+      if (left + 210 > rect.width) left = Math.max(8, e.clientX - rect.left - 210);
+      cartoTip.style.left = `${left}px`;
+      cartoTip.style.top = `${Math.max(8, Math.min(e.clientY - rect.top - 10, rect.height - 110))}px`;
+    });
+    cartoHost.addEventListener("mouseleave", () => cartoTip.classList.add("hidden"));
+    cartoHost.addEventListener("click", (e) => {
+      const g = e.target.closest("[data-prov]");
+      if (!g) return;
+      selectedProv = g.dataset.prov;
+      drawCartogram();
+      renderDetailCard();
+      drawScatter();
+      drawProvTable();
+    });
+
+    tbody.addEventListener("click", (e) => {
+      const tr = e.target.closest("[data-tprov]");
+      if (!tr) return;
+      selectedProv = tr.dataset.tprov;
+      drawCartogram();
+      renderDetailCard();
+      drawScatter();
+      drawProvTable();
+    });
+
     subRoot.querySelector("#provRegionCards").addEventListener("click", (e) => {
       const card = e.target.closest("[data-reg]");
       if (!card) return;
       const r = card.dataset.reg;
       filterRegion = filterRegion === r ? "全部" : r;
       subRoot.querySelectorAll(".mv-region-card").forEach((el) => el.classList.toggle("active", el.dataset.reg === filterRegion));
+      drawCartogram();
       drawScatter();
       drawProvTable();
     });
@@ -770,10 +1160,7 @@ export async function mountGlobalView(container, ctx) {
       const th = e.target.closest("th[data-psort]");
       if (!th) return;
       if (sortKey === th.dataset.psort) sortDesc = !sortDesc;
-      else {
-        sortKey = th.dataset.psort;
-        sortDesc = true;
-      }
+      else { sortKey = th.dataset.psort; sortDesc = true; }
       drawProvTable();
     });
 
@@ -794,6 +1181,8 @@ export async function mountGlobalView(container, ctx) {
 
     activeResizeObs = new ResizeObserver(() => drawScatter());
     activeResizeObs.observe(subRoot.querySelector("#provScatterWrap"));
+    drawCartogram();
+    renderDetailCard();
     drawScatter();
     drawProvTable();
   };
@@ -813,7 +1202,7 @@ export async function mountGlobalView(container, ctx) {
   });
 
   const onTheme = () => {
-    if (subTab === "provinces" || subTab === "race") renderActiveSub();
+    if (subTab === "provinces" || subTab === "race" || subTab === "matrix") renderActiveSub();
   };
   container.querySelector("#btnGlobalBasics")?.addEventListener("click", () => ctx.openKnowledge("global_basics"));
   window.addEventListener("mv-theme-change", onTheme);

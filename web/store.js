@@ -155,7 +155,7 @@ class DataStore {
 
 export const store = new DataStore();
 
-const VALID_VIEWS = new Set(["pulse", "explorer", "lab", "global", "studio"]);
+const VALID_VIEWS = new Set(["pulse", "explorer", "lab", "global", "studio", "academy"]);
 
 export function parseRouteState() {
   const params = new URLSearchParams(window.location.search);

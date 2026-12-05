@@ -1707,8 +1707,8 @@ dialog::backdrop {
     order: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
     padding: 3px;
     border-radius: 9px;
     overflow: visible;
@@ -1865,6 +1865,187 @@ dialog::backdrop {
 @media (max-width: 640px) {
   .mv-pillar-grid { grid-template-columns: minmax(0, 1fr); }
   .mv-shock-bar-item { grid-template-columns: 88px minmax(0, 1fr) 104px; gap: 6px; font-size: 11.5px; }
+}
+
+/* ================= MILESTONE 9: SPATIAL MAPS & MACRO ACADEMY ================= */
+.mv-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.mv-cartogram-wrap {
+  position: relative;
+  width: 100%;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+  border-radius: 12px;
+  padding: 10px;
+}
+.mv-cartogram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.mv-tile-g {
+  cursor: pointer;
+  transition: opacity 0.14s;
+}
+.mv-tile-g:hover rect {
+  stroke: var(--mv-text);
+  stroke-width: 2;
+}
+.mv-tile-g.selected rect {
+  stroke: var(--mv-accent-gold);
+  stroke-width: 2.8;
+}
+.mv-color-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--mv-text-muted);
+  margin-top: 8px;
+}
+.mv-color-bar {
+  flex: 1;
+  max-width: 220px;
+  height: 8px;
+  border-radius: 999px;
+}
+.mv-treemap-wrap {
+  position: relative;
+  width: 100%;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+  border-radius: 12px;
+  padding: 8px;
+}
+.mv-treemap-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.mv-tm-cell {
+  cursor: pointer;
+}
+.mv-tm-cell:hover rect {
+  stroke: #ffffff;
+  stroke-width: 2;
+  opacity: 0.95;
+}
+
+/* Macro Academy */
+.mv-academy-hero {
+  background: var(--mv-masthead-bg);
+  border: 1px solid var(--mv-masthead-border);
+  border-radius: 16px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  color: #f8fafc;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.mv-course-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.mv-course-tab {
+  appearance: none;
+  text-align: left;
+  background: var(--mv-surface);
+  border: 1px solid var(--mv-border);
+  border-radius: 12px;
+  padding: 12px 13px;
+  cursor: pointer;
+  color: var(--mv-text);
+  box-shadow: var(--mv-card-inset), var(--mv-shadow);
+  transition: border-color 0.15s, transform 0.14s;
+}
+.mv-course-tab:hover {
+  border-color: var(--mv-border-strong);
+  transform: translateY(-1px);
+}
+.mv-course-tab.active {
+  border-color: var(--mv-brand);
+  box-shadow: 0 0 0 1.5px var(--mv-brand), var(--mv-shadow);
+}
+.mv-chain-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.mv-chain-step {
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+  position: relative;
+}
+.mv-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mv-quiz-card {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+}
+.mv-quiz-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+}
+.mv-quiz-opt {
+  appearance: none;
+  text-align: left;
+  border: 1px solid var(--mv-border);
+  background: var(--mv-surface);
+  color: var(--mv-text);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  cursor: pointer;
+  line-height: 1.45;
+  transition: border-color 0.14s, background-color 0.14s;
+}
+.mv-quiz-opt:hover { border-color: var(--mv-brand); }
+.mv-quiz-opt.correct {
+  background: var(--mv-down-bg);
+  border-color: var(--mv-down);
+  color: var(--mv-text);
+  font-weight: 600;
+}
+.mv-quiz-opt.wrong {
+  background: var(--mv-up-bg);
+  border-color: var(--mv-up);
+  color: var(--mv-text);
+}
+.mv-quiz-explain {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--mv-surface);
+  border-left: 3px solid var(--mv-brand);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--mv-text-2);
+}
+@media (max-width: 1023px) {
+  .mv-map-layout, .mv-course-grid { grid-template-columns: minmax(0, 1fr); }
+  .mv-chain-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .mv-chain-steps, .mv-quiz-opts { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Dedicated A4 White-Paper Print / Save-as-PDF Layout */

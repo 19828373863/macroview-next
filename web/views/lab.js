@@ -1563,7 +1563,7 @@ export async function mountLabView(container, ctx, routeState) {
       const leftY = [46, 108, 170, 232];
       const rightY = [26, 72, 118, 164, 210, 254];
       const shockPos = Object.fromEntries(res.shocks.map((s, i) => [s.key, { x: 138, y: leftY[i], ...s }]));
-      const tgtPos = Object.fromEntries(res.targets.map((t, i) => [t.key, { x: 422, y: rightY[i], ...t }]));
+      const tgtPos = Object.fromEntries(res.targets.map((t, i) => [t.key, { x: 408, y: rightY[i], ...t }]));
 
       const lines = res.edges
         .filter((e) => Math.abs(e.impact || 0) > 0.05 || e.r2 >= 0.05)
@@ -1579,7 +1579,7 @@ export async function mountLabView(container, ctx, routeState) {
             : "var(--mv-series-3)";
           const sw = active ? Math.min(4.2, 1.2 + Math.sqrt(Math.abs(e.impact)) * 0.7) : 0.9;
           const op = active ? 0.78 : 0.25;
-          return `<path d="M ${p1.x} ${p1.y} C 250 ${p1.y}, 310 ${p2.y}, ${p2.x} ${p2.y}" fill="none" stroke="${col}" stroke-width="${sw.toFixed(1)}" opacity="${op}" />`;
+          return `<path d="M ${p1.x} ${p1.y} C 248 ${p1.y}, 300 ${p2.y}, ${p2.x} ${p2.y}" fill="none" stroke="${col}" stroke-width="${sw.toFixed(1)}" opacity="${op}" />`;
         })
         .join("");
 
@@ -1603,14 +1603,14 @@ export async function mountLabView(container, ctx, routeState) {
           const col = t.predicted > 0 ? "var(--mv-up)" : t.predicted < 0 ? "var(--mv-down)" : "var(--mv-text-muted)";
           return `
             <g>
-              <rect x="422" y="${y - 16}" width="132" height="32" rx="8" fill="var(--mv-surface)" stroke="var(--mv-border-strong)" stroke-width="1.2" />
-              <text x="430" y="${y - 1}" fill="var(--mv-text)" font-size="11" font-weight="700">${t.label}</text>
-              <text x="546" y="${y + 5}" text-anchor="end" fill="${col}" font-size="11" font-weight="800" class="num">${sign}${formatNum(t.predicted, 1)}${t.unit}</text>
+              <rect x="408" y="${y - 16}" width="166" height="32" rx="8" fill="var(--mv-surface)" stroke="var(--mv-border-strong)" stroke-width="1.2" />
+              <text x="418" y="${y + 4}" fill="var(--mv-text)" font-size="11" font-weight="700">${t.label}</text>
+              <text x="565" y="${y + 4}" text-anchor="end" fill="${col}" font-size="11" font-weight="800" class="num">${sign}${formatNum(t.predicted, 1)}${t.unit}</text>
             </g>`;
         })
         .join("");
 
-      return `<svg class="mv-dag-svg" viewBox="0 0 562 276" aria-label="宏观冲击因果传导有向图">${lines}${leftNodes}${rightNodes}</svg>`;
+      return `<svg class="mv-dag-svg" viewBox="0 0 582 276" aria-label="宏观冲击因果传导有向图">${lines}${leftNodes}${rightNodes}</svg>`;
     };
 
     const updateSim = () => {
