@@ -10,8 +10,10 @@
 const DAY_MS = 86400000;
 const FREQ_MAX_STALE_DAYS = {
   D: 12,
+  W: 21,
   M: 46,
   Q: 125,
+  Y: 400,
 };
 
 export function parseIsoDate(dateStr) {
@@ -40,7 +42,7 @@ export function formatDelta(val, unit = "") {
 }
 
 export function freqLabel(freq) {
-  return { D: "日频", M: "月频", Q: "季频" }[freq] || freq || "";
+  return { D: "日频", W: "周频", M: "月频", Q: "季频", Y: "年频" }[freq] || freq || "";
 }
 
 export function computeRangeCutoff(latestDateStr, range) {

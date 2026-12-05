@@ -53,9 +53,23 @@ def _fallback_parse_indicators_yaml(text: str) -> Dict[str, Any]:
             else:
                 current[key] = _parse_scalar(v)
                 nested_key = ""
-        elif indent == 6 and nested_key and ":" in stripped:
-            k, _, v = stripped.partition(":")
-            current[nested_key][k.strip()] = _parse_scalar(v)
+        elif indent == 6 and nested_key:
+            if stripped.startswith("- "):
+                if not isinstance(current.get(nested_key), list):
+                    current[nested_key] = []
+                item: Dict[str, Any] = {}
+                k, _, v = stripped[2:].partition(":")
+                if k.strip():
+                    item[k.strip()] = _parse_scalar(v)
+                current[nested_key].append(item)
+            elif ":" in stripped and isinstance(current.get(nested_key), dict):
+                k, _, v = stripped.partition(":")
+                current[nested_key][k.strip()] = _parse_scalar(v)
+        elif indent == 8 and nested_key and ":" in stripped:
+            container = current.get(nested_key)
+            if isinstance(container, list) and container:
+                k, _, v = stripped.partition(":")
+                container[-1][k.strip()] = _parse_scalar(v)
 
     if current:
         indicators.append(current)

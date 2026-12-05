@@ -1,17 +1,27 @@
-"""Data quality gates, ISO date normalization, precomputed stats, and atomic JSON writes."""
+"""Data quality gates, ISO date normalization (D/W/M/Q/Y), SLA freshness, and atomic JSON writes."""
 import json
 import math
 import os
 import re
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 Point = Tuple[str, float]
 
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})(?:-(\d{2}))?")
+_YEAR_RE = re.compile(r"^(\d{4})$")
 _QUARTER_RE = re.compile(r"^(\d{4})-?Q([1-4])$", re.IGNORECASE)
 _Q_MONTH = {"1": "03", "2": "06", "3": "09", "4": "12"}
+
+FRESHNESS_SLA_DAYS: Dict[str, Tuple[int, int]] = {
+    # freq: (fresh_max_days, warn_max_days); > warn_max_days => stale
+    "D": (14, 28),
+    "W": (21, 40),
+    "M": (70, 115),
+    "Q": (150, 220),
+    "Y": (450, 750),
+}
 
 
 def normalize_date(raw: Any, freq: str) -> Optional[str]:
@@ -25,17 +35,40 @@ def normalize_date(raw: Any, freq: str) -> Optional[str]:
     if qm:
         return f"{qm.group(1)}-{_Q_MONTH[qm.group(2)]}-01"
 
+    ym = _YEAR_RE.match(s)
+    if ym and freq == "Y":
+        return f"{ym.group(1)}-01-01"
+
     m = _DATE_RE.match(s)
     if not m:
         return None
     year, month, day = m.group(1), m.group(2), m.group(3) or "01"
     if freq in ("M", "Q"):
         day = "01"
+    elif freq == "Y":
+        month, day = "01", "01"
     try:
         datetime.strptime(f"{year}-{month}-{day}", "%Y-%m-%d")
     except ValueError:
         return None
     return f"{year}-{month}-{day}"
+
+
+def evaluate_freshness(
+    latest_date: str, freq: str, today: Optional[date] = None
+) -> Tuple[int, str]:
+    ref_today = today or datetime.utcnow().date()
+    try:
+        dt = datetime.strptime(str(latest_date)[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return (9999, "stale")
+    lag_days = max(0, (ref_today - dt).days)
+    fresh_max, warn_max = FRESHNESS_SLA_DAYS.get(freq, (70, 115))
+    if lag_days <= fresh_max:
+        return (lag_days, "fresh")
+    if lag_days <= warn_max:
+        return (lag_days, "warn")
+    return (lag_days, "stale")
 
 
 def clean_and_validate_points(

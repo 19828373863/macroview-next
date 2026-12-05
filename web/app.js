@@ -24,6 +24,7 @@ const aiPromptText = document.getElementById("aiPromptText");
 const knowledgeDialog = document.getElementById("knowledgeDialog");
 const reportDialog = document.getElementById("reportDialog");
 const encyclopediaDialog = document.getElementById("encyclopediaDialog");
+const healthDialog = document.getElementById("healthDialog");
 const toastEl = document.getElementById("mvToast");
 
 const MODEL_ROUTE_MAP = {
@@ -360,6 +361,139 @@ function openKnowledge(key, liveContext = null) {
   }
 }
 
+function formatBeijingTime(isoStr) {
+  if (!isoStr) return "—";
+  try {
+    const d = new Date(isoStr);
+    return d.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+  } catch {
+    return isoStr;
+  }
+}
+
+async function initHealthPill() {
+  const dot = document.getElementById("healthDot");
+  const txt = document.getElementById("healthPillText");
+  if (!dot || !txt) return;
+  const health = await store.loadHealth();
+  if (health && health.summary) {
+    const s = health.summary;
+    const st = health.overall_status;
+    dot.className = `mv-health-dot ${st === "critical" ? "mv-dot-alert" : st === "degraded" ? "mv-dot-warn" : "mv-dot-safe"}`;
+    const lbl = st === "critical" ? "异常告警" : st === "degraded" ? "部分降级" : "系统健康";
+    txt.textContent = `${lbl} · ${s.total - (s.failed || 0)}/${s.total} 指标在线 · 数据血缘`;
+  } else {
+    try {
+      const m = await store.loadManifest();
+      const cnt = (m.indicators || []).length;
+      dot.className = "mv-health-dot mv-dot-safe";
+      txt.textContent = `系统就绪 · ${cnt}/${cnt} 指标在线 · 数据血缘`;
+    } catch {
+      dot.className = "mv-health-dot mv-dot-warn";
+      txt.textContent = "数据索引未加载";
+    }
+  }
+}
+
+async function openHealthModal() {
+  if (!healthDialog) return;
+  const [health, manifest] = await Promise.all([store.loadHealth(), store.loadManifest().catch(() => null)]);
+  const items = health?.indicators || (manifest?.indicators || []).map((i) => ({
+    id: i.id, name: i.name, group: i.group, freq: i.freq, source: i.source,
+    active_adapter: "cached", status: i.status || "ok", used_fallback: false,
+    consecutive_failures: 0, start_date: i.start_date, latest_date: i.latest_date,
+    latest_value: i.latest_value, count: i.count, lag_days: "—", freshness: "fresh",
+  }));
+  const s = health?.summary || {
+    total: items.length, updated: items.length, fallback_used: 0, preserved: 0, failed: 0,
+    fresh: items.length, warn: 0, stale: 0,
+    total_observations: items.reduce((a, b) => a + (b.count || 0), 0),
+  };
+  const overall = health?.overall_status || "healthy";
+  const overallBadge = overall === "critical" ? "mv-lamp-alert" : overall === "degraded" ? "mv-lamp-watch" : "mv-lamp-safe";
+  const genAt = health?.generated_at || manifest?.generated_at || "";
+  const adapters = health?.adapters || {};
+
+  let filterMode = "ALL";
+  let query = "";
+
+  healthDialog.innerHTML = `
+    <div class="mv-modal-head">
+      <div>
+        <h3>🛰 数据源健康与血缘监控台</h3>
+        <p class="mv-muted num">上次同步：${genAt.replace("T", " ").replace("Z", " UTC")}（北京时间 ${formatBeijingTime(genAt)}）</p>
+      </div>
+      <button type="button" class="mv-icon-btn" id="btnCloseHealth" aria-label="关闭监控台">✕</button>
+    </div>
+    <div class="mv-modal-body mv-health-scroll">
+      <div class="mv-lab-kpi-grid mv-lab-kpi-4" style="margin-bottom:12px">
+        <div class="mv-quad-box"><span>整体状态</span><div style="margin-top:4px"><span class="mv-badge ${overallBadge}">${overall.toUpperCase()}</span></div></div>
+        <div class="mv-quad-box"><span>在线指标 / 总观测点</span><strong class="num" style="font-size:15px;margin-top:3px">${s.total - (s.failed || 0)}/${s.total} · ${(s.total_observations || 0).toLocaleString("zh-CN")} 点</strong></div>
+        <div class="mv-quad-box"><span>新鲜度 SLA 分布</span><strong class="num" style="font-size:13.5px;margin-top:3px">新鲜 ${s.fresh} / 预警 ${s.warn} / 滞后 ${s.stale}</strong></div>
+        <div class="mv-quad-box"><span>降级与熔断</span><strong class="num" style="font-size:13.5px;margin-top:3px">备源 ${s.fallback_used || 0} · 缓存保护 ${s.preserved || 0} · 失败 ${s.failed || 0}</strong></div>
+      </div>
+      ${
+        Object.keys(adapters).length
+          ? `<div class="mv-adapter-grid">${Object.entries(adapters).map(([k, v]) => `<div class="mv-quad-box"><strong>${k}</strong><span class="num">成功 ${v.ok} / 失败 ${v.fail} · 均耗 ${v.avg_ms}ms</span></div>`).join("")}</div>`
+          : ""
+      }
+      <div class="mv-radar-toolbar" style="margin-bottom:10px">
+        <div class="mv-seg" id="healthFilterSeg">
+          <button type="button" class="mv-seg-btn active" data-hf="ALL">全部 (${items.length})</button>
+          <button type="button" class="mv-seg-btn" data-hf="FRESH">新鲜 (${s.fresh})</button>
+          <button type="button" class="mv-seg-btn" data-hf="ATTN">预警/滞后 (${(s.warn || 0) + (s.stale || 0)})</button>
+          <button type="button" class="mv-seg-btn" data-hf="FB">备源降级 (${s.fallback_used || 0})</button>
+        </div>
+        <input id="healthSearch" type="search" class="mv-input" placeholder="搜索指标名称 / ID / 数据源…" style="min-width:210px" />
+      </div>
+      <div class="mv-table-scroll">
+        <table class="mv-table">
+          <thead><tr><th style="text-align:left">指标名称</th><th>频次</th><th>数据源 / 适配器</th><th>历史区间</th><th>最新值</th><th>滞后</th><th>SLA</th></tr></thead>
+          <tbody id="healthTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const tbody = healthDialog.querySelector("#healthTableBody");
+  const renderRows = () => {
+    const q = query.trim().toLowerCase();
+    const list = items.filter((it) => {
+      if (filterMode === "FRESH" && it.freshness !== "fresh") return false;
+      if (filterMode === "ATTN" && it.freshness === "fresh") return false;
+      if (filterMode === "FB" && !it.used_fallback) return false;
+      if (q && !`${it.name} ${it.id} ${it.source} ${it.active_adapter}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    tbody.innerHTML = list.map((it) => {
+      const slaCls = it.freshness === "fresh" ? "mv-lamp-safe" : it.freshness === "warn" ? "mv-lamp-watch" : "mv-lamp-alert";
+      const fbTag = it.used_fallback ? ` <span class="mv-badge mv-lamp-watch">备源</span>` : "";
+      return `<tr>
+        <td style="text-align:left"><strong>${it.name}</strong> <span class="mv-muted">${it.id}</span></td>
+        <td>${freqLabel(it.freq)}</td>
+        <td>${it.source} <span class="mv-muted">(${it.active_adapter || "—"})</span>${fbTag}</td>
+        <td class="mv-muted">${it.start_date || "—"} ~ ${it.latest_date || "—"}</td>
+        <td>${formatNum(it.latest_value)}</td>
+        <td>${it.lag_days !== null && it.lag_days !== undefined ? `${it.lag_days}天` : "—"}</td>
+        <td><span class="mv-badge ${slaCls}">${it.freshness}</span></td>
+      </tr>`;
+    }).join("");
+  };
+
+  healthDialog.querySelector("#btnCloseHealth").onclick = () => healthDialog.close();
+  healthDialog.onclick = (e) => { if (e.target === healthDialog) healthDialog.close(); };
+  healthDialog.querySelector("#healthFilterSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-hf]");
+    if (!b) return;
+    filterMode = b.dataset.hf;
+    healthDialog.querySelectorAll("#healthFilterSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    renderRows();
+  });
+  healthDialog.querySelector("#healthSearch").addEventListener("input", (e) => { query = e.target.value; renderRows(); });
+  renderRows();
+  if (!healthDialog.open && typeof healthDialog.showModal === "function") healthDialog.showModal();
+}
+
 async function renderRoute(routePatch = null, pushHistory = false) {
   const route = routePatch ? syncUrlState(routePatch, !pushHistory) : parseRouteState();
   const targetView = route.view || "pulse";
@@ -421,6 +555,8 @@ function initShell() {
   });
   document.getElementById("btnOpenEncyclopedia")?.addEventListener("click", () => openEncyclopediaModal());
   document.getElementById("btnOpenReport")?.addEventListener("click", () => openReportModal());
+  document.getElementById("btnHealthMonitor")?.addEventListener("click", () => openHealthModal());
+  initHealthPill();
 
   document.querySelectorAll("[data-nav]").forEach((el) => {
     el.addEventListener("click", (e) => {

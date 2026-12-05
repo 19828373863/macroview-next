@@ -13,6 +13,7 @@ class DataStore {
     this._seriesPending = new Map();
     this._globalCache = null;
     this._provincesCache = null;
+    this._healthCache = null;
     this._byId = new Map();
     this._favorites = this._readFavorites();
   }
@@ -139,6 +140,16 @@ class DataStore {
     if (this._provincesCache && !force) return this._provincesCache;
     this._provincesCache = await this._fetchJson("./data/cn_provinces.json");
     return this._provincesCache;
+  }
+
+  async loadHealth(force = false) {
+    if (this._healthCache && !force) return this._healthCache;
+    try {
+      this._healthCache = await this._fetchJson("./data/health.json");
+      return this._healthCache;
+    } catch {
+      return null;
+    }
   }
 }
 

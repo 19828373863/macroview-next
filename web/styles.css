@@ -1411,3 +1411,40 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* ================= MILESTONE 6: DATA HEALTH & LINEAGE MONITOR ================= */
+.mv-health-pill {
+  appearance: none;
+  border: 1px solid var(--mv-border);
+  background: var(--mv-surface-2);
+  color: var(--mv-text-2);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.mv-health-pill:hover { border-color: var(--mv-brand); color: var(--mv-text); }
+.mv-health-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.mv-dot-safe { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2); }
+.mv-dot-warn { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
+.mv-dot-alert { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22); }
+
+.mv-health-modal { width: min(940px, 95vw); }
+.mv-health-scroll { max-height: 74dvh; overflow-y: auto; }
+.mv-adapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}

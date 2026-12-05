@@ -1,5 +1,6 @@
-# Local workspace & macOS artifacts
+# Local workspace, logs & macOS artifacts
 .work/
+logs/
 .DS_Store
 __pycache__/
 *.pyc

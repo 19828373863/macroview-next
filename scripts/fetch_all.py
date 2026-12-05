@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""MacroView Next data pipeline: fetch, validate, and atomically write static JSON."""
+"""MacroView Next data pipeline: multi-source fallback, validation, SLA health report & atomic writes."""
 import argparse
 import inspect
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(Path(__file__).resolve().parent) not in sys.path:
@@ -21,6 +21,7 @@ from validator import (
     compute_change,
     compute_percentile_5y,
     compute_sparkline,
+    evaluate_freshness,
     read_json_if_exists,
 )
 
@@ -74,6 +75,58 @@ def _call_adapter(adapter_fn: Any, upstream: Dict[str, Any], timeout: int) -> Li
     return adapter_fn(upstream)
 
 
+def _fetch_with_fallbacks(
+    spec: Dict[str, Any],
+    existing_count: int,
+    skip_adapters: Set[str],
+    timeout: int,
+) -> Tuple[List[List[Any]], str, bool, int]:
+    """Try primary upstream, then fallback_upstreams in order.
+    Returns (cleaned_points, active_adapter, used_fallback, elapsed_ms).
+    """
+    candidates: List[Tuple[Dict[str, Any], bool]] = []
+    primary = spec.get("upstream") or {}
+    if primary:
+        candidates.append((primary, False))
+    for fb in spec.get("fallback_upstreams") or []:
+        if isinstance(fb, dict) and fb.get("adapter"):
+            candidates.append((fb, True))
+
+    errors: List[str] = []
+    t_start = time.monotonic()
+    for cfg, is_fb in candidates:
+        adapter_name = str(cfg.get("adapter") or "")
+        if adapter_name in skip_adapters:
+            continue
+        adapter_fn = ADAPTERS.get(adapter_name)
+        if not adapter_fn:
+            errors.append(f"Unknown adapter: {adapter_name}")
+            continue
+        try:
+            raw_points = _call_adapter(adapter_fn, cfg, timeout=timeout)
+            points = clean_and_validate_points(
+                raw_points,
+                freq=str(spec["freq"]),
+                existing_count=existing_count,
+            )
+            ms = int((time.monotonic() - t_start) * 1000)
+            return (points, adapter_name, is_fb, ms)
+        except Exception as exc:
+            errors.append(f"{adapter_name}: {exc}")
+
+    raise RuntimeError(" | ".join(errors) if errors else "All upstreams skipped or missing")
+
+
+def _load_prev_failures(health_path: Path) -> Dict[str, int]:
+    prev = read_json_if_exists(health_path)
+    out: Dict[str, int] = {}
+    if isinstance(prev, dict):
+        for item in prev.get("indicators") or []:
+            if isinstance(item, dict) and item.get("id"):
+                out[str(item["id"])] = int(item.get("consecutive_failures") or 0)
+    return out
+
+
 def run_pipeline(
     config_path: Path,
     out_dir: Path,
@@ -84,14 +137,30 @@ def run_pipeline(
     specs = load_indicators_config(config_path)
     series_dir = out_dir / "series"
     series_dir.mkdir(parents=True, exist_ok=True)
+    health_path = out_dir / "health.json"
+    prev_failures = _load_prev_failures(health_path)
 
     now_iso = utc_now_iso()
     manifest_by_id: Dict[str, Dict[str, Any]] = {}
+    health_by_id: Dict[str, Dict[str, Any]] = {}
+    adapter_stats: Dict[str, Dict[str, Any]] = {}
+
     ok_count = 0
+    fallback_count = 0
     cached_count = 0
     fail_count = 0
     recessions_us = list(US_RECESSIONS)
     interrupted = False
+
+    def record_adapter(name: str, success: bool, ms: int) -> None:
+        if not name:
+            return
+        st = adapter_stats.setdefault(name, {"ok": 0, "fail": 0, "total_ms": 0})
+        if success:
+            st["ok"] += 1
+            st["total_ms"] += ms
+        else:
+            st["fail"] += 1
 
     if "fred" not in skip_adapters and not only_ids:
         try:
@@ -108,11 +177,13 @@ def run_pipeline(
             existing_points = (existing or {}).get("points") or []
 
             upstream = spec.get("upstream") or {}
-            adapter_name = str(upstream.get("adapter") or "")
-
-            should_skip = (bool(only_ids) and ind_id not in only_ids) or (
-                adapter_name in skip_adapters
+            primary_adapter = str(upstream.get("adapter") or "")
+            fallback_adapters = [str(fb.get("adapter") or "") for fb in (spec.get("fallback_upstreams") or [])]
+            all_adapters_skipped = (primary_adapter in skip_adapters) and all(
+                a in skip_adapters for a in fallback_adapters
             )
+
+            should_skip = (bool(only_ids) and ind_id not in only_ids) or all_adapters_skipped
             if should_skip:
                 if existing_points:
                     cached_count += 1
@@ -122,23 +193,39 @@ def run_pipeline(
                         existing.get("updated_at", now_iso),
                         "cached",
                     )
+                    lag_days, sla = evaluate_freshness(existing_points[-1][0], str(spec["freq"]))
+                    health_by_id[ind_id] = {
+                        "id": ind_id,
+                        "name": spec["name"],
+                        "group": spec["group"],
+                        "freq": spec["freq"],
+                        "source": spec["source"],
+                        "primary_adapter": primary_adapter,
+                        "active_adapter": primary_adapter,
+                        "status": "cached",
+                        "used_fallback": False,
+                        "consecutive_failures": prev_failures.get(ind_id, 0),
+                        "start_date": existing_points[0][0],
+                        "latest_date": existing_points[-1][0],
+                        "latest_value": existing_points[-1][1],
+                        "count": len(existing_points),
+                        "lag_days": lag_days,
+                        "freshness": sla,
+                        "error": None,
+                    }
                     print(
-                        f"[SKIP] {ind_id:<18} ({adapter_name:<11}) "
+                        f"[SKIP] {ind_id:<20} ({primary_adapter:<11}) "
                         f"using cached {len(existing_points)} pts"
                     )
                 continue
 
-            adapter_fn = ADAPTERS.get(adapter_name)
             t0 = time.monotonic()
-
             try:
-                if not adapter_fn:
-                    raise ValueError(f"Unknown adapter: {adapter_name}")
-                raw_points = _call_adapter(adapter_fn, upstream, timeout=timeout)
-                points = clean_and_validate_points(
-                    raw_points,
-                    freq=str(spec["freq"]),
+                points, active_adapter, used_fb, ms = _fetch_with_fallbacks(
+                    spec=spec,
                     existing_count=len(existing_points),
+                    skip_adapters=skip_adapters,
+                    timeout=timeout,
                 )
                 payload = {
                     "id": ind_id,
@@ -150,15 +237,42 @@ def run_pipeline(
                     "points": points,
                 }
                 atomic_write_json(series_path, payload)
-                manifest_by_id[ind_id] = build_manifest_entry(spec, points, now_iso, "ok")
+                status_tag = "fallback" if used_fb else "ok"
+                manifest_by_id[ind_id] = build_manifest_entry(spec, points, now_iso, status_tag)
                 ok_count += 1
-                ms = int((time.monotonic() - t0) * 1000)
+                if used_fb:
+                    fallback_count += 1
+                record_adapter(active_adapter, True, ms)
+                lag_days, sla = evaluate_freshness(points[-1][0], str(spec["freq"]))
+                health_by_id[ind_id] = {
+                    "id": ind_id,
+                    "name": spec["name"],
+                    "group": spec["group"],
+                    "freq": spec["freq"],
+                    "source": spec["source"],
+                    "primary_adapter": primary_adapter,
+                    "active_adapter": active_adapter,
+                    "status": status_tag,
+                    "used_fallback": used_fb,
+                    "consecutive_failures": 0,
+                    "start_date": points[0][0],
+                    "latest_date": points[-1][0],
+                    "latest_value": points[-1][1],
+                    "count": len(points),
+                    "lag_days": lag_days,
+                    "freshness": sla,
+                    "duration_ms": ms,
+                    "error": None,
+                }
+                tag = "[FB]  " if used_fb else "[OK]  "
                 print(
-                    f"[OK]   {ind_id:<18} ({adapter_name:<11}) "
+                    f"{tag} {ind_id:<20} ({active_adapter:<11}) "
                     f"n={len(points):<5} latest={points[-1][0]} ({points[-1][1]}) [{ms}ms]"
                 )
             except Exception as exc:
                 ms = int((time.monotonic() - t0) * 1000)
+                record_adapter(primary_adapter, False, ms)
+                consec = prev_failures.get(ind_id, 0) + 1
                 if existing_points:
                     cached_count += 1
                     manifest_by_id[ind_id] = build_manifest_entry(
@@ -167,18 +281,58 @@ def run_pipeline(
                         existing.get("updated_at", now_iso),
                         "cached",
                     )
+                    lag_days, sla = evaluate_freshness(existing_points[-1][0], str(spec["freq"]))
+                    health_by_id[ind_id] = {
+                        "id": ind_id,
+                        "name": spec["name"],
+                        "group": spec["group"],
+                        "freq": spec["freq"],
+                        "source": spec["source"],
+                        "primary_adapter": primary_adapter,
+                        "active_adapter": primary_adapter,
+                        "status": "preserved",
+                        "used_fallback": False,
+                        "consecutive_failures": consec,
+                        "start_date": existing_points[0][0],
+                        "latest_date": existing_points[-1][0],
+                        "latest_value": existing_points[-1][1],
+                        "count": len(existing_points),
+                        "lag_days": lag_days,
+                        "freshness": sla,
+                        "duration_ms": ms,
+                        "error": str(exc),
+                    }
                     print(
-                        f"[KEEP] {ind_id:<18} ({adapter_name:<11}) preserved {len(existing_points)} "
-                        f"existing pts; err={exc} [{ms}ms]"
+                        f"[KEEP] {ind_id:<20} ({primary_adapter:<11}) preserved {len(existing_points)} "
+                        f"existing pts (fails={consec}); err={exc} [{ms}ms]"
                     )
                 else:
                     fail_count += 1
-                    print(f"[FAIL] {ind_id:<18} ({adapter_name:<11}) err={exc} [{ms}ms]")
+                    health_by_id[ind_id] = {
+                        "id": ind_id,
+                        "name": spec["name"],
+                        "group": spec["group"],
+                        "freq": spec["freq"],
+                        "source": spec["source"],
+                        "primary_adapter": primary_adapter,
+                        "active_adapter": primary_adapter,
+                        "status": "failed",
+                        "used_fallback": False,
+                        "consecutive_failures": consec,
+                        "start_date": None,
+                        "latest_date": None,
+                        "latest_value": None,
+                        "count": 0,
+                        "lag_days": None,
+                        "freshness": "stale",
+                        "duration_ms": ms,
+                        "error": str(exc),
+                    }
+                    print(f"[FAIL] {ind_id:<20} ({primary_adapter:<11}) (fails={consec}) err={exc} [{ms}ms]")
     except KeyboardInterrupt:
         interrupted = True
-        print("\n[WARN] Interrupted by user; flushing available series to manifest.json...", file=sys.stderr)
+        print("\n[WARN] Interrupted by user; flushing available series & health.json...", file=sys.stderr)
     finally:
-        # Ensure any unvisited specs with valid disk cache are still included in manifest.json
         for spec in specs:
             ind_id = str(spec["id"])
             if ind_id in manifest_by_id:
@@ -192,6 +346,28 @@ def run_pipeline(
                     existing.get("updated_at", now_iso),
                     "cached",
                 )
+                if ind_id not in health_by_id:
+                    lag_days, sla = evaluate_freshness(existing_points[-1][0], str(spec["freq"]))
+                    primary_adapter = str((spec.get("upstream") or {}).get("adapter") or "")
+                    health_by_id[ind_id] = {
+                        "id": ind_id,
+                        "name": spec["name"],
+                        "group": spec["group"],
+                        "freq": spec["freq"],
+                        "source": spec["source"],
+                        "primary_adapter": primary_adapter,
+                        "active_adapter": primary_adapter,
+                        "status": "cached",
+                        "used_fallback": False,
+                        "consecutive_failures": prev_failures.get(ind_id, 0),
+                        "start_date": existing_points[0][0],
+                        "latest_date": existing_points[-1][0],
+                        "latest_value": existing_points[-1][1],
+                        "count": len(existing_points),
+                        "lag_days": lag_days,
+                        "freshness": sla,
+                        "error": None,
+                    }
 
         ordered_items = [manifest_by_id[str(s["id"])] for s in specs if str(s["id"]) in manifest_by_id]
         if ordered_items:
@@ -202,14 +378,67 @@ def run_pipeline(
             }
             atomic_write_json(out_dir / "manifest.json", manifest_payload)
             print(
-                f"\nDone: {ok_count} updated, {cached_count} preserved, {fail_count} failed. "
-                f"Manifest has {len(ordered_items)} indicators -> {out_dir / 'manifest.json'}"
+                f"\nDone: {ok_count} updated ({fallback_count} via fallback), {cached_count} preserved, "
+                f"{fail_count} failed. Manifest has {len(ordered_items)} indicators -> {out_dir / 'manifest.json'}"
             )
         else:
             print(
                 "[ERROR] No valid indicator series produced; manifest.json not updated.",
                 file=sys.stderr,
             )
+
+        # Always emit data/health.json with SLA & adapter telemetry
+        ordered_health = [health_by_id[str(s["id"])] for s in specs if str(s["id"]) in health_by_id]
+        fresh_n = sum(1 for h in ordered_health if h["freshness"] == "fresh")
+        warn_n = sum(1 for h in ordered_health if h["freshness"] == "warn")
+        stale_n = sum(1 for h in ordered_health if h["freshness"] == "stale")
+        total_obs = sum(int(h.get("count") or 0) for h in ordered_health)
+
+        alerts: List[Dict[str, Any]] = []
+        for h in ordered_health:
+            if h["consecutive_failures"] >= 3 or h["freshness"] == "stale":
+                alerts.append(
+                    {
+                        "id": h["id"],
+                        "name": h["name"],
+                        "consecutive_failures": h["consecutive_failures"],
+                        "freshness": h["freshness"],
+                        "lag_days": h["lag_days"],
+                        "error": h.get("error"),
+                    }
+                )
+
+        if fail_count >= 5 or any(h["consecutive_failures"] >= 3 for h in ordered_health):
+            overall_status = "critical"
+        elif fail_count > 0 or stale_n > 0 or fallback_count > 0:
+            overall_status = "degraded"
+        else:
+            overall_status = "healthy"
+
+        adapters_summary: Dict[str, Dict[str, Any]] = {}
+        for aname, st in sorted(adapter_stats.items()):
+            avg_ms = int(round(st["total_ms"] / st["ok"])) if st["ok"] > 0 else 0
+            adapters_summary[aname] = {"ok": st["ok"], "fail": st["fail"], "avg_ms": avg_ms}
+
+        health_payload = {
+            "generated_at": now_iso,
+            "overall_status": overall_status,
+            "summary": {
+                "total": len(ordered_health),
+                "updated": ok_count,
+                "fallback_used": fallback_count,
+                "preserved": cached_count,
+                "failed": fail_count,
+                "fresh": fresh_n,
+                "warn": warn_n,
+                "stale": stale_n,
+                "total_observations": total_obs,
+            },
+            "adapters": adapters_summary,
+            "alerts": alerts,
+            "indicators": ordered_health,
+        }
+        atomic_write_json(health_path, health_payload)
 
     if interrupted:
         return 130

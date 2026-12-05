@@ -1,4 +1,4 @@
-"""FRED adapter supporting public CSV, JSON API (with copyright check), and USREC."""
+"""FRED adapter supporting public CSV, JSON API (with copyright check), scale, transforms, and USREC."""
 import csv
 import io
 import os
@@ -101,7 +101,10 @@ def _fetch_fred_raw(series_id: str, timeout: int = 25) -> List[Tuple[str, float]
 
 def fetch_fred(upstream: Dict[str, Any], timeout: int = 25) -> List[Tuple[Any, Any]]:
     series_id = str(upstream["series_id"])
+    scale = float(upstream.get("scale", 1.0))
     raw_points = _fetch_fred_raw(series_id, timeout=timeout)
+    if scale != 1.0:
+        raw_points = [(d, v * scale) for d, v in raw_points]
     transform = upstream.get("transform")
     if transform == "yoy_pct":
         return _apply_yoy_pct(raw_points)

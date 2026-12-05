@@ -1,24 +1,25 @@
-name: MacroView Next Daily Data Sync
+name: MacroView Next Unattended Data Sync
 
 on:
   schedule:
     # 02:30 UTC (10:30 Beijing): China NBS / PBOC / Customs morning releases
     - cron: "30 2 * * *"
-    # 22:30 UTC (06:30 Beijing): US / EU overnight FRED, Treasury, ECB & World Bank updates
+    # 22:30 UTC (06:30 Beijing): US / EU / JP overnight FRED, Treasury, ECB updates
     - cron: "30 22 * * *"
   workflow_dispatch:
     inputs:
-      skip_global:
-        description: "Skip World Bank global_economy.json rebuild"
+      force_global:
+        description: "Force rebuild World Bank global_economy.json"
         required: false
         default: "false"
-
-permissions:
-  contents: write
 
 concurrency:
   group: macroview-data-sync
   cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
 
 jobs:
   sync-data:
@@ -32,43 +33,105 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run pipeline unit tests
+      - name: Gate 1 — Run pipeline unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Fetch 50 core macro indicators
+      - name: Fetch 72 core macro indicators with fallback & SLA health
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python3 scripts/fetch_all.py --timeout 25
 
-      - name: Build global economy matrix & GDP race
-        if: ${{ github.event.inputs.skip_global != 'true' }}
-        run: python3 scripts/build_global_economy.py --timeout 30
+      - name: Weekly World Bank global matrix rebuild (Sundays UTC or manual force)
+        if: ${{ github.event.inputs.force_global == 'true' || (github.event_name == 'schedule' && contains(fromJSON('["Sun"]'), 'Sun')) }}
+        run: |
+          DOW=$(date -u +%u)
+          if [ "${{ github.event.inputs.force_global }}" = "true" ] || [ "$DOW" = "7" ]; then
+            echo "Running weekly World Bank global_economy.json rebuild (DOW=$DOW)..."
+            python3 scripts/build_global_economy.py --timeout 30
+          else
+            echo "Skipping World Bank rebuild on weekday (DOW=$DOW); using cached global_economy.json."
+          fi
 
-      - name: Build China 31-province dataset
+      - name: Refresh China 31-province dataset
         run: python3 scripts/build_cn_provinces.py
 
-      - name: Verify generated JSON artifacts
-        run: |
-          python3 -c '
-          import json
-          from pathlib import Path
-          m = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
-          g = json.loads(Path("data/global_economy.json").read_text(encoding="utf-8"))
-          p = json.loads(Path("data/cn_provinces.json").read_text(encoding="utf-8"))
-          print("Verified:", "manifest=", len(m["indicators"]), "global=", len(g["countries"]), "provinces=", len(p["provinces"]))
-          assert len(m["indicators"]) >= 28
-          assert len(g["countries"]) >= 50
-          assert len(p["provinces"]) == 31
-          '
+      - name: Gate 2 — Release contract verification
+        run: python3 scripts/verify_release.py
 
       - name: Commit and push updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/series/*.json data/global_economy.json data/cn_provinces.json
+          git add data/manifest.json data/health.json data/series/*.json data/global_economy.json data/cn_provinces.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else
-            git commit -m "chore(data): automated macro data sync ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git commit -m "chore(data): unattended macro sync ($(date -u +'%Y-%m-%d %H:%M UTC'))"
             git push
           fi
+
+      - name: Unattended Ops Auto-Alert & Auto-Heal Issue Manager
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const healthPath = "data/health.json";
+            if (!fs.existsSync(healthPath)) return;
+            const health = JSON.parse(fs.readFileSync(healthPath, "utf8"));
+            const title = "[Ops Alert] MacroView Data Pipeline Degraded";
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 50,
+            });
+            const existing = issues.find((i) => i.title === title);
+            const hasCritical =
+              health.overall_status === "critical" ||
+              (health.alerts || []).some((a) => (a.consecutive_failures || 0) >= 3);
+
+            if (hasCritical) {
+              const s = health.summary || {};
+              const alertLines = (health.alerts || [])
+                .slice(0, 15)
+                .map((a) => `- \`${a.id}\` (${a.name}): fails=${a.consecutive_failures}, freshness=${a.freshness}, lag=${a.lag_days}d${a.error ? `, err=${a.error}` : ""}`)
+                .join("\n");
+              const body = [
+                `### MacroView Next 无人值守管线告警`,
+                `- **状态**: \`${health.overall_status}\` | **时间**: \`${health.generated_at}\``,
+                `- **汇总**: total=${s.total}, updated=${s.updated}, fallback=${s.fallback_used}, preserved=${s.preserved}, failed=${s.failed}, stale=${s.stale}`,
+                ``,
+                `#### 异常明细`,
+                alertLines || "_无具体条目_",
+              ].join("\n");
+
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: existing.number,
+                  body,
+                });
+              } else {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title,
+                  body,
+                });
+              }
+            } else if (health.overall_status === "healthy" && existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: `✅ 数据管线已自动自愈恢复至 \`healthy\`（${health.generated_at}，${health.summary?.total} 项指标正常），自动关闭本告警。`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                state: "closed",
+              });
+            }
