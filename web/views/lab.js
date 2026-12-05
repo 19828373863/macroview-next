@@ -22,8 +22,10 @@ import {
 } from "../analytics.js";
 import {
   computeChinaCreditImpulse,
+  computeCnPropertyTradeCycle,
   computeEmpiricalClockPlaybook,
   computeFedLiquidityEngine,
+  computeFxCommodityRadar,
   computeMacroMomentumComposite,
   computeMacroShockModel,
 } from "../analytics_pro.js";
@@ -45,6 +47,7 @@ const DESKS = [
       { key: "credit", label: "中国信贷脉冲", guide: "model_credit_impulse" },
       { key: "momentum", label: "中美三支柱景气", guide: "cycle_clock" },
       { key: "clock", label: "20年实证美林时钟", guide: "model_empirical_clock" },
+      { key: "fxcomm", label: "全球汇市与大宗雷达", guide: "model_fx_commodity_radar" },
     ],
   },
   {
@@ -63,6 +66,7 @@ const DESKS = [
       { key: "recession", label: "萨姆规则与衰退雷达", guide: "recession_radar" },
       { key: "fstress", label: "6因子金融压力", guide: "stress_curve" },
       { key: "scissors", label: "中国三大剪刀差", guide: "cn_scissors" },
+      { key: "cnprop", label: "一线房价与外贸双循环", guide: "model_cn_property_trade" },
     ],
   },
   {
@@ -77,13 +81,14 @@ const DESKS = [
   },
 ];
 
-// Backward-compatible deep-link resolver (supports all Milestone 4/5/7/8 tab params)
+// Backward-compatible deep-link resolver (supports all Milestone 4/5/7/8/11 tab params)
 function resolveDeskAndSub(tabParam) {
   const map = {
     cycle: ["cycle", "credit"],
     credit: ["cycle", "credit"],
     momentum: ["cycle", "momentum"],
     clock: ["cycle", "clock"],
+    fxcomm: ["cycle", "fxcomm"],
     centralbank: ["centralbank", "fed"],
     fed: ["centralbank", "fed"],
     realrate: ["centralbank", "realrate"],
@@ -92,6 +97,7 @@ function resolveDeskAndSub(tabParam) {
     fstress: ["stress", "fstress"],
     recession: ["stress", "recession"],
     scissors: ["stress", "scissors"],
+    cnprop: ["stress", "cnprop"],
     quant: ["quant", "shock"],
     shock: ["quant", "shock"],
     analog: ["quant", "analog"],
@@ -215,7 +221,7 @@ export async function mountLabView(container, ctx, routeState) {
     </div>
     <div class="mv-desk-subnav">
       <div class="mv-seg" id="labSubSeg"></div>
-      <span id="labDeskHint" class="mv-muted" style="font-size:12px">11 大机构级分析模型 · 100% 实盘静态计算</span>
+      <span id="labDeskHint" class="mv-muted" style="font-size:12px">13 大机构级分析模型 · 100 项官方实盘计算</span>
     </div>
     <div id="labRoot" class="mv-fade-in">
       <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载机构级宏观研报台…</p></div>
@@ -649,7 +655,7 @@ export async function mountLabView(container, ctx, routeState) {
             <span class="mv-badge ${eng.walcl.regime.cls}">${nl.available ? "实时合成" : eng.walcl.regime.label}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${nl.available ? formatNum(nl.latestTrillion, 2) : formatNum(eng.walcl.latestTrillion, 2)}<span class="mv-card-unit">万亿美元</span></div>
-          <div class="mv-muted num">${nl.available ? `13周 ${nl.chg13w > 0 ? "+" : ""}${formatNum(nl.chg13w, 3)}T · TGA ${formatNum(nl.tgaLatest, 2)}T · RRP ${formatNum(nl.rrpLatest, 2)}T` : `WALCL 13周 ${eng.walcl.chg13w > 0 ? "+" : ""}${formatNum(eng.walcl.chg13w, 3)}T`}</div>
+          <div class="mv-muted num">${nl.available ? `13周 ${nl.chg13w > 0 ? "+" : ""}${formatNum(nl.chg13w, 3)}T · 52周 ${nl.chg52w > 0 ? "+" : ""}${formatNum(nl.chg52w, 3)}T · TGA ${formatNum(nl.tgaLatest, 2)}T · RRP ${formatNum(nl.rrpLatest, 2)}T` : `WALCL 13周 ${eng.walcl.chg13w > 0 ? "+" : ""}${formatNum(eng.walcl.chg13w, 3)}T · 52周 ${eng.walcl.chg52w > 0 ? "+" : ""}${formatNum(eng.walcl.chg52w, 3)}T`}</div>
         </article>
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center">
@@ -2138,6 +2144,395 @@ export async function mountLabView(container, ctx, routeState) {
     drawMatrix();
   };
 
+  // ==================== DESK 1.4: MODEL #12 GLOBAL FX & COMMODITY RADAR ====================
+  const renderFxCommodityRadarModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在并行加载全球 10 大币种与 8 大宗商品跨资产矩阵…</p></div>`;
+    const fxIds = [
+      "us_usdcny", "eu_eurusd", "us_usdjpy", "fx_gbpusd", "fx_audusd",
+      "fx_usdcad", "fx_usdkrw", "fx_usdinr", "fx_usdmxn", "fx_usdbrl",
+    ];
+    const commIds = [
+      "global_copper", "global_iron_ore", "global_aluminum", "global_nickel",
+      "us_wti_crude", "global_brent", "global_natgas", "global_wheat",
+    ];
+    const extraIds = ["us_gvz", "us_real_10y_tips"];
+    const allIds = [...fxIds, ...commIds, ...extraIds];
+    const loaded = await Promise.all(allIds.map((id) => store.loadSeries(id).catch(() => null)));
+    const sMap = new Map(allIds.map((id, i) => [id, loaded[i]]));
+
+    let commRange = "3Y";
+    let linkMode = "aud_iron"; // aud_iron | brent_wti | gvz_tips
+
+    const renderFxTableHtml = (rows) =>
+      rows
+        .map((r) => {
+          const fmtPct = (v) =>
+            v === null ? "—" : `<span class="${v > 0 ? "mv-cell-pos" : v < 0 ? "mv-cell-neg" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+          const barVal = Math.max(-12, Math.min(12, r.chg3m ?? 0));
+          const left = barVal >= 0 ? 50 : 50 + (barVal / 12) * 50;
+          const width = Math.max(2, (Math.abs(barVal) / 12) * 50);
+          const col = barVal >= 0 ? "var(--mv-series-1)" : "var(--mv-series-3)";
+          return `
+            <tr class="mv-clickable-row" data-fxjump="${r.id}">
+              <td style="text-align:left"><strong>${r.code} ${r.name}</strong> <span class="mv-muted" style="font-size:11px">${r.group}</span></td>
+              <td class="num">${r.latest !== null ? formatNum(r.latest, r.latest >= 50 ? 2 : 4) : "—"} <span class="mv-muted" style="font-size:10.5px">${r.quote}</span></td>
+              <td class="num">${fmtPct(r.chg1m)}</td>
+              <td class="num">${fmtPct(r.chg3m)}</td>
+              <td class="num">${fmtPct(r.chg1y)}</td>
+              <td class="num">${r.pct5y !== null ? `${r.pct5y.toFixed(0)}%` : "—"}</td>
+              <td>
+                <div class="mv-fx-bar-track" title="3M 对美元涨跌 ${r.chg3m ?? "—"}%">
+                  <div class="mv-fx-bar-zero"></div>
+                  <div class="mv-fx-bar-fill" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${col}"></div>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+    labRoot.innerHTML = `
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2>全球 10 大 G10+EM 币种对美元强弱矩阵（统一口径）</h2>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_fx_commodity_radar">📖 原理</button>
+            </div>
+            <span class="mv-muted">已全部换算为相对美元涨跌幅：正值（暖红）= 该货币升值，负值（青绿）= 贬值 · 点击任意行直达数据浏览器</span>
+          </div>
+          <span class="mv-badge mv-badge-brand">按 3M 强弱排序</span>
+        </div>
+        <div class="mv-table-scroll">
+          <table class="mv-table">
+            <thead>
+              <tr>
+                <th style="text-align:left">币种 / 分组</th>
+                <th>最新报价</th>
+                <th>1M 对美元</th>
+                <th>3M 对美元</th>
+                <th>1Y 对美元</th>
+                <th>5Y 强弱分位</th>
+                <th>3M 强弱条</th>
+              </tr>
+            </thead>
+            <tbody id="fxMatrixBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>8 大宗商品基期=100 周期温度计（中国建筑周期 vs 能源粮食通胀）</h2>
+            ${inlineLegendHtml([
+              { color: "--mv-series-1", label: "工业金属/中国建筑篮子 (铜+铁矿+铝+镍, Base=100)" },
+              { color: "--mv-series-2", label: "能源与粮食通胀篮子 (WTI+布伦特+天然气+小麦, Base=100)" },
+            ])}
+          </div>
+          <div class="mv-seg" id="commRangeSeg">
+            ${["1Y", "3Y", "5Y"].map((r) => `<button type="button" class="mv-seg-btn ${r === commRange ? "active" : ""}" data-cr="${r}">${r}</button>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="commWrap" style="height:275px">
+          <canvas id="commCanvas"></canvas>
+          <div id="commTip" class="mv-tooltip hidden"></div>
+        </div>
+        <div id="commCardsGrid" class="mv-comm-grid"></div>
+      </section>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2 id="linkTitle">经典跨资产联动：澳元 (AUD/USD) vs 全球铁矿石</h2>
+            <div id="linkLegend"></div>
+          </div>
+          <div class="mv-seg" id="linkModeSeg">
+            <button type="button" class="mv-seg-btn active" data-lm="aud_iron">澳元 vs 铁矿石</button>
+            <button type="button" class="mv-seg-btn" data-lm="brent_wti">布伦特−WTI 裂解价差</button>
+            <button type="button" class="mv-seg-btn" data-lm="gvz_tips">GVZ 黄金波动率 vs 10Y TIPS</button>
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="linkWrap" style="height:265px">
+          <canvas id="linkCanvas"></canvas>
+          <div id="linkTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("model_fx_commodity_radar")}
+    `;
+
+    const drawAll = () => {
+      const radar = computeFxCommodityRadar(sMap, commRange);
+      labRoot.querySelector("#fxMatrixBody").innerHTML = renderFxTableHtml(radar.fxRows);
+
+      renderTimeSeriesChart(labRoot.querySelector("#commCanvas"), labRoot.querySelector("#commTip"), {
+        dates: radar.commChart.dates,
+        timestamps: radar.commChart.timestamps,
+        series: [
+          { name: "工业金属/建筑篮子", values: radar.commChart.industrialBasket, unit: "", colorVar: "--mv-series-1", axis: "left", type: "line" },
+          { name: "能源与粮食篮子", values: radar.commChart.energyAgriBasket, unit: "", colorVar: "--mv-series-2", axis: "left", type: "line", fill: false },
+        ],
+        refLines: [{ value: 100, label: "基期起点 (100)", colorVar: "--mv-text-muted" }],
+      });
+
+      labRoot.querySelector("#commCardsGrid").innerHTML = radar.commCards
+        .map((c) => {
+          const retCls = c.windowRet > 0 ? "mv-badge-up" : c.windowRet < 0 ? "mv-badge-down" : "";
+          const tag = c.bucket === "industrial" ? "工业金属" : "能源粮食";
+          return `
+            <article class="mv-quad-box mv-clickable-row" data-fxjump="${c.id}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+                <strong style="margin:0;font-size:12.5px">${c.name}</strong>
+                <span class="mv-badge ${retCls} num">${c.windowRet !== null ? `${c.windowRet > 0 ? "+" : ""}${c.windowRet}%` : "—"}</span>
+              </div>
+              <div class="num" style="font-size:16px;font-weight:700;margin:5px 0 2px">${formatNum(c.latest, c.latest >= 100 ? 1 : 2)} <span class="mv-muted" style="font-size:11px;font-weight:500">${c.unit}</span></div>
+              <span class="mv-muted num">${tag} · ${commRange}基期指数 ${formatNum(c.base100Latest, 1)}</span>
+            </article>
+          `;
+        })
+        .join("");
+
+      const linkCanvas = labRoot.querySelector("#linkCanvas");
+      const linkTip = labRoot.querySelector("#linkTip");
+      if (linkMode === "aud_iron") {
+        labRoot.querySelector("#linkTitle").textContent = "经典跨资产联动：澳元 (AUD/USD) vs 全球铁矿石";
+        labRoot.querySelector("#linkLegend").innerHTML = inlineLegendHtml([
+          { color: "--mv-series-2", label: "澳元兑美元 AUD/USD (左轴)" },
+          { color: "--mv-series-1", label: "全球铁矿石现货价 (右轴 美元/干吨)" },
+        ]);
+        const al = alignSeriesWindow(sMap.get("fx_audusd"), sMap.get("global_iron_ore"), "5Y");
+        renderTimeSeriesChart(linkCanvas, linkTip, {
+          dates: al.dates,
+          timestamps: al.timestamps,
+          series: [
+            { name: "澳元 AUD/USD", values: al.primary, unit: "", colorVar: "--mv-series-2", axis: "left", type: "line" },
+            { name: "全球铁矿石", values: al.compare, unit: "美元/吨", colorVar: "--mv-series-1", axis: "right", type: "line" },
+          ],
+        });
+      } else if (linkMode === "brent_wti") {
+        labRoot.querySelector("#linkTitle").textContent = "经典跨资产联动：布伦特 − WTI 原油裂解价差（地缘供给溢价）";
+        labRoot.querySelector("#linkLegend").innerHTML = inlineLegendHtml([
+          { color: "--mv-series-3", label: "布伦特 − WTI 价差 (美元/桶)" },
+        ]);
+        const al = alignSeriesWindow(sMap.get("global_brent"), sMap.get("us_wti_crude"), "5Y");
+        const diff = computeDerivedSeries(al, "spread");
+        renderTimeSeriesChart(linkCanvas, linkTip, {
+          dates: al.dates,
+          timestamps: al.timestamps,
+          series: [{ name: "布伦特 − WTI 价差", values: diff, unit: "美元/桶", colorVar: "--mv-series-3", axis: "left", type: "area" }],
+          refLines: [{ value: 0, label: "平价零轴 (0)", colorVar: "--mv-text-muted" }],
+        });
+      } else {
+        labRoot.querySelector("#linkTitle").textContent = "经典跨资产联动：黄金波动率 (GVZ) vs 10Y TIPS 实际利率";
+        labRoot.querySelector("#linkLegend").innerHTML = inlineLegendHtml([
+          { color: "--mv-accent-gold", label: "CBOE 黄金波动率 GVZ (左轴)" },
+          { color: "--mv-series-2", label: "美债 10Y TIPS 实际利率 (右轴 %)" },
+        ]);
+        const al = alignSeriesWindow(sMap.get("us_gvz"), sMap.get("us_real_10y_tips"), "5Y");
+        renderTimeSeriesChart(linkCanvas, linkTip, {
+          dates: al.dates,
+          timestamps: al.timestamps,
+          series: [
+            { name: "黄金波动率 GVZ", values: al.primary, unit: "", colorVar: "--mv-accent-gold", axis: "left", type: "area" },
+            { name: "10Y TIPS 实际利率", values: al.compare, unit: "%", colorVar: "--mv-series-2", axis: "right", type: "line" },
+          ],
+        });
+      }
+    };
+
+    labRoot.querySelector("#commRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cr]");
+      if (!b) return;
+      commRange = b.dataset.cr;
+      labRoot.querySelectorAll("#commRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+    labRoot.querySelector("#linkModeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-lm]");
+      if (!b) return;
+      linkMode = b.dataset.lm;
+      labRoot.querySelectorAll("#linkModeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+    labRoot.addEventListener("click", (e) => {
+      const jump = e.target.closest("[data-fxjump]");
+      if (jump) ctx.navigate("explorer", { id: jump.dataset.fxjump });
+    });
+
+    drawAll();
+    const obs = new ResizeObserver(() => drawAll());
+    obs.observe(labRoot.querySelector("#commWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 3.4: MODEL #13 CHINA TIER-1 PROPERTY & TRADE DUAL-CIRCULATION ====================
+  const renderCnPropertyTradeModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载北上广深四城二手房与外贸双循环序列…</p></div>`;
+    const ids = [
+      "cn_house_bj", "cn_house_sh", "cn_house_gz", "cn_house_sz",
+      "cn_lpr_5y", "cn_m1_yoy",
+      "cn_export_yoy", "cn_import_yoy", "cn_trade_balance",
+    ];
+    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id).catch(() => null)));
+    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+    const res = computeCnPropertyTradeCycle(sMap);
+
+    let propRange = "5Y";
+    let tradeRange = "5Y";
+
+    const prop = res.property;
+    const tr = res.trade;
+
+    labRoot.innerHTML = `
+      <div class="mv-lab-kpi-grid mv-lab-kpi-4">
+        ${prop.cityCards
+          .map((c) => {
+            const cls = c.latest >= 100 ? "mv-lamp-safe" : "mv-lamp-watch";
+            const yoySign = c.yoyPct > 0 ? "+" : "";
+            const momSign = c.momDelta > 0 ? "+" : "";
+            return `
+              <article class="mv-card mv-clickable-row" data-propjump="${c.id}">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span class="mv-muted" style="font-weight:600"><i class="mv-legend-dot" style="background:var(${c.colorVar})"></i>${c.name}二手房同比</span>
+                  <span class="mv-badge ${cls} num">${c.yoyPct !== null ? `${yoySign}${c.yoyPct}%` : "—"}</span>
+                </div>
+                <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(c.latest, 1)}<span class="mv-card-unit">指数</span></div>
+                <div class="mv-muted num">${c.latestDate} · 较上月 ${c.momDelta !== null ? `${momSign}${c.momDelta}` : "—"}</div>
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2>北上广深一线四城二手房价格同比周期（100 荣枯线）</h2>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_cn_property_trade">📖 原理</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
+              <span class="mv-badge num">一线四城均值 ${formatNum(prop.avgLatest, 1)}</span>
+              <span class="mv-badge mv-badge-brand num">5Y LPR 锚 ${formatNum(prop.lpr5Latest.value, 2)}%</span>
+              <span class="mv-badge num">M1 同比 ${formatNum(prop.m1Latest.value, 1)}%</span>
+              ${inlineLegendHtml([
+                { color: "--mv-series-1", label: "北京" },
+                { color: "--mv-series-2", label: "上海" },
+                { color: "--mv-series-3", label: "广州" },
+                { color: "--mv-series-4", label: "深圳" },
+              ])}
+            </div>
+          </div>
+          <div class="mv-seg" id="propRangeSeg">
+            ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === propRange ? "active" : ""}" data-pr="${r}">${r}</button>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="propWrap" style="height:290px">
+          <canvas id="propCanvas"></canvas>
+          <div id="propTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2>中国外贸双循环：出口同比 vs 进口同比 & 贸易差额</h2>
+              <span class="mv-badge ${tr.regime.cls}">${tr.regime.label}</span>
+            </div>
+            <div class="mv-muted" style="margin-top:3px">${tr.regime.desc} · 出口 ${formatNum(tr.expLast.value, 1)}% / 进口 ${formatNum(tr.impLast.value, 1)}% / 贸易差额 ${formatNum(tr.balLast.value, 1)} 亿美元</div>
+            ${inlineLegendHtml([
+              { color: "--mv-series-1", label: "出口同比 (左轴 %)" },
+              { color: "--mv-series-2", label: "进口同比 (左轴 %)" },
+              { color: "--mv-series-3", label: "贸易差额 (右轴 亿美元)" },
+            ])}
+          </div>
+          <div class="mv-seg" id="tradeRangeSeg">
+            ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === tradeRange ? "active" : ""}" data-trr="${r}">${r}</button>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="tradeWrap" style="height:275px">
+          <canvas id="tradeCanvas"></canvas>
+          <div id="tradeTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("model_cn_property_trade")}
+    `;
+
+    const drawAll = () => {
+      const cutP = computeRangeCutoff(prop.dates[prop.dates.length - 1], propRange);
+      const pD = [], pT = [];
+      const pVals = prop.citySeries.map(() => []);
+      for (let i = 0; i < prop.dates.length; i++) {
+        if (!cutP || prop.dates[i] >= cutP) {
+          pD.push(prop.dates[i]);
+          pT.push(prop.timestamps[i]);
+          prop.citySeries.forEach((c, idx) => pVals[idx].push(c.values[i]));
+        }
+      }
+      renderTimeSeriesChart(labRoot.querySelector("#propCanvas"), labRoot.querySelector("#propTip"), {
+        dates: pD,
+        timestamps: pT,
+        series: prop.citySeries.map((c, idx) => ({
+          name: `${c.name}二手房`,
+          values: pVals[idx],
+          unit: "",
+          colorVar: c.colorVar,
+          axis: "left",
+          type: "line",
+          fill: false,
+        })),
+        refLines: [{ value: 100, label: "同比持平荣枯线 (100)", colorVar: "--mv-warn" }],
+      });
+
+      const expM = new Map(resampleToMonthly(sMap.get("cn_export_yoy")).map((x) => [x.ym, x.value]));
+      const impM = new Map(resampleToMonthly(sMap.get("cn_import_yoy")).map((x) => [x.ym, x.value]));
+      const balM = new Map(resampleToMonthly(sMap.get("cn_trade_balance")).map((x) => [x.ym, x.value]));
+      const allYms = [...new Set([...expM.keys(), ...impM.keys(), ...balM.keys()])].sort();
+      const cutT = computeRangeCutoff(`${allYms[allYms.length - 1]}-01`, tradeRange);
+      const fYms = allYms.filter((ym) => !cutT || `${ym}-01` >= cutT);
+      const tDates = fYms.map((ym) => `${ym}-01`);
+
+      renderTimeSeriesChart(labRoot.querySelector("#tradeCanvas"), labRoot.querySelector("#tradeTip"), {
+        dates: tDates,
+        timestamps: tDates.map(parseIsoDate),
+        series: [
+          { name: "中国出口同比", values: fYms.map((y) => expM.get(y) ?? null), unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
+          { name: "中国进口同比", values: fYms.map((y) => impM.get(y) ?? null), unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line", fill: false },
+          { name: "贸易差额", values: fYms.map((y) => balM.get(y) ?? null), unit: "亿美元", colorVar: "--mv-series-3", axis: "right", type: "bar" },
+        ],
+        refLines: [{ value: 0, label: "零增长线 (0%)", colorVar: "--mv-text-muted" }],
+      });
+    };
+
+    labRoot.querySelector("#propRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pr]");
+      if (!b) return;
+      propRange = b.dataset.pr;
+      labRoot.querySelectorAll("#propRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+    labRoot.querySelector("#tradeRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-trr]");
+      if (!b) return;
+      tradeRange = b.dataset.trr;
+      labRoot.querySelectorAll("#tradeRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+    labRoot.querySelectorAll("[data-propjump]").forEach((el) => {
+      el.addEventListener("click", () => ctx.navigate("explorer", { id: el.dataset.propjump }));
+    });
+
+    drawAll();
+    const obs = new ResizeObserver(() => drawAll());
+    obs.observe(labRoot.querySelector("#propWrap"));
+    activeObservers.push(obs);
+  };
+
   // ==================== DESK & SUB-MODEL ROUTER ====================
   const renderActive = async () => {
     container.querySelectorAll("#labDeskSeg .mv-seg-btn").forEach((b) =>
@@ -2154,12 +2549,14 @@ export async function mountLabView(container, ctx, routeState) {
     if (activeSub === "credit") await renderCreditImpulseModel();
     else if (activeSub === "momentum") await renderMomentumCompositeModel();
     else if (activeSub === "clock") await renderEmpiricalClockModel();
+    else if (activeSub === "fxcomm") await renderFxCommodityRadarModel();
     else if (activeSub === "fed") await renderFedLiquidityModel();
     else if (activeSub === "realrate") await renderRealRateModel();
     else if (activeSub === "yieldcurve") await renderYieldCurveModel();
     else if (activeSub === "recession") await renderRecessionModel();
     else if (activeSub === "fstress") await renderFinancialStressModel();
     else if (activeSub === "scissors") await renderScissorsModel();
+    else if (activeSub === "cnprop") await renderCnPropertyTradeModel();
     else if (activeSub === "shock") await renderShockSimulatorModel();
     else if (activeSub === "analog") await renderAnalogModel();
     else if (activeSub === "leadlag") await renderLeadLagModel();

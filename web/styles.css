@@ -863,12 +863,13 @@ html, body {
   gap: 10px;
 }
 .mv-card-val {
-  font-size: 22px;
+  font-size: clamp(17.5px, 1.55vw, 21px);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
+  white-space: nowrap;
 }
-.mv-card-unit { font-size: 12px; font-weight: 500; color: var(--mv-text-muted); margin-left: 3px; }
-.mv-spark-svg { width: 96px; height: 34px; flex-shrink: 0; overflow: visible; }
+.mv-card-unit { font-size: 11.5px; font-weight: 500; color: var(--mv-text-muted); margin-left: 3px; white-space: nowrap; }
+.mv-spark-svg { width: 88px; height: 34px; flex-shrink: 0; overflow: visible; }
 
 .mv-pct-bar-wrap { display: flex; flex-direction: column; gap: 4px; }
 .mv-pct-label {
@@ -2152,6 +2153,109 @@ dialog::backdrop {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
+}
+
+/* ================= MILESTONE 11: OPS DIGEST, CRISIS REPLAY & FX/COMMODITY RADAR ================= */
+.mv-ops-digest-card {
+  margin-bottom: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border-strong);
+}
+.mv-ops-digest-head {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mv-ops-digest-head::-webkit-details-marker { display: none; }
+.mv-ops-digest-body {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--mv-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mv-ops-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mv-crisis-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px dashed var(--mv-border);
+}
+.mv-crisis-banner {
+  margin-bottom: 10px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border-strong);
+  border-left: 3.5px solid var(--mv-accent-gold);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.mv-crisis-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mv-fx-bar-track {
+  position: relative;
+  width: 96px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+.mv-fx-bar-zero {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--mv-text-muted);
+  opacity: 0.6;
+}
+.mv-fx-bar-fill {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 999px;
+}
+.mv-comm-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 1023px) {
+  .mv-comm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .mv-comm-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Dedicated A4 White-Paper Print / Save-as-PDF Layout */

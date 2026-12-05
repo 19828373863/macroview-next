@@ -31,6 +31,51 @@ const MACRO_PRESETS = [
 
 const AUTO_MA_PERIOD = { D: 20, W: 12, M: 6, Q: 4, Y: 3 };
 
+const CRISIS_PRESETS = [
+  {
+    key: "dotcom_2000",
+    label: "2000 科网泡沫",
+    from: "1999-01-01",
+    to: "2003-06-30",
+    summary: "互联网估值泡沫破裂叠加美联储前期连续加息，纳指最大回撤逾 75%，随后触发温和衰退与大幅降息周期。",
+  },
+  {
+    key: "gfc_2008",
+    label: "2008 全球金融危机",
+    from: "2007-01-01",
+    to: "2010-12-31",
+    summary: "美国次贷违约引爆雷曼破产与全球信用冻结，美联储开启零利率与 QE1，中国推出四万亿基建与宽信用托底。",
+  },
+  {
+    key: "cn_2015",
+    label: "2015 棚改与汇改",
+    from: "2014-06-01",
+    to: "2017-12-31",
+    summary: "中国 811 汇改叠加供给侧改革与棚改货币化，工业品 PPI 走出连续通缩，全球开启 2016–2017 同步复苏。",
+  },
+  {
+    key: "covid_2020",
+    label: "2020 疫情与无限QE",
+    from: "2019-10-01",
+    to: "2021-12-31",
+    summary: "新冠疫情造成全球停摆与流动性闪崩，美联储紧急降息至零并启动无限 QE 扩表，美股与大宗商品深 V 反转。",
+  },
+  {
+    key: "hike_2022",
+    label: "2022 激进加息潮",
+    from: "2022-01-01",
+    to: "2024-12-31",
+    summary: "美欧遭遇 40 年高通胀，美联储 16 个月暴加 525bp 并启动 QT 缩表，美债收益率飙升引发全球股债重估。",
+  },
+  {
+    key: "now_2025",
+    label: "2025–26 当下周期",
+    from: "2024-06-01",
+    to: "",
+    summary: "美联储在通胀粘性与就业降温间权衡利率路径、准备金逼近红线，中国聚焦稳楼市、化债与外贸双循环。",
+  },
+];
+
 export async function mountExplorerView(container, ctx, routeState) {
   const manifest = await store.loadManifest();
   const indicators = manifest.indicators || [];
@@ -45,6 +90,7 @@ export async function mountExplorerView(container, ctx, routeState) {
     ctype: routeState.ctype || "",
     from: routeState.from || "",
     to: routeState.to || "",
+    activeCrisis: "",
     showRecessions: true,
     showMa: false,
     showBands: false,
@@ -144,7 +190,16 @@ export async function mountExplorerView(container, ctx, routeState) {
             </div>
           </div>
 
+          <!-- Historical Crisis One-Click Replay Strip -->
+          <div class="mv-crisis-bar" id="crisisBar">
+            <span class="mv-muted" style="font-weight:600">🕰 历史危机复盘：</span>
+            ${CRISIS_PRESETS.map(
+              (c) => `<button type="button" class="mv-preset-chip" data-crisis="${c.key}">${c.label}</button>`
+            ).join("")}
+          </div>
+
           <div style="margin-top:12px">
+            <div id="crisisBanner" class="mv-crisis-banner hidden"></div>
             <div id="chartLegend" class="mv-chart-legend"></div>
             <div id="chartError" class="mv-banner mv-banner-warn hidden" style="border-radius:10px;margin-bottom:10px"></div>
             <div id="chartWrap" class="mv-chart-wrap">
@@ -304,6 +359,9 @@ export async function mountExplorerView(container, ctx, routeState) {
     btnToggleBase100.disabled = !base100Allowed;
     btnToggleBase100.classList.toggle("active", state.base100 && base100Allowed);
     btnResetZoom.classList.toggle("hidden", !state.from && !state.to);
+    container.querySelectorAll("#crisisBar .mv-preset-chip").forEach((b) => {
+      b.classList.toggle("active", state.activeCrisis === b.dataset.crisis);
+    });
 
     inpFrom.value = state.from;
     inpTo.value = state.to;
@@ -560,6 +618,64 @@ export async function mountExplorerView(container, ctx, routeState) {
         )
         .join("");
 
+      const crisisBanner = container.querySelector("#crisisBanner");
+      const crisisObj = CRISIS_PRESETS.find((x) => x.key === state.activeCrisis);
+      if (crisisBanner && crisisObj) {
+        const earliest = primaryMeta.start_date || "";
+        const notCovered = Boolean(crisisObj.to && earliest && earliest > crisisObj.to);
+        if (notCovered) {
+          crisisBanner.innerHTML = `
+            <div>
+              <strong>🕰 ${crisisObj.label}（${crisisObj.from.slice(0, 7)} ~ ${crisisObj.to.slice(0, 7)}）</strong>
+              <span class="mv-muted" style="margin-left:6px">${crisisObj.summary}</span>
+              <div class="mv-muted" style="margin-top:4px;color:var(--mv-warn)">提示：当前指标「${primaryMeta.name}」官方序列起始于 <strong class="num">${earliest}</strong>，未覆盖该危机时段，已自动回退展示全部可用历史。</div>
+            </div>
+            <button type="button" class="mv-btn mv-btn-sm" id="btnCloseCrisisBanner">退出复盘</button>
+          `;
+        } else {
+          const vals = aligned.primary
+            .map((v, idx) => ({ d: aligned.dates[idx], v }))
+            .filter((x) => x.v !== null && Number.isFinite(x.v));
+          let statsHtml = `<span class="mv-muted">该窗口内暂无有效观测</span>`;
+          if (vals.length >= 2) {
+            const first = vals[0];
+            const last = vals[vals.length - 1];
+            let hi = vals[0];
+            let lo = vals[0];
+            for (const x of vals) {
+              if (x.v > hi.v) hi = x;
+              if (x.v < lo.v) lo = x;
+            }
+            const netChg = last.v - first.v;
+            const amp = hi.v - lo.v;
+            const u = primaryMeta.unit === "%" ? "%" : ` ${primaryMeta.unit}`;
+            statsHtml = `
+              <span class="mv-badge num">起点→终点：${formatNum(first.v)} → ${formatNum(last.v)}${u} (${netChg > 0 ? "+" : ""}${formatNum(netChg)})</span>
+              <span class="mv-badge mv-badge-up num">最高 ${formatNum(hi.v)}${u} (${hi.d.slice(0, 7)})</span>
+              <span class="mv-badge mv-badge-down num">最低 ${formatNum(lo.v)}${u} (${lo.d.slice(0, 7)})</span>
+              <span class="mv-badge mv-badge-brand num">最大振幅 ${formatNum(amp)}${u}</span>
+            `;
+          }
+          crisisBanner.innerHTML = `
+            <div style="flex:1;min-width:260px">
+              <div><strong>🕰 危机复盘 · ${crisisObj.label}</strong> <span class="mv-muted num">(${crisisObj.from.slice(0, 7)} ~ ${crisisObj.to ? crisisObj.to.slice(0, 7) : "最新"})</span></div>
+              <div class="mv-muted" style="margin:3px 0 6px">${crisisObj.summary}</div>
+              <div class="mv-crisis-stats">${statsHtml}</div>
+            </div>
+            <button type="button" class="mv-btn mv-btn-sm" id="btnCloseCrisisBanner">退出复盘</button>
+          `;
+        }
+        crisisBanner.classList.remove("hidden");
+        crisisBanner.querySelector("#btnCloseCrisisBanner")?.addEventListener("click", () => {
+          state.activeCrisis = "";
+          state.from = "";
+          state.to = "";
+          refreshView();
+        });
+      } else if (crisisBanner) {
+        crisisBanner.classList.add("hidden");
+      }
+
       const renderInlineGuide = (targetId) => {
         const tMeta = store.getIndicatorMeta(targetId) || primaryMeta;
         container.querySelector("#expGuideTitle").textContent = `${tMeta.name} — 定义 · 口径 · 阈值 · 传导 · 误区`;
@@ -690,6 +806,7 @@ export async function mountExplorerView(container, ctx, routeState) {
     state.range = btn.dataset.range;
     state.from = "";
     state.to = "";
+    state.activeCrisis = "";
     refreshView();
   });
 
@@ -737,9 +854,29 @@ export async function mountExplorerView(container, ctx, routeState) {
     syncControlsUi();
     drawActiveChart();
   });
+  container.querySelector("#crisisBar").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-crisis]");
+    if (!btn) return;
+    const c = CRISIS_PRESETS.find((x) => x.key === btn.dataset.crisis);
+    if (!c) return;
+    state.activeCrisis = c.key;
+    const meta = store.getIndicatorMeta(state.id);
+    const earliest = meta?.start_date || "";
+    if (c.to && earliest && earliest > c.to) {
+      state.from = "";
+      state.to = "";
+      state.range = "MAX";
+    } else {
+      state.from = c.from;
+      state.to = c.to;
+    }
+    refreshView();
+  });
+
   btnResetZoom.addEventListener("click", () => {
     state.from = "";
     state.to = "";
+    state.activeCrisis = "";
     refreshView();
   });
 

@@ -14,6 +14,7 @@ class DataStore {
     this._globalCache = null;
     this._provincesCache = null;
     this._healthCache = null;
+    this._opsDigestCache = null;
     this._byId = new Map();
     this._favorites = this._readFavorites();
   }
@@ -147,6 +148,16 @@ class DataStore {
     try {
       this._healthCache = await this._fetchJson("./data/health.json");
       return this._healthCache;
+    } catch {
+      return null;
+    }
+  }
+
+  async loadOpsDigest(force = false) {
+    if (this._opsDigestCache && !force) return this._opsDigestCache;
+    try {
+      this._opsDigestCache = await this._fetchJson("./data/ops_digest.json");
+      return this._opsDigestCache;
     } catch {
       return null;
     }

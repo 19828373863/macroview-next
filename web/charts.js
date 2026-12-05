@@ -249,7 +249,36 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     ctx.restore();
   }
 
-  // 2) Horizontal Grid + Y-axis labels
+  // Pre-compute TradingView right-axis price pill positions BEFORE drawing Y-axis ticks so ticks can avoid collision (<18px)
+  const priceTagItems = [];
+  const rightTagYs = [];
+  if (showPriceTag) {
+    const tagCandidates = hasRightAxis
+      ? [leftSeries[0], rightSeries[0]].filter(Boolean)
+      : [seriesList[0]].filter(Boolean);
+
+    for (const s of tagCandidates) {
+      if (s.type === "bar") continue;
+      const last = lastFinitePoint(s.values);
+      if (!last) continue;
+      const color = s.color || cssVar(s.colorVar || "--mv-series-1", "#c2410c");
+      const yFn = s.axis === "right" ? yRight : yLeft;
+      const lx = xOfTs(timestamps[last.idx]);
+      const ly = yFn(last.val);
+
+      let tagY = Math.max(padT + 10, Math.min(padT + plotH - 10, ly));
+      for (const prevY of rightTagYs) {
+        if (Math.abs(tagY - prevY) < 21) {
+          tagY = tagY <= prevY ? Math.max(padT + 10, prevY - 21) : Math.min(padT + plotH - 10, prevY + 21);
+        }
+      }
+      rightTagYs.push(tagY);
+      const valTxt = `${formatNum(last.val, Math.abs(last.val) >= 100 ? 1 : 2)}${s.unit === "%" ? "%" : ""}`;
+      priceTagItems.push({ lx, ly, tagY, color, valTxt });
+    }
+  }
+
+  // 2) Horizontal Grid + Y-axis labels (skip right-axis tick text within 18px of any right-axis price pill)
   const ticks = 5;
   ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.lineWidth = 1;
@@ -269,9 +298,12 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     ctx.fillText(formatNum(lv, Math.abs(lv) >= 100 ? 0 : 2), padL - 6, y);
 
     if (hasRightAxis && rightScale) {
-      const rv = rightScale.min + ratio * (rightScale.max - rightScale.min);
-      ctx.textAlign = "left";
-      ctx.fillText(formatNum(rv, Math.abs(rv) >= 100 ? 0 : 2), padL + plotW + 6, y);
+      const collidesWithPill = rightTagYs.some((py) => Math.abs(y - py) < 18);
+      if (!collidesWithPill) {
+        const rv = rightScale.min + ratio * (rightScale.max - rightScale.min);
+        ctx.textAlign = "left";
+        ctx.fillText(formatNum(rv, Math.abs(rv) >= 100 ? 0 : 2), padL + plotW + 6, y);
+      }
     }
   }
 
@@ -435,51 +467,26 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     ctx.restore();
   }
 
-  // 7) Trailing Glow Dot + TradingView Right-Axis Colored Price Tag
-  const placedTagYs = [];
-  if (showPriceTag) {
-    const tagCandidates = hasRightAxis
-      ? [leftSeries[0], rightSeries[0]].filter(Boolean)
-      : [seriesList[0]].filter(Boolean);
+  // 7) Trailing Glow Dot + TradingView Right-Axis Colored Price Tag (using pre-computed collision-free Y)
+  for (const tag of priceTagItems) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(tag.lx, tag.ly, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = tag.color;
+    ctx.globalAlpha = 0.22;
+    ctx.fill();
+    ctx.globalAlpha = 1;
 
-    for (const s of tagCandidates) {
-      if (s.type === "bar") continue;
-      const last = lastFinitePoint(s.values);
-      if (!last) continue;
-      const color = s.color || cssVar(s.colorVar || "--mv-series-1", "#c2410c");
-      const yFn = s.axis === "right" ? yRight : yLeft;
-      const lx = xOfTs(timestamps[last.idx]);
-      const ly = yFn(last.val);
+    ctx.beginPath();
+    ctx.arc(tag.lx, tag.ly, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = tag.color;
+    ctx.fill();
+    ctx.strokeStyle = surfaceCol;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
 
-      // Trailing outer glow + solid dot
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(lx, ly, 7.5, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.22;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      ctx.beginPath();
-      ctx.arc(lx, ly, 3.6, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = surfaceCol;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-
-      // Right-axis price pill with collision avoidance
-      let tagY = Math.max(padT + 10, Math.min(padT + plotH - 10, ly));
-      for (const prevY of placedTagYs) {
-        if (Math.abs(tagY - prevY) < 21) {
-          tagY = tagY <= prevY ? Math.max(padT + 10, prevY - 21) : Math.min(padT + plotH - 10, prevY + 21);
-        }
-      }
-      placedTagYs.push(tagY);
-      const valTxt = `${formatNum(last.val, Math.abs(last.val) >= 100 ? 1 : 2)}${s.unit === "%" ? "%" : ""}`;
-      drawRightPriceTag(ctx, valTxt, padL + plotW, tagY, color, padR);
-    }
+    drawRightPriceTag(ctx, tag.valTxt, padL + plotW, tag.tagY, tag.color, padR);
   }
 
   // 8) Auto Peak/Trough Extrema Annotations (when showExtrema: true)

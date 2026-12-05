@@ -728,3 +728,250 @@ export function computeMacroShockModel(seriesMap, shocks = {}) {
     edges,
   };
 }
+
+/**
+ * 6. Global FX Strength Matrix (10 G10+EM currencies unified vs USD) & 8-Commodity Base=100 Thermometer:
+ * - Positive FX % ALWAYS means the currency strengthened against USD (inverted for USD/XXX pairs)
+ * - Commodities grouped into Industrial/China-Construction (Copper, Iron Ore, Aluminum, Nickel)
+ *   vs Energy/Agri Inflation (WTI, Brent, NatGas, Wheat), normalized to Base=100 over 1Y/3Y/5Y
+ */
+export function computeFxCommodityRadar(seriesMap, commRange = "3Y") {
+  const fxSpecs = [
+    { id: "us_usdcny", code: "CNY", name: "人民币", group: "EM/亚洲", invert: true, quote: "USD/CNY" },
+    { id: "eu_eurusd", code: "EUR", name: "欧元", group: "G10", invert: false, quote: "EUR/USD" },
+    { id: "us_usdjpy", code: "JPY", name: "日元", group: "G10", invert: true, quote: "USD/JPY" },
+    { id: "fx_gbpusd", code: "GBP", name: "英镑", group: "G10", invert: false, quote: "GBP/USD" },
+    { id: "fx_audusd", code: "AUD", name: "澳元", group: "商品G10", invert: false, quote: "AUD/USD" },
+    { id: "fx_usdcad", code: "CAD", name: "加元", group: "商品G10", invert: true, quote: "USD/CAD" },
+    { id: "fx_usdkrw", code: "KRW", name: "韩元", group: "EM/亚洲", invert: true, quote: "USD/KRW" },
+    { id: "fx_usdinr", code: "INR", name: "印度卢比", group: "EM/亚洲", invert: true, quote: "USD/INR" },
+    { id: "fx_usdmxn", code: "MXN", name: "墨西哥比索", group: "EM/拉美", invert: true, quote: "USD/MXN" },
+    { id: "fx_usdbrl", code: "BRL", name: "巴西雷亚尔", group: "EM/拉美", invert: true, quote: "USD/BRL" },
+  ];
+
+  const getValDaysAgo = (pts, latestDate, days) => {
+    const targetTs = parseIsoDate(latestDate) - days * 86400000;
+    let best = null;
+    for (const [d, v] of pts) {
+      if (parseIsoDate(d) <= targetTs) best = v;
+      else break;
+    }
+    return best;
+  };
+
+  const strengthPct = (cur, prev, invert) => {
+    if (!Number.isFinite(cur) || !Number.isFinite(prev) || Math.abs(cur) < 1e-9 || Math.abs(prev) < 1e-9) return null;
+    return safeRound((invert ? (prev / cur - 1) : (cur / prev - 1)) * 100, 2);
+  };
+
+  const fxRows = fxSpecs.map((spec) => {
+    const s = seriesMap.get(spec.id);
+    const pts = (s?.points || []).filter((p) => Number.isFinite(p[1]));
+    if (!pts.length) {
+      return { ...spec, latest: null, latestDate: "—", chg1m: null, chg3m: null, chg1y: null, pct5y: null };
+    }
+    const [latestDate, latest] = pts[pts.length - 1];
+    const v1m = getValDaysAgo(pts, latestDate, 30);
+    const v3m = getValDaysAgo(pts, latestDate, 91);
+    const v1y = getValDaysAgo(pts, latestDate, 365);
+
+    const cut5y = parseIsoDate(latestDate) - 5 * 365.25 * 86400000;
+    const vals5y = pts.filter(([d]) => parseIsoDate(d) >= cut5y).map(([, v]) => v);
+    let pct5y = null;
+    if (vals5y.length >= 10) {
+      const below = vals5y.filter((v) => v <= latest).length;
+      const rawPct = (below / vals5y.length) * 100;
+      pct5y = safeRound(spec.invert ? 100 - rawPct : rawPct, 1);
+    }
+
+    return {
+      ...spec,
+      latest: safeRound(latest, latest >= 50 ? 2 : 4),
+      latestDate,
+      chg1m: strengthPct(latest, v1m, spec.invert),
+      chg3m: strengthPct(latest, v3m, spec.invert),
+      chg1y: strengthPct(latest, v1y, spec.invert),
+      pct5y,
+    };
+  });
+
+  fxRows.sort((a, b) => (b.chg3m ?? -999) - (a.chg3m ?? -999));
+
+  const commSpecs = [
+    { id: "global_copper", name: "全球铜价", bucket: "industrial", unit: "美元/吨" },
+    { id: "global_iron_ore", name: "全球铁矿石", bucket: "industrial", unit: "美元/吨" },
+    { id: "global_aluminum", name: "全球铝价", bucket: "industrial", unit: "美元/吨" },
+    { id: "global_nickel", name: "全球镍价", bucket: "industrial", unit: "美元/吨" },
+    { id: "us_wti_crude", name: "WTI 原油", bucket: "energy_agri", unit: "美元/桶" },
+    { id: "global_brent", name: "布伦特原油", bucket: "energy_agri", unit: "美元/桶" },
+    { id: "global_natgas", name: "北美天然气", bucket: "energy_agri", unit: "美元/MMBtu" },
+    { id: "global_wheat", name: "全球小麦", bucket: "energy_agri", unit: "美元/吨" },
+  ];
+
+  const monthsBack = commRange === "1Y" ? 12 : commRange === "5Y" ? 60 : 36;
+  const monthlyMaps = new Map();
+  let maxYm = "";
+  for (const c of commSpecs) {
+    const mArr = resampleToMonthly(seriesMap.get(c.id), { ffill: false });
+    const mp = new Map(mArr.map((x) => [x.ym, x.value]));
+    monthlyMaps.set(c.id, mp);
+    if (mArr.length && mArr[mArr.length - 1].ym > maxYm) maxYm = mArr[mArr.length - 1].ym;
+  }
+
+  const startYm = maxYm ? shiftYm(maxYm, -monthsBack) : "";
+  const allYms = [...new Set([...monthlyMaps.values()].flatMap((m) => [...m.keys()]))]
+    .filter((ym) => !startYm || ym >= startYm)
+    .sort();
+
+  const normMaps = new Map();
+  const commCards = [];
+  for (const c of commSpecs) {
+    const mp = monthlyMaps.get(c.id);
+    const validYms = allYms.filter((ym) => mp.has(ym) && Math.abs(mp.get(ym)) > 1e-9);
+    const baseVal = validYms.length ? mp.get(validYms[0]) : null;
+    const nMap = new Map();
+    if (baseVal !== null) {
+      for (const ym of validYms) {
+        nMap.set(ym, safeRound((mp.get(ym) / baseVal) * 100, 2));
+      }
+    }
+    normMaps.set(c.id, nMap);
+
+    const lastYm = validYms.length ? validYms[validYms.length - 1] : "—";
+    const lastVal = validYms.length ? mp.get(lastYm) : null;
+    const winRet = baseVal !== null && lastVal !== null ? safeRound(((lastVal / baseVal) - 1) * 100, 1) : null;
+    commCards.push({
+      ...c,
+      latestDate: lastYm,
+      latest: safeRound(lastVal, lastVal >= 100 ? 1 : 2),
+      windowRet: winRet,
+      base100Latest: validYms.length ? nMap.get(lastYm) : null,
+    });
+  }
+
+  const dates = allYms.map((ym) => `${ym}-01`);
+  const timestamps = dates.map(parseIsoDate);
+  const avgBucket = (bucketName) =>
+    allYms.map((ym) => {
+      const vals = commSpecs
+        .filter((c) => c.bucket === bucketName)
+        .map((c) => normMaps.get(c.id).get(ym))
+        .filter((v) => v !== undefined && Number.isFinite(v));
+      return vals.length ? safeRound(vals.reduce((a, b) => a + b, 0) / vals.length, 2) : null;
+    });
+
+  const industrialBasket = avgBucket("industrial");
+  const energyAgriBasket = avgBucket("energy_agri");
+
+  return {
+    fxRows,
+    commCards,
+    commChart: {
+      dates,
+      timestamps,
+      industrialBasket,
+      energyAgriBasket,
+      range: commRange,
+    },
+  };
+}
+
+/**
+ * 7. China Tier-1 Property Cycle (BJ/SH/GZ/SZ) & Trade Dual-Circulation Panel:
+ * - Aligns 4 Tier-1 existing-home YoY price indices (100 = flat) + equal-weighted average
+ * - Links 5Y LPR & M1 YoY leading anchors
+ * - Evaluates Export vs Import YoY + Trade Balance regime ("衰退式顺差" vs "内外需共振")
+ */
+export function computeCnPropertyTradeCycle(seriesMap) {
+  const cities = [
+    { id: "cn_house_bj", name: "北京", colorVar: "--mv-series-1" },
+    { id: "cn_house_sh", name: "上海", colorVar: "--mv-series-2" },
+    { id: "cn_house_gz", name: "广州", colorVar: "--mv-series-3" },
+    { id: "cn_house_sz", name: "深圳", colorVar: "--mv-series-4" },
+  ];
+
+  const cityMaps = new Map();
+  const allYms = new Set();
+  const cityCards = [];
+
+  for (const c of cities) {
+    const mArr = resampleToMonthly(seriesMap.get(c.id), { ffill: false });
+    const mp = new Map(mArr.map((x) => [x.ym, x.value]));
+    cityMaps.set(c.id, mp);
+    for (const x of mArr) allYms.add(x.ym);
+
+    const last = mArr.length ? mArr[mArr.length - 1] : null;
+    const prev = mArr.length >= 2 ? mArr[mArr.length - 2] : null;
+    cityCards.push({
+      ...c,
+      latestDate: last?.ym || "—",
+      latest: last ? safeRound(last.value, 1) : null,
+      yoyPct: last ? safeRound(last.value - 100, 1) : null,
+      momDelta: last && prev ? safeRound(last.value - prev.value, 1) : null,
+    });
+  }
+
+  const sortedYms = [...allYms].sort();
+  const dates = sortedYms.map((ym) => `${ym}-01`);
+  const timestamps = dates.map(parseIsoDate);
+
+  const citySeries = cities.map((c) => ({
+    ...c,
+    values: sortedYms.map((ym) => (cityMaps.get(c.id).has(ym) ? cityMaps.get(c.id).get(ym) : null)),
+  }));
+
+  const avgTier1 = sortedYms.map((ym) => {
+    const vals = cities.map((c) => cityMaps.get(c.id).get(ym)).filter((v) => v !== undefined && Number.isFinite(v));
+    return vals.length ? safeRound(vals.reduce((a, b) => a + b, 0) / vals.length, 2) : null;
+  });
+
+  const lastFinite = (arr) => {
+    for (let i = arr.length - 1; i >= 0; i--) if (arr[i] !== null && Number.isFinite(arr[i])) return arr[i];
+    return null;
+  };
+  const avgLatest = lastFinite(avgTier1);
+
+  const expM = resampleToMonthly(seriesMap.get("cn_export_yoy"), { ffill: false });
+  const impM = resampleToMonthly(seriesMap.get("cn_import_yoy"), { ffill: false });
+  const balM = resampleToMonthly(seriesMap.get("cn_trade_balance"), { ffill: false });
+  const lpr5M = resampleToMonthly(seriesMap.get("cn_lpr_5y"), { ffill: true });
+  const m1M = resampleToMonthly(seriesMap.get("cn_m1_yoy"), { ffill: false });
+
+  const expLast = expM.length ? expM[expM.length - 1] : { ym: "—", value: null };
+  const impLast = impM.length ? impM[impM.length - 1] : { ym: "—", value: null };
+  const balLast = balM.length ? balM[balM.length - 1] : { ym: "—", value: null };
+  const lpr5Last = lpr5M.length ? lpr5M[lpr5M.length - 1] : { ym: "—", value: null };
+  const m1Last = m1M.length ? m1M[m1M.length - 1] : { ym: "—", value: null };
+
+  let tradeRegime = { label: "双循环待观测", cls: "mv-badge-brand", desc: "出口与进口同比交叉验证内外需强弱" };
+  if (expLast.value !== null && impLast.value !== null) {
+    if (expLast.value > 0 && impLast.value > 0) {
+      tradeRegime = { label: "内外需共振扩张", cls: "mv-lamp-safe", desc: "出口与进口同步正增长，外需景气与内需补库共振" };
+    } else if (expLast.value > 0 && impLast.value <= 0) {
+      tradeRegime = { label: "衰退式顺差特征", cls: "mv-lamp-watch", desc: "出口韧性支撑顺差，但进口偏弱反映内需仍待修复" };
+    } else if (expLast.value <= 0 && impLast.value > 0) {
+      tradeRegime = { label: "内需拉动进口回暖", cls: "mv-badge-brand", desc: "进口增速转正领先于出口，内需政策传导正在显现" };
+    } else {
+      tradeRegime = { label: "双循环承压收缩", cls: "mv-lamp-alert", desc: "进出口双双负增长，需关注外需回落与内需托底力度" };
+    }
+  }
+
+  return {
+    property: {
+      dates,
+      timestamps,
+      citySeries,
+      avgTier1,
+      avgLatest,
+      cityCards,
+      lpr5Latest: lpr5Last,
+      m1Latest: m1Last,
+    },
+    trade: {
+      expLast,
+      impLast,
+      balLast,
+      regime: tradeRegime,
+    },
+  };
+}

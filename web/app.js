@@ -48,6 +48,8 @@ const MODEL_ROUTE_MAP = {
   stress_curve: { view: "lab", tab: "stress" },
   cn_scissors: { view: "lab", tab: "stress" },
   model_shock_simulator: { view: "lab", tab: "quant" },
+  model_fx_commodity_radar: { view: "lab", tab: "fxcomm" },
+  model_cn_property_trade: { view: "lab", tab: "cnprop" },
   lead_lag: { view: "lab", tab: "quant" },
   corr_matrix: { view: "lab", tab: "quant" },
   historical_analog: { view: "lab", tab: "quant" },
@@ -390,8 +392,9 @@ async function openCommandPalette() {
 
   const executeItem = (item) => {
     if (!item) return;
-    commandDialog.close();
-    item.run();
+    inputEl.blur();
+    if (commandDialog.open) commandDialog.close();
+    setTimeout(() => item.run(), 0);
   };
 
   const renderCmdList = () => {
@@ -443,7 +446,7 @@ async function openCommandPalette() {
     activeIdx = 0;
     renderCmdList();
   });
-  inputEl.addEventListener("keydown", (e) => {
+  commandDialog.onkeydown = (e) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
       if (filtered.length) {
@@ -458,9 +461,10 @@ async function openCommandPalette() {
       }
     } else if (e.key === "Enter") {
       e.preventDefault();
+      e.stopPropagation();
       executeItem(filtered[activeIdx]);
     }
-  });
+  };
   listEl.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-cmd-idx]");
     if (!btn) return;
@@ -658,7 +662,11 @@ async function initHealthPill() {
 
 async function openHealthModal() {
   if (!healthDialog) return;
-  const [health, manifest] = await Promise.all([store.loadHealth(), store.loadManifest().catch(() => null)]);
+  const [health, manifest, opsDigest] = await Promise.all([
+    store.loadHealth(),
+    store.loadManifest().catch(() => null),
+    store.loadOpsDigest(),
+  ]);
   const items = health?.indicators || (manifest?.indicators || []).map((i) => ({
     id: i.id, name: i.name, group: i.group, freq: i.freq, source: i.source,
     active_adapter: "cached", status: i.status || "ok", used_fallback: false,
@@ -675,6 +683,26 @@ async function openHealthModal() {
   const genAt = health?.generated_at || manifest?.generated_at || "";
   const adapters = health?.adapters || {};
 
+  const highPills = (opsDigest?.extreme_highs || []).slice(0, 6);
+  const lowPills = (opsDigest?.extreme_lows || []).slice(0, 6);
+  const opsDigestHtml = opsDigest
+    ? `
+      <details class="mv-ops-digest-card" open>
+        <summary class="mv-ops-digest-head">
+          <div>
+            <strong>📋 今日自动化运维晨报 & 极值异动快照</strong>
+            <span class="mv-muted num" style="margin-left:8px">生成于 ${(opsDigest.generated_at || "").replace("T", " ").replace("Z", " UTC")}</span>
+          </div>
+          <button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnCopyOpsDigest">📋 复制 Markdown 运维晨报</button>
+        </summary>
+        <div class="mv-ops-digest-body">
+          ${highPills.length ? `<div class="mv-ops-pill-row"><span class="mv-muted" style="font-weight:600;flex-shrink:0">🔺 近 5 年极高 (≥95%)：</span>${highPills.map((p) => `<button type="button" class="mv-alert-pill mv-alert-high" data-ops-jump="${p.id}">${p.name} <span class="num">${formatNum(p.latest_value)}${p.unit === "%" ? "%" : ""} (${formatNum(p.percentile_5y, 0)}%)</span></button>`).join("")}</div>` : ""}
+          ${lowPills.length ? `<div class="mv-ops-pill-row"><span class="mv-muted" style="font-weight:600;flex-shrink:0">🔻 近 5 年极低 (≤5%)：</span>${lowPills.map((p) => `<button type="button" class="mv-alert-pill mv-alert-low" data-ops-jump="${p.id}">${p.name} <span class="num">${formatNum(p.latest_value)}${p.unit === "%" ? "%" : ""} (${formatNum(p.percentile_5y, 0)}%)</span></button>`).join("")}</div>` : ""}
+        </div>
+      </details>
+    `
+    : "";
+
   let filterMode = "ALL";
   let query = "";
 
@@ -687,6 +715,7 @@ async function openHealthModal() {
       <button type="button" class="mv-icon-btn" id="btnCloseHealth" aria-label="关闭监控台">✕</button>
     </div>
     <div class="mv-modal-body mv-health-scroll">
+      ${opsDigestHtml}
       <div class="mv-lab-kpi-grid mv-lab-kpi-4" style="margin-bottom:12px">
         <div class="mv-quad-box"><span>整体状态</span><div style="margin-top:4px"><span class="mv-badge ${overallBadge}">${overall.toUpperCase()}</span></div></div>
         <div class="mv-quad-box"><span>在线指标 / 总观测点</span><strong class="num" style="font-size:15px;margin-top:3px">${s.total - (s.failed || 0)}/${s.total} · ${(s.total_observations || 0).toLocaleString("zh-CN")} 点</strong></div>
@@ -750,6 +779,26 @@ async function openHealthModal() {
       </tr>`;
     }).join("");
   };
+
+  healthDialog.querySelector("#btnCopyOpsDigest")?.addEventListener("click", async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const mdText = opsDigest?.digest_text || "";
+    if (!mdText) return;
+    try {
+      await navigator.clipboard.writeText(mdText);
+      showToast("已复制 Markdown 运维晨报（可直接粘贴发飞书/Slack）");
+    } catch {
+      showToast("剪贴板权限受限，请检查浏览器权限");
+    }
+  });
+  healthDialog.querySelectorAll("[data-ops-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.dataset.opsJump;
+      if (healthDialog.open) healthDialog.close();
+      renderRoute({ view: "explorer", id: targetId }, true);
+    });
+  });
 
   healthDialog.querySelector("#btnCloseHealth").onclick = () => healthDialog.close();
   healthDialog.onclick = (e) => { if (e.target === healthDialog) healthDialog.close(); };
