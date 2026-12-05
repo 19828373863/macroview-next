@@ -798,25 +798,57 @@ function mapHyOasToStressScore(oas) {
 }
 
 /**
- * Composite Global Financial Stress Index (0-100) from 4 real risk factors:
- * - us_vix, us_dxy_broad, us_real_10y_tips: full-history percentile (0-100)
- * - us_hy_oas: 30-year long-run credit cycle absolute scale (2.5%->10, 3.5%->28, 4.5%->50, 6.0%->75, 8.5%->95, >=10%->100)
- * Carries forward daily factors lagging by <= 1 month at month-start transitions so latest composite uses all 4 factors.
+ * Map Chicago Fed NFCI onto a 0-100 stress scale around its 0.0 historical mean:
+ * -0.8 -> 10 (loose), -0.4 -> 25, 0.0 -> 50 (neutral), +0.5 -> 72, +1.5 -> 92, >=2.5 -> 100.
+ */
+function mapNfciToStressScore(nfci) {
+  const knots = [
+    [-0.8, 10],
+    [-0.4, 25],
+    [0.0, 50],
+    [0.5, 72],
+    [1.5, 92],
+    [2.5, 100],
+  ];
+  if (nfci <= knots[0][0]) return knots[0][1];
+  for (let i = 1; i < knots.length; i++) {
+    const [x0, y0] = knots[i - 1];
+    const [x1, y1] = knots[i];
+    if (nfci <= x1) {
+      const ratio = (nfci - x0) / (x1 - x0);
+      return Number((y0 + ratio * (y1 - y0)).toFixed(1));
+    }
+  }
+  return 100.0;
+}
+
+/**
+ * Institutional 6-Factor Global Financial Stress Index (0-100):
+ * - us_vix: CBOE VIX (full-history percentile)
+ * - us_hy_oas: ICE BofA High Yield OAS (30-year long-run credit cycle absolute scale, 4.5% = 50)
+ * - us_dxy_broad: Broad Trade-Weighted USD (full-history percentile)
+ * - us_real_10y_tips: 10Y TIPS Real Yield (full-history percentile)
+ * - us_nfci: Chicago Fed NFCI (calibrated absolute scale around 0.0 mean = 50)
+ * - us_baa_spread: Moody's Baa 73-year Corporate Credit Spread (full-history 73Y percentile)
  */
 export function computeFinancialStressIndex(factorSeriesMap) {
-  const factorDefs = [
+  const allDefs = [
     { id: "us_vix", name: "CBOE VIX 股市恐慌", unit: "点", scaleMode: "pct", scaleNote: "历史分位" },
-    { id: "us_hy_oas", name: "高收益债信用利差", unit: "%", scaleMode: "hy_abs", scaleNote: "长期信用刻度（中枢 4.5%）" },
+    { id: "us_hy_oas", name: "高收益债信用利差", unit: "%", scaleMode: "hy_abs", scaleNote: "30年信用刻度 (4.5%=50)" },
     { id: "us_dxy_broad", name: "广义美元指数", unit: "指数", scaleMode: "pct", scaleNote: "历史分位" },
     { id: "us_real_10y_tips", name: "10Y TIPS 实际利率", unit: "%", scaleMode: "pct", scaleNote: "历史分位" },
+    { id: "us_nfci", name: "芝加哥联储 NFCI", unit: "指数", scaleMode: "nfci_abs", scaleNote: "官方均值刻度 (0.0=50)" },
+    { id: "us_baa_spread", name: "穆迪 Baa 信用利差", unit: "%", scaleMode: "pct", scaleNote: "73年历史分位" },
   ];
+  const factorDefs = allDefs.filter((d) => factorSeriesMap.has(d.id) && factorSeriesMap.get(d.id));
+  const activeDefs = factorDefs.length >= 2 ? factorDefs : allDefs.slice(0, 4);
 
   const factorScoreMaps = new Map();
   const factorLatestYm = new Map();
   const factorLatest = [];
   const allYmSet = new Set();
 
-  for (const def of factorDefs) {
+  for (const def of activeDefs) {
     const s = factorSeriesMap.get(def.id);
     const monthly = resampleToMonthly(s, { ffill: false });
     const vals = monthly.map((x) => x.value);
@@ -829,6 +861,8 @@ export function computeFinancialStressIndex(factorSeriesMap) {
       let sc;
       if (def.scaleMode === "hy_abs") {
         sc = mapHyOasToStressScore(item.value);
+      } else if (def.scaleMode === "nfci_abs") {
+        sc = mapNfciToStressScore(item.value);
       } else {
         let below = 0;
         let equal = 0;
@@ -847,11 +881,17 @@ export function computeFinancialStressIndex(factorSeriesMap) {
     const latestScore = lastItem ? scoreMap.get(lastItem.ym) : null;
     factorLatest.push({
       ...def,
+      weight: Number((100 / activeDefs.length).toFixed(1)),
       latestDate: lastItem?.date || "—",
       latestValue: lastItem?.value ?? null,
       percentile: latestScore,
       score: latestScore,
-      scoreBadge: latestScore !== null ? (def.scaleMode === "hy_abs" ? `${latestScore} 分` : `${latestScore}% 分位`) : "—",
+      scoreBadge:
+        latestScore !== null
+          ? def.scaleMode === "pct"
+            ? `${latestScore}% 分位`
+            : `${latestScore} 分`
+          : "—",
       startYm: monthly[0]?.ym || "—",
     });
   }
@@ -865,10 +905,9 @@ export function computeFinancialStressIndex(factorSeriesMap) {
   for (const ym of allYms) {
     const prevYm = shiftYm(ym, -1);
     const active = [];
-    for (const def of factorDefs) {
+    for (const def of activeDefs) {
       const m = factorScoreMaps.get(def.id);
       let v = m?.get(ym);
-      // Month-start transition: carry forward 1 month if factor's latest reading is T-1
       if (v === undefined && factorLatestYm.get(def.id) === prevYm) {
         v = m?.get(prevYm);
       }
@@ -892,13 +931,12 @@ export function computeFinancialStressIndex(factorSeriesMap) {
     else if (score >= 60) regime = { id: "tight", label: "警戒偏紧", cls: "mv-lamp-watch" };
   }
 
-  // Automatic pressure attribution summary
   const highDrivers = factorLatest.filter((f) => f.score !== null && f.score >= 70).map((f) => f.name);
   const mildDrivers = factorLatest.filter((f) => f.score !== null && f.score < 45).map((f) => f.name);
   const summaryParts = [];
   if (highDrivers.length) summaryParts.push(`主要压力源：${highDrivers.join("、")}`);
   if (mildDrivers.length) summaryParts.push(`${mildDrivers.join("、")}处于温和低压力区间`);
-  const driverSummary = summaryParts.length ? summaryParts.join("；") : "四项风险因子分布均衡，未见极端单边施压。";
+  const driverSummary = summaryParts.length ? summaryParts.join("；") : "六项风险因子分布均衡，未见极端单边施压。";
 
   return {
     dates,

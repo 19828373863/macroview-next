@@ -183,10 +183,10 @@ export async function mountPulseView(container, ctx) {
         </div>
       </article>
 
-      <!-- Card 3: Global Financial Stress Gauge -->
-      <article class="mv-gauge-card" id="gaugeCardStress" title="点击进入金融压力与收益率曲线雷达">
+      <!-- Card 3: Global Financial Stress Gauge (6-Factor) -->
+      <article class="mv-gauge-card" id="gaugeCardStress" title="点击进入 6 因子金融压力与衰退雷达">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">全球金融压力 · 4维雷达</span>
+          <span class="mv-gauge-kicker">全球金融压力 · 6维雷达</span>
           <span id="gaugeStressBadge" class="mv-badge">合成中…</span>
         </div>
         <div class="mv-gauge-body">
@@ -197,7 +197,7 @@ export async function mountPulseView(container, ctx) {
           </div>
         </div>
         <div class="mv-gauge-foot">
-          <span id="gaugeStressDrivers" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">VIX / HY OAS / 美元 / TIPS</span>
+          <span id="gaugeStressDrivers">VIX / HY / NFCI / Baa / 美元 / TIPS</span>
           <span>压力雷达 →</span>
         </div>
       </article>
@@ -515,7 +515,7 @@ export async function mountPulseView(container, ctx) {
 
   const loadCommandCenterData = async () => {
     try {
-      const [cnPmiS, cnCpiS, usUnrateS, usCpiS, usVixS, usHyS, usDxyS, usTipsS] = await Promise.all([
+      const [cnPmiS, cnCpiS, usUnrateS, usCpiS, usVixS, usHyS, usDxyS, usTipsS, usNfciS, usBaaS] = await Promise.all([
         store.loadSeries("cn_pmi_mfg"),
         store.loadSeries("cn_cpi_yoy"),
         store.loadSeries("us_unrate"),
@@ -524,6 +524,8 @@ export async function mountPulseView(container, ctx) {
         store.loadSeries("us_hy_oas"),
         store.loadSeries("us_dxy_broad"),
         store.loadSeries("us_real_10y_tips"),
+        store.loadSeries("us_nfci"),
+        store.loadSeries("us_baa_spread"),
       ]);
 
       // 1) Cycle Clock
@@ -560,12 +562,14 @@ export async function mountPulseView(container, ctx) {
         container.querySelector("#gaugeSahmDate").textContent = `失业率 ${sahmLat.unrate.toFixed(1)}% (${sahmLat.date.slice(0, 7)})`;
       }
 
-      // 3) Financial Stress Gauge
+      // 3) Financial Stress Gauge (6-Factor)
       const stressMap = new Map([
         ["us_vix", usVixS],
         ["us_hy_oas", usHyS],
         ["us_dxy_broad", usDxyS],
         ["us_real_10y_tips", usTipsS],
+        ["us_nfci", usNfciS],
+        ["us_baa_spread", usBaaS],
       ]);
       const stressRes = computeFinancialStressIndex(stressMap);
       const stressLat = stressRes.latest;

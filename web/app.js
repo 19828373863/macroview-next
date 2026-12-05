@@ -29,13 +29,17 @@ const toastEl = document.getElementById("mvToast");
 
 const MODEL_ROUTE_MAP = {
   cycle_clock: { view: "pulse" },
-  recession_radar: { view: "lab", tab: "recession" },
-  cn_scissors: { view: "lab", tab: "scissors" },
-  lead_lag: { view: "lab", tab: "leadlag" },
-  real_rate: { view: "lab", tab: "realrate" },
-  corr_matrix: { view: "lab", tab: "matrix" },
-  historical_analog: { view: "lab", tab: "analog" },
+  model_credit_impulse: { view: "lab", tab: "cycle" },
+  model_empirical_clock: { view: "lab", tab: "cycle" },
+  model_fed_liquidity: { view: "lab", tab: "centralbank" },
+  real_rate: { view: "lab", tab: "centralbank" },
+  recession_radar: { view: "lab", tab: "stress" },
   stress_curve: { view: "lab", tab: "stress" },
+  cn_scissors: { view: "lab", tab: "stress" },
+  model_shock_simulator: { view: "lab", tab: "quant" },
+  lead_lag: { view: "lab", tab: "quant" },
+  corr_matrix: { view: "lab", tab: "quant" },
+  historical_analog: { view: "lab", tab: "quant" },
   global_basics: { view: "global" },
 };
 

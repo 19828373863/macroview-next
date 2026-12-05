@@ -1,12 +1,10 @@
 /**
- * View 5: Macro Analysis Lab — 7 Institutional Macro Models
- * 1. recession: Sahm Rule + US 10Y-2Y Spread + US Nonfarm Payrolls
- * 2. scissors:  China 3 Scissors (M1-M2, CPI-PPI, CN-US 10Y vs USDCNY)
- * 3. leadlag:   -12M ~ +12M Lead-Lag Cross-Correlation Scanner + Shifted Overlay
- * 4. realrate:  Real Policy Rates (US/CN) + Five Central Banks (ffill) & Inflation Pass-through
- * 5. matrix:    12x12 Core Macro Correlation Heatmap with Explorer & Lead-Lag deep links
- * 6. analog:    Historical Analog Matcher (5D Z-Score CN/US + T+12M Multi-Asset Replay)
- * 7. stress:    US & China Yield Curve Comparator + 0-100 Global Financial Stress Thermometer
+ * View 5: Macro Analysis Lab v2.0 — 4 Institutional Research Desks (11 Models)
+ *
+ * Desk 1 (cycle):       🧭 周期与脉冲  — China Credit Impulse | CN-US 3-Pillar Momentum | 20Y Empirical Clock Playbook
+ * Desk 2 (centralbank): 🏛 央行与流动性 — Fed WALCL & Taylor Rule | 5 Central Banks & Real Rates | US-CN Yield Curves
+ * Desk 3 (stress):      🛡️ 衰退与压力  — Sahm Rule & Recession Radar | 6-Factor Global Financial Stress | China 3 Scissors
+ * Desk 4 (quant):       🔬 量化与情景  — Macro Shock Simulator (OLS) | Historical Analogs | Lead-Lag | 12x12 Matrix
  */
 import {
   alignSeriesWindow,
@@ -23,6 +21,13 @@ import {
   resampleToMonthly,
 } from "../analytics.js";
 import {
+  computeChinaCreditImpulse,
+  computeEmpiricalClockPlaybook,
+  computeFedLiquidityEngine,
+  computeMacroMomentumComposite,
+  computeMacroShockModel,
+} from "../analytics_pro.js";
+import {
   cssVar,
   renderAnalogPathsChart,
   renderLeadLagBarChart,
@@ -32,15 +37,69 @@ import {
 import { renderModelGuideCard } from "../knowledge.js";
 import { store, syncUrlState } from "../store.js";
 
-const LAB_TABS = [
-  { key: "recession", label: "🚨 衰退预警仪", guide: "recession_radar" },
-  { key: "scissors", label: "✂️ 中国三剪刀差", guide: "cn_scissors" },
-  { key: "leadlag", label: "⏱ 领先-滞后", guide: "lead_lag" },
-  { key: "realrate", label: "🏦 五大央行与实际利率", guide: "real_rate" },
-  { key: "matrix", label: "🔥 相关性矩阵", guide: "corr_matrix" },
-  { key: "analog", label: "🧭 历史相似周期", guide: "historical_analog" },
-  { key: "stress", label: "⚡ 金融压力与曲线", guide: "stress_curve" },
+const DESKS = [
+  {
+    key: "cycle",
+    label: "🧭 周期与脉冲",
+    subs: [
+      { key: "credit", label: "中国信贷脉冲", guide: "model_credit_impulse" },
+      { key: "momentum", label: "中美三支柱景气", guide: "cycle_clock" },
+      { key: "clock", label: "20年实证美林时钟", guide: "model_empirical_clock" },
+    ],
+  },
+  {
+    key: "centralbank",
+    label: "🏛 央行与流动性",
+    subs: [
+      { key: "fed", label: "联储 WALCL 与泰勒规则", guide: "model_fed_liquidity" },
+      { key: "realrate", label: "五大央行与实际利率", guide: "real_rate" },
+      { key: "yieldcurve", label: "美中收益率曲线", guide: "stress_curve" },
+    ],
+  },
+  {
+    key: "stress",
+    label: "🛡️ 衰退与压力",
+    subs: [
+      { key: "recession", label: "萨姆规则与衰退雷达", guide: "recession_radar" },
+      { key: "fstress", label: "6因子金融压力", guide: "stress_curve" },
+      { key: "scissors", label: "中国三大剪刀差", guide: "cn_scissors" },
+    ],
+  },
+  {
+    key: "quant",
+    label: "🔬 量化与情景",
+    subs: [
+      { key: "shock", label: "宏观冲击模拟器", guide: "model_shock_simulator" },
+      { key: "analog", label: "历史相似周期", guide: "historical_analog" },
+      { key: "leadlag", label: "领先-滞后扫描", guide: "lead_lag" },
+      { key: "matrix", label: "12×12 相关性矩阵", guide: "corr_matrix" },
+    ],
+  },
 ];
+
+// Backward-compatible deep-link resolver (supports all Milestone 4/5/7/8 tab params)
+function resolveDeskAndSub(tabParam) {
+  const map = {
+    cycle: ["cycle", "credit"],
+    credit: ["cycle", "credit"],
+    momentum: ["cycle", "momentum"],
+    clock: ["cycle", "clock"],
+    centralbank: ["centralbank", "fed"],
+    fed: ["centralbank", "fed"],
+    realrate: ["centralbank", "realrate"],
+    yieldcurve: ["centralbank", "yieldcurve"],
+    stress: ["stress", "fstress"],
+    fstress: ["stress", "fstress"],
+    recession: ["stress", "recession"],
+    scissors: ["stress", "scissors"],
+    quant: ["quant", "shock"],
+    shock: ["quant", "shock"],
+    analog: ["quant", "analog"],
+    leadlag: ["quant", "leadlag"],
+    matrix: ["quant", "matrix"],
+  };
+  return map[tabParam] || ["cycle", "credit"];
+}
 
 const LEADLAG_PRESETS = [
   { label: "中国 M1 → 中国 PPI", a: "cn_m1_yoy", b: "cn_ppi_yoy" },
@@ -85,6 +144,13 @@ const ANALOG_TARGETS = [
   { id: "cn_cpi_yoy", label: "中国 CPI", unit: "pct" },
 ];
 
+const SHOCK_SCENARIOS = [
+  { key: "hawkish_oil", label: "🔥 2022 鹰派加息+油价冲击", fedBp: 150, oilPct: 35, creditSigma: -0.5, vixPts: 10 },
+  { key: "cn_easing", label: "🇨🇳 中国强力宽信用", fedBp: -25, oilPct: 10, creditSigma: 1.5, vixPts: -4 },
+  { key: "risk_off", label: "⚡ 全球避险 VIX 飙升", fedBp: -50, oilPct: -20, creditSigma: 0.0, vixPts: 18 },
+  { key: "soft_cut", label: "🕊️ 美联储预防式降息", fedBp: -100, oilPct: -5, creditSigma: 0.5, vixPts: -5 },
+];
+
 function shiftYm(ym, delta) {
   const y = Number(ym.slice(0, 4));
   const m = Number(ym.slice(5, 7)) - 1;
@@ -127,9 +193,10 @@ function diagnoseCurveShape(onVal, y2Val, y10Val) {
 export async function mountLabView(container, ctx, routeState) {
   const manifest = await store.loadManifest();
   const indicators = manifest.indicators || [];
-  const validTabKeys = new Set(LAB_TABS.map((t) => t.key));
 
-  let activeTab = validTabKeys.has(routeState.tab) ? routeState.tab : "recession";
+  const [initDesk, initSub] = resolveDeskAndSub(routeState.tab);
+  let activeDesk = initDesk;
+  let activeSub = initSub;
   let leadA = store.getIndicatorMeta(routeState.a) ? routeState.a : "cn_m1_yoy";
   let leadB = store.getIndicatorMeta(routeState.b) ? routeState.b : "cn_ppi_yoy";
   let activeObservers = [];
@@ -140,20 +207,880 @@ export async function mountLabView(container, ctx, routeState) {
   };
 
   container.innerHTML = `
-    <div class="mv-subtabs-bar">
-      <div class="mv-seg" id="labTabSeg">
-        ${LAB_TABS.map((t) => `<button type="button" class="mv-seg-btn ${t.key === activeTab ? "active" : ""}" data-ltab="${t.key}">${t.label}</button>`).join("")}
+    <div class="mv-desk-nav">
+      <div class="mv-seg" id="labDeskSeg">
+        ${DESKS.map((d) => `<button type="button" class="mv-seg-btn ${d.key === activeDesk ? "active" : ""}" data-desk="${d.key}">${d.label}</button>`).join("")}
       </div>
-      <button type="button" id="btnLabGuide" class="mv-btn mv-btn-sm">📖 当前模型百科 (?)</button>
+      <button type="button" id="btnLabGuide" class="mv-btn mv-btn-sm">📖 当前模型原理 (?)</button>
     </div>
-    <div id="labRoot">
-      <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载机构级宏观模型…</p></div>
+    <div class="mv-desk-subnav">
+      <div class="mv-seg" id="labSubSeg"></div>
+      <span id="labDeskHint" class="mv-muted" style="font-size:12px">11 大机构级分析模型 · 100% 实盘静态计算</span>
+    </div>
+    <div id="labRoot" class="mv-fade-in">
+      <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载机构级宏观研报台…</p></div>
     </div>
   `;
 
   const labRoot = container.querySelector("#labRoot");
+  const labSubSeg = container.querySelector("#labSubSeg");
 
-  // ==================== MODEL 1: RECESSION RADAR ====================
+  const getCurrentGuideKey = () => {
+    const desk = DESKS.find((d) => d.key === activeDesk);
+    const sub = desk?.subs.find((s) => s.key === activeSub);
+    return sub?.guide || "model_credit_impulse";
+  };
+
+  const renderSubNav = () => {
+    const desk = DESKS.find((d) => d.key === activeDesk) || DESKS[0];
+    if (!desk.subs.some((s) => s.key === activeSub)) activeSub = desk.subs[0].key;
+    labSubSeg.innerHTML = desk.subs
+      .map(
+        (s) =>
+          `<button type="button" class="mv-seg-btn ${s.key === activeSub ? "active" : ""}" data-sub="${s.key}">${s.label}</button>`
+      )
+      .join("");
+  };
+
+  // ==================== DESK 1.1: CHINA CREDIT IMPULSE ====================
+  const renderCreditImpulseModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在计算中国 12M 滚动信贷脉冲与领先平移相关…</p></div>`;
+    const targets = [
+      { id: "global_copper", label: "全球铜价 (铜博士)" },
+      { id: "cn_ppi_yoy", label: "中国 PPI 同比" },
+      { id: "cn_pmi_mfg", label: "中国制造业 PMI" },
+      { id: "cn_house_sh", label: "上海二手房价" },
+    ];
+    const [loanS, ...tgtSeries] = await Promise.all([
+      store.loadSeries("cn_rmb_loan"),
+      ...targets.map((t) => store.loadSeries(t.id)),
+    ]);
+    const tgtMap = new Map(targets.map((t, i) => [t.id, tgtSeries[i]]));
+
+    let leadMonths = 6;
+    let targetId = "global_copper";
+    let range = "10Y";
+
+    labRoot.innerHTML = `
+      <div class="mv-lab-kpi-grid mv-lab-kpi-4">
+        <article class="mv-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="mv-muted" style="font-weight:600">中国信贷脉冲 (Z-Score)</span>
+            <span id="ciStatusBadge" class="mv-badge">—</span>
+          </div>
+          <div id="ciZVal" class="mv-kpi-val num" style="margin:6px 0 4px">—</div>
+          <div id="ciDateMeta" class="mv-muted num">—</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">12M 滚动新增贷款总量</span>
+          <div id="ciL12Val" class="mv-kpi-val num" style="margin:6px 0 4px">—</div>
+          <div id="ciYoyMeta" class="mv-muted num">—</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">12M 信用加速度 (ΔYoY)</span>
+          <div id="ciAccelVal" class="mv-kpi-val num" style="margin:6px 0 4px">—</div>
+          <div class="mv-muted">正值代表宽信用边际提速</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">领先平移实时相关</span>
+          <div id="ciCorrVal" class="mv-kpi-val num" style="margin:6px 0 4px">—</div>
+          <div id="ciCorrMeta" class="mv-muted num">—</div>
+        </article>
+      </div>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2>中国信贷脉冲（提前平移）vs 实体/商品周期验证</h2>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_credit_impulse">📖 原理</button>
+            </div>
+            <div id="ciLegend"></div>
+          </div>
+          <div class="mv-btn-group">
+            <div class="mv-seg" id="ciLeadSeg">
+              ${[0, 6, 9, 12]
+                .map((m) => `<button type="button" class="mv-seg-btn ${m === leadMonths ? "active" : ""}" data-lead="${m}">${m === 0 ? "同期 0M" : `领先 +${m}M`}</button>`)
+                .join("")}
+            </div>
+            <div class="mv-seg" id="ciRangeSeg">
+              ${["5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-cir="${r}">${r}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="mv-preset-bar" id="ciTgtSeg" style="margin-bottom:10px">
+          <span class="mv-muted" style="font-weight:600">右轴验证目标：</span>
+          ${targets.map((t) => `<button type="button" class="mv-preset-chip ${t.id === targetId ? "active" : ""}" data-cit="${t.id}">${t.label}</button>`).join("")}
+        </div>
+        <div class="mv-chart-wrap" id="ciWrap" style="height:320px">
+          <canvas id="ciCanvas"></canvas>
+          <div id="ciTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("model_credit_impulse")}
+    `;
+
+    const draw = () => {
+      const tMeta = store.getIndicatorMeta(targetId);
+      const res = computeChinaCreditImpulse(loanS, tgtMap.get(targetId), leadMonths);
+      const lat = res.latest;
+      if (lat) {
+        const b = labRoot.querySelector("#ciStatusBadge");
+        b.textContent = lat.status.label;
+        b.className = `mv-badge ${lat.status.cls}`;
+        labRoot.querySelector("#ciZVal").textContent = `${lat.zScore !== null ? (lat.zScore > 0 ? `+${lat.zScore.toFixed(2)}σ` : `${lat.zScore.toFixed(2)}σ`) : "—"}`;
+        labRoot.querySelector("#ciDateMeta").textContent = `最新期 ${lat.date.slice(0, 7)} · 环比 ${lat.zDelta !== null ? `${lat.zDelta > 0 ? "+" : ""}${lat.zDelta}σ` : "—"}`;
+        labRoot.querySelector("#ciL12Val").innerHTML = `${formatNum(lat.l12Trillion, 2)}<span class="mv-card-unit">万亿元</span>`;
+        labRoot.querySelector("#ciYoyMeta").textContent = `12M 滚动同比 ${lat.yoy > 0 ? "+" : ""}${formatNum(lat.yoy, 1)}%`;
+        labRoot.querySelector("#ciAccelVal").innerHTML = `${lat.accel > 0 ? "+" : ""}${formatNum(lat.accel, 1)}<span class="mv-card-unit">pct</span>`;
+      }
+      const rVal = res.corr.r;
+      labRoot.querySelector("#ciCorrVal").textContent = rVal !== null ? `r = ${rVal > 0 ? `+${rVal.toFixed(3)}` : rVal.toFixed(3)}` : "—";
+      labRoot.querySelector("#ciCorrMeta").textContent = `平移 +${leadMonths}M · 重叠样本 N = ${res.corr.n} 月`;
+
+      const cut = computeRangeCutoff(res.dates[res.dates.length - 1], range);
+      const fD = [], fT = [], fImp = [], fTgt = [];
+      for (let i = 0; i < res.dates.length; i++) {
+        if (!cut || res.dates[i] >= cut) {
+          fD.push(res.dates[i]); fT.push(res.timestamps[i]); fImp.push(res.impulseZ[i]); fTgt.push(res.target[i]);
+        }
+      }
+      const impName = `中国信贷脉冲 Z (${leadMonths > 0 ? `领先+${leadMonths}M` : "同期"})`;
+      labRoot.querySelector("#ciLegend").innerHTML = inlineLegendHtml([
+        { color: "--mv-series-1", label: `${impName} (左轴 σ)` },
+        { color: "--mv-series-2", label: `${tMeta?.name || targetId} (右轴 ${tMeta?.unit || ""})` },
+      ]);
+
+      renderTimeSeriesChart(labRoot.querySelector("#ciCanvas"), labRoot.querySelector("#ciTip"), {
+        dates: fD,
+        timestamps: fT,
+        series: [
+          { name: impName, values: fImp, unit: "σ", colorVar: "--mv-series-1", axis: "left", type: "area" },
+          { name: tMeta?.name || targetId, values: fTgt, unit: tMeta?.unit || "", colorVar: "--mv-series-2", axis: "right", type: "line" },
+        ],
+        refLines: [{ value: 0, label: "脉冲零轴 (0σ)", colorVar: "--mv-text-muted" }],
+      });
+    };
+
+    labRoot.querySelector("#ciLeadSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-lead]");
+      if (!b) return;
+      leadMonths = Number(b.dataset.lead);
+      labRoot.querySelectorAll("#ciLeadSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      draw();
+    });
+    labRoot.querySelector("#ciRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cir]");
+      if (!b) return;
+      range = b.dataset.cir;
+      labRoot.querySelectorAll("#ciRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      draw();
+    });
+    labRoot.querySelector("#ciTgtSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cit]");
+      if (!b) return;
+      targetId = b.dataset.cit;
+      labRoot.querySelectorAll("#ciTgtSeg .mv-preset-chip").forEach((x) => x.classList.toggle("active", x === b));
+      draw();
+    });
+
+    draw();
+    const obs = new ResizeObserver(() => draw());
+    obs.observe(labRoot.querySelector("#ciWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 1.2: CN-US 3-PILLAR MACRO MOMENTUM COMPOSITE ====================
+  const renderMomentumCompositeModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在并行加载中美 18 项三支柱景气指标…</p></div>`;
+    const ids = [
+      "cn_pmi_mfg", "cn_ind_yoy", "cn_export_yoy", "cn_retail_yoy",
+      "cn_m1_yoy", "cn_m2_yoy", "cn_rmb_loan", "cn_ppi_yoy", "cn_cpi_yoy",
+      "us_indpro_yoy", "us_retail_yoy", "us_payems_chg", "us_initial_claims",
+      "us_nfci", "us_baa_spread", "us_m2_yoy", "us_core_pce_yoy", "us_core_cpi_yoy",
+    ];
+    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
+    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+    const res = computeMacroMomentumComposite(sMap);
+    let range = "10Y";
+
+    const pillarCardHtml = (regionName, colorVar, list) => `
+      <div class="mv-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0;font-size:15px"><i class="mv-legend-dot" style="background:var(${colorVar})"></i>${regionName}三支柱最新 Z-Score 拆解</h3>
+          <span class="mv-muted">10Y 滚动标准化</span>
+        </div>
+        <div class="mv-pillar-grid">
+          ${list
+            .map((p) => {
+              const cls = p.z >= 0.4 ? "mv-lamp-safe" : p.z <= -0.4 ? "mv-lamp-alert" : "mv-lamp-watch";
+              const sign = p.z > 0 ? "+" : "";
+              return `
+                <div class="mv-pillar-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+                    <strong style="font-size:12.5px">${p.name}</strong>
+                    <span class="mv-badge ${cls} num">${p.z !== null ? `${sign}${p.z.toFixed(2)}σ` : "—"}</span>
+                  </div>
+                  <div class="mv-muted num" style="margin-top:6px">最新 ${p.latestYm} · 环比 ${p.delta !== null ? `${p.delta > 0 ? "+" : ""}${p.delta}σ` : "—"}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+
+    labRoot.innerHTML = `
+      <div class="mv-lab-kpi-grid mv-lab-kpi-3">
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">中国综合宏观动量 (Z-Score)</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px;color:var(--mv-series-1)">${res.latest.cnZ !== null ? `${res.latest.cnZ > 0 ? "+" : ""}${res.latest.cnZ.toFixed(2)}σ` : "—"}</div>
+          <div class="mv-muted num">基准月 ${res.latest.cnYm} · 增长 / 信用 / 价格等权合成</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">美国综合宏观动量 (Z-Score)</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px;color:var(--mv-series-2)">${res.latest.usZ !== null ? `${res.latest.usZ > 0 ? "+" : ""}${res.latest.usZ.toFixed(2)}σ` : "—"}</div>
+          <div class="mv-muted num">基准月 ${res.latest.usYm} · 增长 / 金融信用 / 通胀等权合成</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">中美景气动量剪刀差 (中 − 美)</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${res.latest.gap !== null ? `${res.latest.gap > 0 ? "+" : ""}${res.latest.gap.toFixed(2)}σ` : "—"}</div>
+          <div class="mv-muted">${res.latest.gap >= 0 ? "中国边际景气相对占优" : "美国边际景气相对偏强"}</div>
+        </article>
+      </div>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2>中美三支柱宏观景气合成指数（10Y 滚动 Z-Score）</h2>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="cycle_clock">📖 原理</button>
+            </div>
+            ${inlineLegendHtml([
+              { color: "--mv-series-1", label: "中国宏观景气合成 (σ)" },
+              { color: "--mv-series-2", label: "美国宏观景气合成 (σ)" },
+              { color: "--mv-recession", label: "NBER 衰退期" },
+            ])}
+          </div>
+          <div class="mv-seg" id="mmRangeSeg">
+            ${["5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-mmr="${r}">${r}</button>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="mmWrap" style="height:310px">
+          <canvas id="mmCanvas"></canvas>
+          <div id="mmTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      <div class="mv-scissors-grid" style="margin-bottom:14px">
+        ${pillarCardHtml("中国", "--mv-series-1", res.pillars.cn)}
+        ${pillarCardHtml("美国", "--mv-series-2", res.pillars.us)}
+      </div>
+
+      ${renderModelGuideCard("cycle_clock")}
+    `;
+
+    const draw = () => {
+      const cut = computeRangeCutoff(res.dates[res.dates.length - 1], range);
+      const fD = [], fT = [], fCn = [], fUs = [];
+      for (let i = 0; i < res.dates.length; i++) {
+        if (!cut || res.dates[i] >= cut) {
+          fD.push(res.dates[i]); fT.push(res.timestamps[i]); fCn.push(res.cnSeries[i]); fUs.push(res.usSeries[i]);
+        }
+      }
+      renderTimeSeriesChart(labRoot.querySelector("#mmCanvas"), labRoot.querySelector("#mmTip"), {
+        dates: fD,
+        timestamps: fT,
+        series: [
+          { name: "中国宏观景气合成", values: fCn, unit: "σ", colorVar: "--mv-series-1", axis: "left", type: "line" },
+          { name: "美国宏观景气合成", values: fUs, unit: "σ", colorVar: "--mv-series-2", axis: "left", type: "line" },
+        ],
+        recessions: manifest.recessions_us || [],
+        showRecessions: true,
+        refLines: [{ value: 0, label: "10年历史均值 (0σ)", colorVar: "--mv-text-muted" }],
+      });
+    };
+
+    labRoot.querySelector("#mmRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mmr]");
+      if (!b) return;
+      range = b.dataset.mmr;
+      labRoot.querySelectorAll("#mmRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      draw();
+    });
+    draw();
+    const obs = new ResizeObserver(() => draw());
+    obs.observe(labRoot.querySelector("#mmWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 1.3: 20-YEAR EMPIRICAL MERRILL LYNCH CLOCK PLAYBOOK ====================
+  const renderEmpiricalClockModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在回测近 20 年 8 大类资产在美林四象限的实证胜率…</p></div>`;
+    const ids = [
+      "us_indpro_yoy", "us_cpi_yoy", "cn_pmi_mfg", "cn_cpi_yoy",
+      "us_sp500", "us_nasdaq", "us_wti_crude", "global_brent",
+      "global_copper", "us_dxy_broad", "us_10y_yield", "cn_10y_yield",
+    ];
+    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
+    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+
+    let region = "US";
+
+    const renderTable = () => {
+      const pb = computeEmpiricalClockPlaybook(sMap, region);
+      const curQObj = pb.quads.find((q) => q.id === pb.currentQuad);
+
+      labRoot.innerHTML = `
+        <section class="mv-card" style="margin-bottom:14px">
+          <div class="mv-clock-head">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h2>20 年实证美林时钟大类资产胜率矩阵（${pb.totalMonths} 个月真实回测）</h2>
+                <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_empirical_clock">📖 原理</button>
+              </div>
+              <span class="mv-muted">当前实盘基准月 <strong class="num">${pb.currentYm}</strong> 处于 <span class="mv-badge mv-badge-brand">${curQObj?.label || pb.currentQuad}</span>（高亮列）</span>
+            </div>
+            <div class="mv-seg" id="ecRegSeg">
+              <button type="button" class="mv-seg-btn ${region === "US" ? "active" : ""}" data-ecreg="US">🇺🇸 美国周期视角</button>
+              <button type="button" class="mv-seg-btn ${region === "CN" ? "active" : ""}" data-ecreg="CN">🇨🇳 中国周期视角</button>
+            </div>
+          </div>
+
+          <div class="mv-table-scroll">
+            <table class="mv-table">
+              <thead>
+                <tr>
+                  <th style="text-align:left">大类资产</th>
+                  ${pb.quads
+                    .map(
+                      (q) =>
+                        `<th class="mv-clock-matrix-cell ${q.id === pb.currentQuad ? "mv-clock-matrix-active" : ""}">` +
+                        `<div>${q.label}${q.id === pb.currentQuad ? " ★" : ""}</div>` +
+                        `<div class="mv-muted" style="font-size:10.5px;font-weight:500">${q.desc} (N=${pb.quadCounts[q.id]})</div>` +
+                        `</th>`
+                    )
+                    .join("")}
+                </tr>
+              </thead>
+              <tbody>
+                ${pb.rows
+                  .map(
+                    (row) => `
+                  <tr>
+                    <td style="text-align:left"><strong>${row.name}</strong></td>
+                    ${pb.quads
+                      .map((q) => {
+                        const cell = row.byQuad[q.id];
+                        const isCur = q.id === pb.currentQuad;
+                        if (cell.annRet === null) {
+                          return `<td class="mv-clock-matrix-cell mv-muted ${isCur ? "mv-clock-matrix-active" : ""}">—</td>`;
+                        }
+                        const retCls = cell.annRet > 2 ? "mv-cell-pos" : cell.annRet < -2 ? "mv-cell-neg" : "";
+                        return `
+                          <td class="mv-clock-matrix-cell ${isCur ? "mv-clock-matrix-active" : ""}">
+                            <div class="num ${retCls}" style="font-size:13.5px;font-weight:700">${cell.annRet > 0 ? "+" : ""}${cell.annRet.toFixed(1)}%</div>
+                            <div class="mv-muted num" style="font-size:11px">胜率 ${cell.winRate}% · 极差 ${cell.worstMonth.toFixed(1)}% · n=${cell.n}</div>
+                          </td>
+                        `;
+                      })
+                      .join("")}
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+          <p class="mv-muted" style="margin:10px 0 0;line-height:1.55">
+            口径说明：表中收益为按对应象限月份月均回报 ×12 的年化收益率，「胜率」为月度正收益占比，「极差」为该象限内最差单月涨跌幅。美债 10Y 与中债 10Y 采用久期近似总回报公式（<code>−Δy × 8.5 + y/12</code> 与 <code>−Δy × 8.0 + y/12</code>），仅供跨周期方向与赔率参考。
+          </p>
+        </section>
+
+        ${renderModelGuideCard("model_empirical_clock")}
+      `;
+
+      labRoot.querySelector("#ecRegSeg").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-ecreg]");
+        if (!b) return;
+        region = b.dataset.ecreg;
+        renderTable();
+      });
+    };
+
+    renderTable();
+  };
+
+  // ==================== DESK 2.1: FED WALCL LIQUIDITY & TAYLOR RULE ENGINE ====================
+  const renderFedLiquidityModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载美联储资产负债表 (WALCL)、核心 PCE 与泰勒规则引擎…</p></div>`;
+    const ids = [
+      "us_fed_assets", "us_core_pce_yoy", "us_unrate", "us_fed_funds",
+      "us_initial_claims", "us_mortgage_30y", "us_nfci", "us_baa_spread",
+      "us_10y3m_spread", "us_sp500", "us_nasdaq",
+    ];
+    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
+    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+    const eng = computeFedLiquidityEngine(sMap);
+
+    let eqTarget = "us_nasdaq";
+    let range = "5Y";
+
+    labRoot.innerHTML = `
+      <div class="mv-lab-kpi-grid mv-lab-kpi-4">
+        <article class="mv-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="mv-muted" style="font-weight:600">美联储总资产 (WALCL)</span>
+            <span class="mv-badge ${eng.walcl.regime.cls}">${eng.walcl.regime.label}</span>
+          </div>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.walcl.latestTrillion, 2)}<span class="mv-card-unit">万亿美元</span></div>
+          <div class="mv-muted num">13周 ${eng.walcl.chg13w > 0 ? "+" : ""}${formatNum(eng.walcl.chg13w, 3)}T · 52周 ${eng.walcl.chg52w > 0 ? "+" : ""}${formatNum(eng.walcl.chg52w, 2)}T</div>
+        </article>
+        <article class="mv-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="mv-muted" style="font-weight:600">透明泰勒规则基准</span>
+            <span class="mv-badge mv-badge-brand num">${eng.taylor.stance}</span>
+          </div>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.taylor.latestTaylor, 2)}<span class="mv-card-unit">%</span></div>
+          <div class="mv-muted num">实际 EFFR ${formatNum(eng.taylor.latestFed, 2)}% · Core PCE ${formatNum(eng.taylor.latestCorePce, 2)}%</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">30Y 固定房贷 & 10Y-3M</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.gauges.mortgage30y.value, 2)}<span class="mv-card-unit">%</span></div>
+          <div class="mv-muted num">美债 10Y-3M 利差 ${formatNum(eng.gauges.spread10y3m.value, 2)}%</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">初请失业金 (4周均) & NFCI</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.gauges.initialClaims.avg4w, 1)}<span class="mv-card-unit">千人</span></div>
+          <div class="mv-muted num">NFCI ${formatNum(eng.gauges.nfci.value, 2)} · Baa 利差 ${formatNum(eng.gauges.baaSpread.value, 2)}%</div>
+        </article>
+      </div>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2>美联储扩缩表 (WALCL) vs 风险资产流动性验证</h2>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_fed_liquidity">📖 原理</button>
+            </div>
+            <div id="fedEqLegend"></div>
+          </div>
+          <div class="mv-btn-group">
+            <div class="mv-seg" id="fedEqSeg">
+              <button type="button" class="mv-seg-btn active" data-feq="us_nasdaq">纳斯达克</button>
+              <button type="button" class="mv-seg-btn" data-feq="us_sp500">标普 500</button>
+            </div>
+            <div class="mv-seg" id="fedRangeSeg">
+              ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-fr="${r}">${r}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="fedWalclWrap" style="height:290px">
+          <canvas id="fedWalclCanvas"></canvas>
+          <div id="fedWalclTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>透明泰勒规则理论利率 vs 实际联邦基金利率 (EFFR)</h2>
+            ${inlineLegendHtml([
+              { color: "--mv-series-2", label: "实际联邦基金利率 EFFR (%)" },
+              { color: "--mv-series-1", label: "泰勒规则理论利率 (%)" },
+            ])}
+          </div>
+          <span class="mv-muted num">公式：2.0 + CorePCE + 0.5×(CorePCE−2) − 1.0×(Unrate−4)</span>
+        </div>
+        <div class="mv-chart-wrap" id="fedTaylorWrap" style="height:260px">
+          <canvas id="fedTaylorCanvas"></canvas>
+          <div id="fedTaylorTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("model_fed_liquidity")}
+    `;
+
+    const drawAll = () => {
+      const eqName = eqTarget === "us_nasdaq" ? "纳斯达克综合指数" : "标普 500 指数";
+      const aligned = alignSeriesWindow(sMap.get("us_fed_assets"), sMap.get(eqTarget), range);
+      labRoot.querySelector("#fedEqLegend").innerHTML = inlineLegendHtml([
+        { color: "--mv-series-2", label: "美联储总资产 WALCL (左轴 万亿美元)" },
+        { color: "--mv-series-1", label: `${eqName} (右轴 点)` },
+      ]);
+      renderTimeSeriesChart(labRoot.querySelector("#fedWalclCanvas"), labRoot.querySelector("#fedWalclTip"), {
+        dates: aligned.dates,
+        timestamps: aligned.timestamps,
+        series: [
+          { name: "美联储总资产 WALCL", values: aligned.primary, unit: "万亿美元", colorVar: "--mv-series-2", axis: "left", type: "area" },
+          { name: eqName, values: aligned.compare, unit: "点", colorVar: "--mv-series-1", axis: "right", type: "line" },
+        ],
+        recessions: manifest.recessions_us || [],
+        showRecessions: true,
+      });
+
+      const cut = computeRangeCutoff(eng.taylor.latestDate, range === "3Y" ? "5Y" : range);
+      const tD = [], tT = [], tFed = [], tTay = [];
+      for (let i = 0; i < eng.taylor.dates.length; i++) {
+        if (!cut || eng.taylor.dates[i] >= cut) {
+          tD.push(eng.taylor.dates[i]); tT.push(eng.taylor.timestamps[i]);
+          tFed.push(eng.taylor.fedVals[i]); tTay.push(eng.taylor.taylorVals[i]);
+        }
+      }
+      renderTimeSeriesChart(labRoot.querySelector("#fedTaylorCanvas"), labRoot.querySelector("#fedTaylorTip"), {
+        dates: tD,
+        timestamps: tT,
+        series: [
+          { name: "实际 EFFR", values: tFed, unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" },
+          { name: "泰勒规则理论利率", values: tTay, unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
+        ],
+        recessions: manifest.recessions_us || [],
+        showRecessions: true,
+      });
+    };
+
+    labRoot.querySelector("#fedEqSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-feq]");
+      if (!b) return;
+      eqTarget = b.dataset.feq;
+      labRoot.querySelectorAll("#fedEqSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+    labRoot.querySelector("#fedRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-fr]");
+      if (!b) return;
+      range = b.dataset.fr;
+      labRoot.querySelectorAll("#fedRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+
+    drawAll();
+    const obs = new ResizeObserver(() => drawAll());
+    obs.observe(labRoot.querySelector("#fedWalclWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 2.2: FIVE CENTRAL BANKS & REAL RATES ====================
+  const renderRealRateModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载五大央行政策利率与通胀序列…</p></div>`;
+    const [effrS, usCoreS, usCpiS, cnLprS, cnCpiS, ecbS, boeS, bojS, wtiS] = await Promise.all([
+      store.loadSeries("us_fed_funds"), store.loadSeries("us_core_cpi_yoy"),
+      store.loadSeries("us_cpi_yoy"), store.loadSeries("cn_lpr_1y"),
+      store.loadSeries("cn_cpi_yoy"), store.loadSeries("eu_ecb_rate"),
+      store.loadSeries("uk_boe_rate"), store.loadSeries("jp_policy_rate"),
+      store.loadSeries("us_wti_crude"),
+    ]);
+
+    const effrLast = store.getIndicatorMeta("us_fed_funds")?.latest_value;
+    const usCoreLast = store.getIndicatorMeta("us_core_cpi_yoy")?.latest_value;
+    const usCpiLast = store.getIndicatorMeta("us_cpi_yoy")?.latest_value;
+    const cnLprLast = store.getIndicatorMeta("cn_lpr_1y")?.latest_value;
+    const cnCpiLast = store.getIndicatorMeta("cn_cpi_yoy")?.latest_value;
+
+    const usReal = effrLast - usCoreLast;
+    const cnReal = cnLprLast - cnCpiLast;
+    const stickyGap = usCoreLast - usCpiLast;
+    const policySpread = effrLast - cnLprLast;
+
+    let range = "10Y";
+    let lowerMode = "cb";
+
+    labRoot.innerHTML = `
+      <div class="mv-lab-kpi-grid mv-lab-kpi-4">
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">美国实际政策利率</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${usReal > 0 ? "+" : ""}${formatNum(usReal, 2)}<span class="mv-card-unit">%</span></div>
+          <div class="mv-muted num">EFFR ${formatNum(effrLast)}% − 核心CPI ${formatNum(usCoreLast)}%</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">中国实际政策利率</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${cnReal > 0 ? "+" : ""}${formatNum(cnReal, 2)}<span class="mv-card-unit">%</span></div>
+          <div class="mv-muted num">1Y LPR ${formatNum(cnLprLast)}% − 中国CPI ${formatNum(cnCpiLast)}%</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">美国通胀粘性差</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${stickyGap > 0 ? "+" : ""}${formatNum(stickyGap, 2)}<span class="mv-card-unit">%</span></div>
+          <div class="mv-muted num">核心CPI − 整体CPI</div>
+        </article>
+        <article class="mv-card">
+          <span class="mv-muted" style="font-weight:600">中美政策利差</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${policySpread > 0 ? "+" : ""}${formatNum(policySpread, 2)}<span class="mv-card-unit">%</span></div>
+          <div class="mv-muted num">美国 EFFR − 中国 1Y LPR</div>
+        </article>
+      </div>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>中美实际政策利率走势对比（0% 零轴分界）</h2>
+            ${inlineLegendHtml([{ color: "--mv-series-2", label: "美国实际政策利率 (%)" }, { color: "--mv-series-1", label: "中国实际政策利率 (%)" }])}
+          </div>
+          <div class="mv-seg" id="rrRangeSeg">
+            ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-rrr="${r}">${r}</button>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="rrTopWrap" style="height:270px">
+          <canvas id="rrTopCanvas"></canvas>
+          <div id="rrTopTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2 id="rrLowerTitle">美 / 中 / 欧 / 英 / 日 五大央行名义政策利率周期</h2>
+            <div id="rrLowerLegend"></div>
+          </div>
+          <div class="mv-seg" id="rrLowerSeg">
+            <button type="button" class="mv-seg-btn active" data-lmode="cb">五大央行利率</button>
+            <button type="button" class="mv-seg-btn" data-lmode="inflation">美国 CPI · 核心 · 油价</button>
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="rrBotWrap" style="height:280px">
+          <canvas id="rrBotCanvas"></canvas>
+          <div id="rrBotTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("real_rate")}
+    `;
+
+    const buildMonthlyDiff = (sA, sB) => {
+      const mA = new Map(resampleToMonthly(sA, { ffill: true }).map((x) => [x.ym, x.value]));
+      const mB = new Map(resampleToMonthly(sB, { ffill: false }).map((x) => [x.ym, x.value]));
+      const pts = [];
+      for (const [ym, va] of [...mA.entries()].sort((x, y) => x[0].localeCompare(y[0]))) {
+        if (mB.has(ym)) pts.push([`${ym}-01`, Number((va - mB.get(ym)).toFixed(3))]);
+      }
+      return { freq: "M", points: pts };
+    };
+
+    const usRealSeries = buildMonthlyDiff(effrS, usCoreS);
+    const cnRealSeries = buildMonthlyDiff(cnLprS, cnCpiS);
+
+    const drawAll = () => {
+      const aTop = alignSeriesWindow(usRealSeries, cnRealSeries, range);
+      renderTimeSeriesChart(labRoot.querySelector("#rrTopCanvas"), labRoot.querySelector("#rrTopTip"), {
+        dates: aTop.dates, timestamps: aTop.timestamps,
+        series: [
+          { name: "美国实际政策利率", values: aTop.primary, unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" },
+          { name: "中国实际政策利率", values: aTop.compare, unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
+        ],
+        refLines: [{ value: 0, label: "实际利率零轴 (0%)", colorVar: "--mv-text-muted" }],
+      });
+
+      if (lowerMode === "cb") {
+        labRoot.querySelector("#rrLowerTitle").textContent = "美 / 中 / 欧 / 英 / 日 五大央行名义政策利率周期";
+        labRoot.querySelector("#rrLowerLegend").innerHTML = inlineLegendHtml([
+          { color: "--mv-series-2", label: "美联储 EFFR" },
+          { color: "--mv-series-1", label: "中国 1Y LPR" },
+          { color: "--mv-series-4", label: "欧元区 ECB" },
+          { color: "--mv-series-3", label: "英国 BOE" },
+          { color: "#f59e0b", label: "日本 BOJ" },
+        ]);
+        const mUs = new Map(resampleToMonthly(effrS, { ffill: true }).map((x) => [x.ym, x.value]));
+        const mCn = new Map(resampleToMonthly(cnLprS, { ffill: true }).map((x) => [x.ym, x.value]));
+        const mEu = new Map(resampleToMonthly(ecbS, { ffill: true }).map((x) => [x.ym, x.value]));
+        const mUk = new Map(resampleToMonthly(boeS, { ffill: true }).map((x) => [x.ym, x.value]));
+        const mJp = new Map(resampleToMonthly(bojS, { ffill: true }).map((x) => [x.ym, x.value]));
+        const allYms = [...new Set([...mUs.keys(), ...mCn.keys(), ...mEu.keys(), ...mUk.keys(), ...mJp.keys()])].sort();
+        const cut = computeRangeCutoff(`${allYms[allYms.length - 1]}-01`, range);
+        const fYms = allYms.filter((ym) => !cut || `${ym}-01` >= cut);
+        const dates = fYms.map((ym) => `${ym}-01`);
+        renderTimeSeriesChart(labRoot.querySelector("#rrBotCanvas"), labRoot.querySelector("#rrBotTip"), {
+          dates, timestamps: dates.map(parseIsoDate),
+          series: [
+            { name: "美联储 EFFR", values: fYms.map((y) => mUs.get(y) ?? null), unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" },
+            { name: "中国 1Y LPR", values: fYms.map((y) => mCn.get(y) ?? null), unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
+            { name: "欧元区 ECB", values: fYms.map((y) => mEu.get(y) ?? null), unit: "%", colorVar: "--mv-series-4", axis: "left", type: "line" },
+            { name: "英国 BOE", values: fYms.map((y) => mUk.get(y) ?? null), unit: "%", colorVar: "--mv-series-3", axis: "left", type: "line" },
+            { name: "日本 BOJ", values: fYms.map((y) => mJp.get(y) ?? null), unit: "%", color: "#f59e0b", axis: "left", type: "line" },
+          ],
+          refLines: [{ value: 0, label: "零利率线 (0%)", colorVar: "--mv-text-muted" }],
+        });
+      } else {
+        labRoot.querySelector("#rrLowerTitle").textContent = "美国整体 CPI · 核心 CPI 与 WTI 原油传导";
+        labRoot.querySelector("#rrLowerLegend").innerHTML = inlineLegendHtml([
+          { color: "--mv-series-1", label: "美国 CPI 同比 (左轴 %)" },
+          { color: "--mv-series-2", label: "美国核心 CPI (左轴 %)" },
+          { color: "--mv-series-3", label: "WTI 原油 (右轴 美元/桶)" },
+        ]);
+        const mCpi = new Map(resampleToMonthly(usCpiS).map((x) => [x.ym, x.value]));
+        const mCore = new Map(resampleToMonthly(usCoreS).map((x) => [x.ym, x.value]));
+        const mWti = new Map(resampleToMonthly(wtiS).map((x) => [x.ym, x.value]));
+        const allYms = [...new Set([...mCpi.keys(), ...mCore.keys(), ...mWti.keys()])].sort();
+        const cut = computeRangeCutoff(`${allYms[allYms.length - 1]}-01`, range);
+        const fYms = allYms.filter((ym) => !cut || `${ym}-01` >= cut);
+        const dates = fYms.map((ym) => `${ym}-01`);
+        renderTimeSeriesChart(labRoot.querySelector("#rrBotCanvas"), labRoot.querySelector("#rrBotTip"), {
+          dates, timestamps: dates.map(parseIsoDate),
+          series: [
+            { name: "美国 CPI 同比", values: fYms.map((y) => mCpi.get(y) ?? null), unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
+            { name: "美国核心 CPI", values: fYms.map((y) => mCore.get(y) ?? null), unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" },
+            { name: "WTI 原油", values: fYms.map((y) => mWti.get(y) ?? null), unit: "美元/桶", colorVar: "--mv-series-3", axis: "right", type: "area" },
+          ],
+          refLines: [{ value: 2.0, label: "美联储目标 (2.0%)", colorVar: "--mv-text-muted" }],
+        });
+      }
+    };
+
+    labRoot.querySelector("#rrRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rrr]");
+      if (!b) return;
+      range = b.dataset.rrr;
+      labRoot.querySelectorAll("#rrRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+    labRoot.querySelector("#rrLowerSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-lmode]");
+      if (!b) return;
+      lowerMode = b.dataset.lmode;
+      labRoot.querySelectorAll("#rrLowerSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
+
+    drawAll();
+    const obs = new ResizeObserver(() => drawAll());
+    obs.observe(labRoot.querySelector("#rrTopWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 2.3: US & CHINA YIELD CURVE & TIPS ANATOMY ====================
+  const renderYieldCurveModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载美中收益率曲线与 10Y-3M / TIPS 真实利率…</p></div>`;
+    const ids = [
+      "us_fed_funds", "us_2y_yield", "us_10y_yield", "us_30y_yield",
+      "cn_shibor_on", "cn_2y_yield", "cn_10y_yield",
+      "us_10y3m_spread", "us_real_10y_tips", "us_breakeven_10y",
+    ];
+    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
+    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+
+    const latestDateUs = store.getIndicatorMeta("us_10y_yield")?.latest_date || "2026-12-01";
+    const date1yAgo = computeRangeCutoff(latestDateUs, "1Y");
+    const date3yAgo = computeRangeCutoff(latestDateUs, "3Y");
+
+    const usNow = [getValueAtOrBefore(sMap.get("us_fed_funds")), getValueAtOrBefore(sMap.get("us_2y_yield")), getValueAtOrBefore(sMap.get("us_10y_yield")), getValueAtOrBefore(sMap.get("us_30y_yield"))];
+    const us1y = [getValueAtOrBefore(sMap.get("us_fed_funds"), date1yAgo), getValueAtOrBefore(sMap.get("us_2y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("us_10y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("us_30y_yield"), date1yAgo)];
+    const us3y = [getValueAtOrBefore(sMap.get("us_fed_funds"), date3yAgo), getValueAtOrBefore(sMap.get("us_2y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("us_10y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("us_30y_yield"), date3yAgo)];
+
+    const cnNow = [getValueAtOrBefore(sMap.get("cn_shibor_on")), getValueAtOrBefore(sMap.get("cn_2y_yield")), getValueAtOrBefore(sMap.get("cn_10y_yield")), null];
+    const cn1y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date1yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date1yAgo), null];
+    const cn3y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date3yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date3yAgo), null];
+
+    const usDiag = diagnoseCurveShape(usNow[0], usNow[1], usNow[2]);
+    const cnDiag = diagnoseCurveShape(cnNow[0], cnNow[1], cnNow[2]);
+
+    let show1y = true;
+    let show3y = false;
+    let tipsRange = "5Y";
+
+    labRoot.innerHTML = `
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>美中完整国债收益率曲线快照（O/N · 2Y · 10Y · 30Y）</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
+              <span class="mv-badge ${usDiag.cls}">美债形态：${usDiag.label}</span>
+              <span class="mv-badge ${cnDiag.cls}">中债形态：${cnDiag.label}</span>
+              <div id="ycLegend"></div>
+            </div>
+          </div>
+          <div class="mv-btn-group">
+            <label class="mv-btn mv-btn-sm" style="cursor:pointer"><input id="chkYc1y" type="checkbox" checked style="margin:0" /> 叠加 1 年前</label>
+            <label class="mv-btn mv-btn-sm" style="cursor:pointer"><input id="chkYc3y" type="checkbox" style="margin:0" /> 叠加 3 年前</label>
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="ycWrap" style="height:290px">
+          <canvas id="ycCanvas"></canvas>
+          <div id="ycTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>美债 10Y 利率解剖：TIPS 实际利率 vs 盈亏平衡通胀预期</h2>
+            ${inlineLegendHtml([
+              { color: "--mv-series-2", label: "10Y TIPS 实际利率 (%)" },
+              { color: "--mv-series-1", label: "10Y 盈亏平衡通胀预期 (%)" },
+            ])}
+          </div>
+          <div class="mv-seg" id="tipsRangeSeg">
+            ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === tipsRange ? "active" : ""}" data-tr="${r}">${r}</button>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="tipsWrap" style="height:260px">
+          <canvas id="tipsCanvas"></canvas>
+          <div id="tipsTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("stress_curve")}
+    `;
+
+    const drawYieldCurve = () => {
+      const usCol = cssVar("--mv-series-2", "#1d4ed8");
+      const cnCol = cssVar("--mv-series-1", "#c2410c");
+      const curves = [
+        { name: "美国最新曲线", values: usNow, color: usCol, dash: null },
+        { name: "中国最新曲线", values: cnNow, color: cnCol, dash: null },
+      ];
+      if (show1y) {
+        curves.push({ name: `美国 1 年前 (${date1yAgo.slice(0, 7)})`, values: us1y, color: usCol, dash: [6, 4] });
+        curves.push({ name: `中国 1 年前 (${date1yAgo.slice(0, 7)})`, values: cn1y, color: cnCol, dash: [6, 4] });
+      }
+      if (show3y) {
+        curves.push({ name: `美国 3 年前 (${date3yAgo.slice(0, 7)})`, values: us3y, color: usCol, dash: [2, 3] });
+        curves.push({ name: `中国 3 年前 (${date3yAgo.slice(0, 7)})`, values: cn3y, color: cnCol, dash: [2, 3] });
+      }
+      labRoot.querySelector("#ycLegend").innerHTML = inlineLegendHtml([
+        { color: "--mv-series-2", label: "美债曲线" },
+        { color: "--mv-series-1", label: "中债曲线" },
+      ]);
+      renderYieldCurveChart(labRoot.querySelector("#ycCanvas"), labRoot.querySelector("#ycTip"), {
+        tenors: ["隔夜利率", "2年期", "10年期", "30年期"],
+        curves,
+      });
+    };
+
+    const drawTips = () => {
+      const aligned = alignSeriesWindow(sMap.get("us_real_10y_tips"), sMap.get("us_breakeven_10y"), tipsRange);
+      renderTimeSeriesChart(labRoot.querySelector("#tipsCanvas"), labRoot.querySelector("#tipsTip"), {
+        dates: aligned.dates,
+        timestamps: aligned.timestamps,
+        series: [
+          { name: "10Y TIPS 实际利率", values: aligned.primary, unit: "%", colorVar: "--mv-series-2", axis: "left", type: "area" },
+          { name: "10Y 盈亏平衡通胀预期", values: aligned.compare, unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
+        ],
+        refLines: [{ value: 2.0, label: "通胀目标锚 (2.0%)", colorVar: "--mv-text-muted" }],
+      });
+    };
+
+    labRoot.querySelector("#chkYc1y").addEventListener("change", (e) => { show1y = e.target.checked; drawYieldCurve(); });
+    labRoot.querySelector("#chkYc3y").addEventListener("change", (e) => { show3y = e.target.checked; drawYieldCurve(); });
+    labRoot.querySelector("#tipsRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tr]");
+      if (!b) return;
+      tipsRange = b.dataset.tr;
+      labRoot.querySelectorAll("#tipsRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawTips();
+    });
+
+    drawYieldCurve();
+    drawTips();
+    const obs = new ResizeObserver(() => { drawYieldCurve(); drawTips(); });
+    obs.observe(labRoot.querySelector("#ycWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 3.1: RECESSION RADAR ====================
   const renderRecessionModel = async () => {
     clearObservers();
     labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在计算萨姆规则与美债期限利差…</p></div>`;
@@ -288,7 +1215,103 @@ export async function mountLabView(container, ctx, routeState) {
     activeObservers.push(obs);
   };
 
-  // ==================== MODEL 2: CHINA 3 SCISSORS ====================
+  // ==================== DESK 3.2: 6-FACTOR GLOBAL FINANCIAL STRESS ====================
+  const renderFinancialStressModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载 6 维全球金融压力因子（含 NFCI 与 73 年 Baa 利差）…</p></div>`;
+    const ids = ["us_vix", "us_hy_oas", "us_dxy_broad", "us_real_10y_tips", "us_nfci", "us_baa_spread"];
+    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
+    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+
+    const stress = computeFinancialStressIndex(sMap);
+    const stLatest = stress.latest || { score: 50, date: "—", factorCount: 6, regime: { label: "中性常态", cls: "mv-badge-brand" } };
+    let stressRange = "10Y";
+
+    labRoot.innerHTML = `
+      <div class="mv-stress-top-grid">
+        <article class="mv-card" style="display:flex;flex-direction:column;justify-content:center">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="mv-muted" style="font-weight:600">全球金融压力综合温度计 (6维)</span>
+            <span class="mv-badge ${stLatest.regime.cls}">${stLatest.regime.label}</span>
+          </div>
+          <div class="mv-kpi-val num" style="font-size:38px;margin:8px 0 4px">${stLatest.score}<span class="mv-card-unit">/ 100</span></div>
+          <div class="mv-pct-track" style="margin:6px 0"><span class="mv-pct-dot" style="left:${Math.max(3, Math.min(97, stLatest.score))}%"></span></div>
+          <div class="mv-muted num">截止 ${stLatest.date} · 当前基于 ${stLatest.factorCount} 维风险因子等权合成</div>
+          <div class="mv-muted" style="margin-top:6px;line-height:1.5;color:var(--mv-text-2)">${stress.driverSummary}</div>
+        </article>
+
+        <div class="mv-lab-kpi-grid mv-lab-kpi-3 mv-stress-factors" style="margin-bottom:0">
+          ${stress.factors
+            .map(
+              (f) => `
+            <article class="mv-card" style="padding:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <strong style="font-size:12.5px">${f.name}</strong>
+                <span class="mv-badge num">${f.scoreBadge}</span>
+              </div>
+              <div class="mv-card-val num" style="font-size:19px;margin:5px 0">${formatNum(f.latestValue)}<span class="mv-card-unit">${f.unit}</span></div>
+              <div class="mv-pct-track"><span class="mv-pct-dot" style="left:${Math.max(3, Math.min(97, f.score ?? 50))}%"></span></div>
+              <div class="mv-muted num" style="margin-top:4px">权重 ${f.weight}% · ${f.scaleNote}</div>
+            </article>`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>6 因子全球金融压力指数历史演变（0–100）</h2>
+            ${inlineLegendHtml([{ color: "--mv-series-1", label: "6 维综合金融压力指数 (0-100)" }, { color: "--mv-recession", label: "NBER 衰退期" }])}
+          </div>
+          <div class="mv-seg" id="stRangeSeg">
+            ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === stressRange ? "active" : ""}" data-str="${r}">${r}</button>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="stWrap" style="height:280px">
+          <canvas id="stCanvas"></canvas>
+          <div id="stTip" class="mv-tooltip hidden"></div>
+        </div>
+        <p class="mv-muted" style="margin:8px 0 0">口径说明：高收益债利差（HY OAS）采用 30 年长期信用绝对刻度（4.5%→50 分），芝加哥联储 NFCI 采用官方均值刻度（0.0→50 分），其余 4 因子（含 73 年穆迪 Baa 企业债利差）采用全历史百分位，6 因子等权合成。</p>
+      </section>
+
+      ${renderModelGuideCard("stress_curve")}
+    `;
+
+    const drawStressHistory = () => {
+      const cut = computeRangeCutoff(stLatest.date, stressRange);
+      const sD = [], sT = [], sV = [];
+      for (let i = 0; i < stress.dates.length; i++) {
+        if (!cut || stress.dates[i] >= cut) {
+          sD.push(stress.dates[i]); sT.push(stress.timestamps[i]); sV.push(stress.values[i]);
+        }
+      }
+      renderTimeSeriesChart(labRoot.querySelector("#stCanvas"), labRoot.querySelector("#stTip"), {
+        dates: sD, timestamps: sT,
+        series: [{ name: "6因子金融压力指数", values: sV, unit: "分", colorVar: "--mv-series-1", axis: "left", type: "area" }],
+        recessions: manifest.recessions_us || [], showRecessions: true,
+        refLines: [
+          { value: 60, label: "警戒线 (60)", colorVar: "--mv-warn" },
+          { value: 80, label: "危机高压 (80)", colorVar: "--mv-up" },
+        ],
+      });
+    };
+
+    labRoot.querySelector("#stRangeSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-str]");
+      if (!b) return;
+      stressRange = b.dataset.str;
+      labRoot.querySelectorAll("#stRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawStressHistory();
+    });
+
+    drawStressHistory();
+    const obs = new ResizeObserver(() => drawStressHistory());
+    obs.observe(labRoot.querySelector("#stWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 3.3: CHINA 3 SCISSORS ====================
   const renderScissorsModel = async () => {
     clearObservers();
     labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载中国三大宏观剪刀差序列…</p></div>`;
@@ -442,7 +1465,365 @@ export async function mountLabView(container, ctx, routeState) {
     activeObservers.push(obs);
   };
 
-  // ==================== MODEL 3: LEAD-LAG SCANNER ====================
+  // ==================== DESK 4.1: INTERACTIVE MACRO SHOCK SIMULATOR (OLS) ====================
+  const renderShockSimulatorModel = async () => {
+    clearObservers();
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在对近 20 年月度序列运行多因子 OLS 滞后回归…</p></div>`;
+    const ids = [
+      "us_fed_funds", "us_wti_crude", "cn_rmb_loan", "us_vix",
+      "us_sp500", "us_nasdaq", "global_copper", "us_10y_yield", "us_usdcny", "us_cpi_yoy",
+    ];
+    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
+    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+
+    const shocks = { fedBp: 100, oilPct: 25, creditSigma: 0.0, vixPts: 8 };
+
+    labRoot.innerHTML = `
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h2>交互式宏观冲击传导与情景模拟器（20Y 实证 OLS）</h2>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_shock_simulator">📖 原理</button>
+            </div>
+            <span class="mv-muted">自动择优滞后阶 L∈[0,6] 月 · 拖动滑块或点击经典情景实时测算 6 大资产 ±1 SE 响应</span>
+          </div>
+          <button type="button" id="btnShockReset" class="mv-btn mv-btn-sm">↺ 归零重置</button>
+        </div>
+
+        <div class="mv-preset-bar" id="shockScenarioBar" style="margin-bottom:14px">
+          <span class="mv-muted" style="font-weight:600">经典宏观情景：</span>
+          ${SHOCK_SCENARIOS.map((s) => `<button type="button" class="mv-preset-chip" data-scn="${s.key}">${s.label}</button>`).join("")}
+        </div>
+
+        <div class="mv-shock-layout">
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <div class="mv-slider-row">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px">
+                <strong>① 美联储政策利率冲击</strong>
+                <strong id="lblFedBp" class="num">+100 bp</strong>
+              </div>
+              <input id="slFedBp" type="range" min="-200" max="200" step="25" value="${shocks.fedBp}" />
+              <div class="mv-muted" style="font-size:11px">−200bp (激进降息) ← 0 → +200bp (激进加息)</div>
+            </div>
+            <div class="mv-slider-row">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px">
+                <strong>② WTI 原油价格冲击</strong>
+                <strong id="lblOilPct" class="num">+25%</strong>
+              </div>
+              <input id="slOilPct" type="range" min="-40" max="60" step="5" value="${shocks.oilPct}" />
+              <div class="mv-muted" style="font-size:11px">−40% (需求暴跌) ← 0 → +60% (地缘供给冲击)</div>
+            </div>
+            <div class="mv-slider-row">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px">
+                <strong>③ 中国信贷脉冲冲击</strong>
+                <strong id="lblCredit" class="num">0.0σ</strong>
+              </div>
+              <input id="slCredit" type="range" min="-2.0" max="2.0" step="0.25" value="${shocks.creditSigma}" />
+              <div class="mv-muted" style="font-size:11px">−2.0σ (紧信用) ← 0 → +2.0σ (强力宽信用)</div>
+            </div>
+            <div class="mv-slider-row">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px">
+                <strong>④ CBOE VIX 恐慌冲击</strong>
+                <strong id="lblVix" class="num">+8 点</strong>
+              </div>
+              <input id="slVix" type="range" min="-15" max="25" step="1" value="${shocks.vixPts}" />
+              <div class="mv-muted" style="font-size:11px">−15点 (情绪缓和) ← 0 → +25点 (流动性恐慌)</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="mv-quad-box" style="padding:12px 14px">
+              <strong style="margin-bottom:8px">预期资产响应与 ±1 SE 置信区间（线性 OLS 实证合成）</strong>
+              <div id="shockBars" class="mv-shock-bars"></div>
+            </div>
+            <div class="mv-dag-wrap" id="shockDagWrap"></div>
+          </div>
+        </div>
+
+        <div class="mv-banner mv-banner-warn" style="border-radius:10px;font-size:12px">
+          <strong>⚠️ 线性回归局限提示：</strong>上述预测完全基于近 20 年真实月度序列的局部线性 OLS 回归叠加（自动择优滞后阶 L∈[0,6]），不代表极端金融危机中的非线性踩踏、政策突变或跨因子高阶交互项，仅供宏观压力测试与直觉推演。
+        </div>
+      </section>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 8px;font-size:15px">实证 OLS 传导边明细（高解释力边 Top 12）</h3>
+        <div class="mv-table-scroll">
+          <table class="mv-table">
+            <thead><tr><th style="text-align:left">冲击因子 → 目标资产</th><th>实证 Beta</th><th>最优滞后 L</th><th>R²</th><th>样本 N</th><th>当前贡献</th></tr></thead>
+            <tbody id="shockEdgeBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("model_shock_simulator")}
+    `;
+
+    const buildDagSvg = (res) => {
+      const leftY = [46, 108, 170, 232];
+      const rightY = [26, 72, 118, 164, 210, 254];
+      const shockPos = Object.fromEntries(res.shocks.map((s, i) => [s.key, { x: 138, y: leftY[i], ...s }]));
+      const tgtPos = Object.fromEntries(res.targets.map((t, i) => [t.key, { x: 422, y: rightY[i], ...t }]));
+
+      const lines = res.edges
+        .filter((e) => Math.abs(e.impact || 0) > 0.05 || e.r2 >= 0.05)
+        .map((e) => {
+          const p1 = shockPos[e.from];
+          const p2 = tgtPos[e.to];
+          if (!p1 || !p2) return "";
+          const active = Math.abs(e.impact || 0) > 0.05;
+          const col = !active
+            ? "var(--mv-border-strong)"
+            : e.impact > 0
+            ? "var(--mv-series-1)"
+            : "var(--mv-series-3)";
+          const sw = active ? Math.min(4.2, 1.2 + Math.sqrt(Math.abs(e.impact)) * 0.7) : 0.9;
+          const op = active ? 0.78 : 0.25;
+          return `<path d="M ${p1.x} ${p1.y} C 250 ${p1.y}, 310 ${p2.y}, ${p2.x} ${p2.y}" fill="none" stroke="${col}" stroke-width="${sw.toFixed(1)}" opacity="${op}" />`;
+        })
+        .join("");
+
+      const leftNodes = res.shocks
+        .map((s, i) => {
+          const y = leftY[i];
+          const valStr = `${s.inputVal > 0 ? "+" : ""}${s.inputVal}${s.unit}`;
+          return `
+            <g>
+              <rect x="8" y="${y - 17}" width="130" height="34" rx="8" fill="var(--mv-surface)" stroke="var(--mv-border-strong)" stroke-width="1.2" />
+              <text x="16" y="${y - 2}" fill="var(--mv-text)" font-size="11" font-weight="700">${s.label}</text>
+              <text x="16" y="${y + 11}" fill="var(--mv-accent-gold)" font-size="10.5" font-weight="700" class="num">${valStr}</text>
+            </g>`;
+        })
+        .join("");
+
+      const rightNodes = res.targets
+        .map((t, i) => {
+          const y = rightY[i];
+          const sign = t.predicted > 0 ? "+" : "";
+          const col = t.predicted > 0 ? "var(--mv-up)" : t.predicted < 0 ? "var(--mv-down)" : "var(--mv-text-muted)";
+          return `
+            <g>
+              <rect x="422" y="${y - 16}" width="132" height="32" rx="8" fill="var(--mv-surface)" stroke="var(--mv-border-strong)" stroke-width="1.2" />
+              <text x="430" y="${y - 1}" fill="var(--mv-text)" font-size="11" font-weight="700">${t.label}</text>
+              <text x="546" y="${y + 5}" text-anchor="end" fill="${col}" font-size="11" font-weight="800" class="num">${sign}${formatNum(t.predicted, 1)}${t.unit}</text>
+            </g>`;
+        })
+        .join("");
+
+      return `<svg class="mv-dag-svg" viewBox="0 0 562 276" aria-label="宏观冲击因果传导有向图">${lines}${leftNodes}${rightNodes}</svg>`;
+    };
+
+    const updateSim = () => {
+      labRoot.querySelector("#lblFedBp").textContent = `${shocks.fedBp > 0 ? "+" : ""}${shocks.fedBp} bp`;
+      labRoot.querySelector("#lblOilPct").textContent = `${shocks.oilPct > 0 ? "+" : ""}${shocks.oilPct}%`;
+      labRoot.querySelector("#lblCredit").textContent = `${shocks.creditSigma > 0 ? "+" : ""}${shocks.creditSigma.toFixed(2)}σ`;
+      labRoot.querySelector("#lblVix").textContent = `${shocks.vixPts > 0 ? "+" : ""}${shocks.vixPts} 点`;
+
+      const res = computeMacroShockModel(sMap, shocks);
+
+      // Render ±1 SE bars
+      labRoot.querySelector("#shockBars").innerHTML = res.targets
+        .map((t) => {
+          const scaleMax = t.unit === "bp" ? 120 : t.unit === "pct" ? 3.0 : 20;
+          const pctCenter = Math.max(-48, Math.min(48, (t.predicted / scaleMax) * 50));
+          const left = pctCenter >= 0 ? 50 : 50 + pctCenter;
+          const width = Math.max(1.5, Math.abs(pctCenter));
+          const seLow = Math.max(2, Math.min(98, 50 + (t.low / scaleMax) * 50));
+          const seHigh = Math.max(2, Math.min(98, 50 + (t.high / scaleMax) * 50));
+          const col = t.predicted >= 0 ? "var(--mv-series-1)" : "var(--mv-series-3)";
+          const sign = t.predicted > 0 ? "+" : "";
+          return `
+            <div class="mv-shock-bar-item">
+              <strong>${t.label}</strong>
+              <div class="mv-shock-track" title="预测区间 [${t.low}, ${t.high}] ${t.unit}">
+                <div class="mv-shock-zero"></div>
+                <div class="mv-shock-fill" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${col}"></div>
+                <div class="mv-shock-se" style="left:${seLow.toFixed(1)}%;width:${Math.max(1, seHigh - seLow).toFixed(1)}%"></div>
+              </div>
+              <span class="num" style="text-align:right;font-weight:700">${sign}${formatNum(t.predicted, 1)} <span class="mv-muted" style="font-weight:500">±${formatNum(t.se, 1)} ${t.unit}</span></span>
+            </div>
+          `;
+        })
+        .join("");
+
+      labRoot.querySelector("#shockDagWrap").innerHTML = buildDagSvg(res);
+
+      const topEdges = [...res.edges].sort((a, b) => b.r2 - a.r2).slice(0, 12);
+      labRoot.querySelector("#shockEdgeBody").innerHTML = topEdges
+        .map(
+          (e) => `
+          <tr>
+            <td style="text-align:left"><strong>${e.fromLabel}</strong> → ${e.toLabel}</td>
+            <td class="num">${e.beta > 0 ? "+" : ""}${e.beta}</td>
+            <td class="num">+${e.lag}M</td>
+            <td class="num">${(e.r2 * 100).toFixed(1)}%</td>
+            <td class="num">${e.n}</td>
+            <td class="num ${e.impact > 0 ? "mv-cell-pos" : e.impact < 0 ? "mv-cell-neg" : ""}">${e.impact > 0 ? "+" : ""}${formatNum(e.impact, 2)} ${e.unit}</td>
+          </tr>`
+        )
+        .join("");
+    };
+
+    const syncSliders = () => {
+      labRoot.querySelector("#slFedBp").value = shocks.fedBp;
+      labRoot.querySelector("#slOilPct").value = shocks.oilPct;
+      labRoot.querySelector("#slCredit").value = shocks.creditSigma;
+      labRoot.querySelector("#slVix").value = shocks.vixPts;
+      updateSim();
+    };
+
+    labRoot.querySelector("#slFedBp").addEventListener("input", (e) => { shocks.fedBp = Number(e.target.value); updateSim(); });
+    labRoot.querySelector("#slOilPct").addEventListener("input", (e) => { shocks.oilPct = Number(e.target.value); updateSim(); });
+    labRoot.querySelector("#slCredit").addEventListener("input", (e) => { shocks.creditSigma = Number(e.target.value); updateSim(); });
+    labRoot.querySelector("#slVix").addEventListener("input", (e) => { shocks.vixPts = Number(e.target.value); updateSim(); });
+    labRoot.querySelector("#btnShockReset").addEventListener("click", () => {
+      shocks.fedBp = 0; shocks.oilPct = 0; shocks.creditSigma = 0; shocks.vixPts = 0;
+      syncSliders();
+    });
+    labRoot.querySelector("#shockScenarioBar").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-scn]");
+      if (!b) return;
+      const scn = SHOCK_SCENARIOS.find((x) => x.key === b.dataset.scn);
+      if (!scn) return;
+      shocks.fedBp = scn.fedBp; shocks.oilPct = scn.oilPct;
+      shocks.creditSigma = scn.creditSigma; shocks.vixPts = scn.vixPts;
+      syncSliders();
+    });
+
+    updateSim();
+  };
+
+  // ==================== DESK 4.2: HISTORICAL ANALOG MATCHER ====================
+  const renderAnalogModel = async () => {
+    clearObservers();
+    let regionKey = "us";
+    let targetId = ANALOG_PROFILES[regionKey].defaultTarget;
+    let analogRes = null;
+
+    labRoot.innerHTML = `
+      <div class="mv-radar-toolbar">
+        <div class="mv-seg" id="anRegionSeg">
+          <button type="button" class="mv-seg-btn active" data-areg="us">🇺🇸 美国宏观指纹 (5维)</button>
+          <button type="button" class="mv-seg-btn" data-areg="cn">🇨🇳 中国宏观指纹 (5维)</button>
+        </div>
+        <span id="anAnchorInfo" class="mv-muted num">正在扫描全历史 Z-Score 相似度…</span>
+      </div>
+
+      <div id="anTopCards" class="mv-lab-kpi-grid mv-lab-kpi-3"></div>
+
+      <section class="mv-card" style="margin-bottom:14px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>历史相似期后 12 个月真实资产演变回放（T+0 → T+12M）</h2>
+            <div id="anPathLegend"></div>
+          </div>
+          <div class="mv-seg" id="anTargetSeg">
+            ${ANALOG_TARGETS.map((t) => `<button type="button" class="mv-seg-btn ${t.id === targetId ? "active" : ""}" data-atgt="${t.id}">${t.label}</button>`).join("")}
+          </div>
+        </div>
+        <div id="anOutcomeSummary" class="mv-guide-summary-banner" style="margin-bottom:10px">—</div>
+        <div class="mv-chart-wrap" id="anCanvasWrap" style="height:310px">
+          <canvas id="anCanvas"></canvas>
+          <div id="anTip" class="mv-tooltip hidden"></div>
+        </div>
+      </section>
+
+      ${renderModelGuideCard("historical_analog")}
+    `;
+
+    const ANALOG_COLORS = ["#c2410c", "#1d4ed8", "#0f766e"];
+
+    const drawReplay = () => {
+      if (!analogRes) return;
+      const tInfo = ANALOG_TARGETS.find((t) => t.id === targetId) || ANALOG_TARGETS[0];
+      const unitLbl = analogRes.isPctReturn ? "%" : "pct";
+      const meanCol = cssVar("--mv-text", "#0f172a");
+
+      const paths = [
+        ...analogRes.analogs.map((a, idx) => ({
+          name: `${a.ym} (相似度 ${a.score}%)`,
+          values: a.path,
+          color: ANALOG_COLORS[idx % ANALOG_COLORS.length],
+          dashed: false,
+        })),
+        { name: "历史 Top 3 均值路径", values: analogRes.meanPath, color: meanCol, dashed: true },
+      ];
+
+      labRoot.querySelector("#anPathLegend").innerHTML = inlineLegendHtml(
+        paths.map((p) => ({ color: p.color, label: p.name }))
+      );
+
+      const endMean = analogRes.meanPath[analogRes.horizon];
+      const endValid = analogRes.analogs.map((a) => a.endChange).filter((v) => v !== null && Number.isFinite(v));
+      const upCnt = endValid.filter((v) => v > 0).length;
+      labRoot.querySelector("#anOutcomeSummary").innerHTML =
+        `追踪目标：<strong>${tInfo.label}</strong>（${analogRes.isPctReturn ? "相对锚点累计涨跌幅 %" : "相对锚点绝对变动 pct"}） · ` +
+        `3 个历史相似期后 12 个月均值变动 <strong class="num">${endMean !== null ? `${endMean > 0 ? "+" : ""}${formatNum(endMean, 2)} ${unitLbl}` : "—"}</strong>` +
+        `（${endValid.length ? `${upCnt}/${endValid.length} 次录得上行` : "部分历史锚点目标序列未覆盖"}）。`;
+
+      renderAnalogPathsChart(labRoot.querySelector("#anCanvas"), labRoot.querySelector("#anTip"), {
+        horizon: analogRes.horizon,
+        paths,
+        unit: unitLbl,
+      });
+    };
+
+    const runAnalog = async () => {
+      const prof = ANALOG_PROFILES[regionKey];
+      const allIds = [...new Set([...prof.dims, targetId])];
+      const loaded = await Promise.all(allIds.map((id) => store.loadSeries(id)));
+      const sMap = new Map(allIds.map((id, i) => [id, loaded[i]]));
+
+      analogRes = computeHistoricalAnalogs(sMap, prof.dims, sMap.get(targetId), { targetId, topK: 3, minGapMonths: 18, horizon: 12 });
+      labRoot.querySelector("#anAnchorInfo").textContent = `今日指纹基准月：${analogRes.nowYm || "—"} · 历史锚点彼此间隔 ≥18 个月`;
+
+      labRoot.querySelector("#anTopCards").innerHTML = analogRes.analogs
+        .map((a, idx) => {
+          const rows = prof.dims
+            .map((did) => `<tr><td>${prof.dimNames[did]}</td><td class="num">${formatNum(a.raw[did], 2)}</td><td class="num">${formatNum(analogRes.nowRaw[did], 2)}</td></tr>`)
+            .join("");
+          return `
+            <article class="mv-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <strong><i class="mv-legend-dot" style="background:${ANALOG_COLORS[idx]}"></i>#${idx + 1} 相似期：${a.ym}</strong>
+                <span class="mv-badge mv-badge-brand num">相似度 ${a.score}%</span>
+              </div>
+              <table class="mv-mini-table">
+                <thead><tr><th>宏观维度</th><th>当年 (${a.ym})</th><th>今日 (${analogRes.nowYm})</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </article>
+          `;
+        })
+        .join("");
+
+      drawReplay();
+    };
+
+    labRoot.querySelector("#anRegionSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-areg]");
+      if (!b) return;
+      regionKey = b.dataset.areg;
+      targetId = ANALOG_PROFILES[regionKey].defaultTarget;
+      labRoot.querySelectorAll("#anRegionSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      labRoot.querySelectorAll("#anTargetSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.atgt === targetId));
+      runAnalog();
+    });
+    labRoot.querySelector("#anTargetSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-atgt]");
+      if (!b) return;
+      targetId = b.dataset.atgt;
+      labRoot.querySelectorAll("#anTargetSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      runAnalog();
+    });
+
+    await runAnalog();
+    const obs = new ResizeObserver(() => drawReplay());
+    obs.observe(labRoot.querySelector("#anCanvasWrap"));
+    activeObservers.push(obs);
+  };
+
+  // ==================== DESK 4.3: LEAD-LAG SCANNER ====================
   const renderLeadLagModel = async () => {
     clearObservers();
     let windowYears = 10;
@@ -607,194 +1988,7 @@ export async function mountLabView(container, ctx, routeState) {
     activeObservers.push(obs);
   };
 
-  // ==================== MODEL 4: REAL POLICY RATE & FIVE CENTRAL BANKS ====================
-  const renderRealRateModel = async () => {
-    clearObservers();
-    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载五大央行政策利率与通胀序列…</p></div>`;
-    const [effrS, usCoreS, usCpiS, cnLprS, cnCpiS, ecbS, boeS, bojS, wtiS] = await Promise.all([
-      store.loadSeries("us_fed_funds"), store.loadSeries("us_core_cpi_yoy"),
-      store.loadSeries("us_cpi_yoy"), store.loadSeries("cn_lpr_1y"),
-      store.loadSeries("cn_cpi_yoy"), store.loadSeries("eu_ecb_rate"),
-      store.loadSeries("uk_boe_rate"), store.loadSeries("jp_policy_rate"),
-      store.loadSeries("us_wti_crude"),
-    ]);
-
-    const effrLast = store.getIndicatorMeta("us_fed_funds")?.latest_value;
-    const usCoreLast = store.getIndicatorMeta("us_core_cpi_yoy")?.latest_value;
-    const usCpiLast = store.getIndicatorMeta("us_cpi_yoy")?.latest_value;
-    const cnLprLast = store.getIndicatorMeta("cn_lpr_1y")?.latest_value;
-    const cnCpiLast = store.getIndicatorMeta("cn_cpi_yoy")?.latest_value;
-
-    const usReal = effrLast - usCoreLast;
-    const cnReal = cnLprLast - cnCpiLast;
-    const stickyGap = usCoreLast - usCpiLast;
-    const policySpread = effrLast - cnLprLast;
-
-    let range = "10Y";
-    let lowerMode = "cb"; // cb | inflation
-
-    labRoot.innerHTML = `
-      <div class="mv-lab-kpi-grid mv-lab-kpi-4">
-        <article class="mv-card">
-          <span class="mv-muted" style="font-weight:600">美国实际政策利率</span>
-          <div class="mv-kpi-val num" style="margin:6px 0 4px">${usReal > 0 ? "+" : ""}${formatNum(usReal, 2)}<span class="mv-card-unit">%</span></div>
-          <div class="mv-muted num">EFFR ${formatNum(effrLast)}% − 核心CPI ${formatNum(usCoreLast)}%</div>
-        </article>
-        <article class="mv-card">
-          <span class="mv-muted" style="font-weight:600">中国实际政策利率</span>
-          <div class="mv-kpi-val num" style="margin:6px 0 4px">${cnReal > 0 ? "+" : ""}${formatNum(cnReal, 2)}<span class="mv-card-unit">%</span></div>
-          <div class="mv-muted num">1Y LPR ${formatNum(cnLprLast)}% − 中国CPI ${formatNum(cnCpiLast)}%</div>
-        </article>
-        <article class="mv-card">
-          <span class="mv-muted" style="font-weight:600">美国通胀粘性差</span>
-          <div class="mv-kpi-val num" style="margin:6px 0 4px">${stickyGap > 0 ? "+" : ""}${formatNum(stickyGap, 2)}<span class="mv-card-unit">%</span></div>
-          <div class="mv-muted num">核心CPI − 整体CPI (${stickyGap > 0 ? "服务粘性偏强" : "能源拉动偏强"})</div>
-        </article>
-        <article class="mv-card">
-          <span class="mv-muted" style="font-weight:600">中美政策利差</span>
-          <div class="mv-kpi-val num" style="margin:6px 0 4px">${policySpread > 0 ? "+" : ""}${formatNum(policySpread, 2)}<span class="mv-card-unit">%</span></div>
-          <div class="mv-muted num">美国 EFFR − 中国 1Y LPR</div>
-        </article>
-      </div>
-
-      <section class="mv-card" style="margin-bottom:14px">
-        <div class="mv-clock-head">
-          <div>
-            <h2>中美实际政策利率走势对比（0% 零轴分界）</h2>
-            ${inlineLegendHtml([{ color: "--mv-series-2", label: "美国实际政策利率 (%)" }, { color: "--mv-series-1", label: "中国实际政策利率 (%)" }])}
-          </div>
-          <div class="mv-seg" id="rrRangeSeg">
-            ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-rrr="${r}">${r}</button>`).join("")}
-          </div>
-        </div>
-        <div class="mv-chart-wrap" id="rrTopWrap" style="height:270px">
-          <canvas id="rrTopCanvas"></canvas>
-          <div id="rrTopTip" class="mv-tooltip hidden"></div>
-        </div>
-      </section>
-
-      <section class="mv-card" style="margin-bottom:14px">
-        <div class="mv-clock-head">
-          <div>
-            <h2 id="rrLowerTitle">美 / 中 / 欧 / 英 / 日 五大央行名义政策利率周期</h2>
-            <div id="rrLowerLegend"></div>
-          </div>
-          <div class="mv-seg" id="rrLowerSeg">
-            <button type="button" class="mv-seg-btn active" data-lmode="cb">五大央行利率</button>
-            <button type="button" class="mv-seg-btn" data-lmode="inflation">美国 CPI · 核心 · 油价</button>
-          </div>
-        </div>
-        <div class="mv-chart-wrap" id="rrBotWrap" style="height:280px">
-          <canvas id="rrBotCanvas"></canvas>
-          <div id="rrBotTip" class="mv-tooltip hidden"></div>
-        </div>
-      </section>
-
-      ${renderModelGuideCard("real_rate")}
-    `;
-
-    const buildMonthlyDiff = (sA, sB) => {
-      const mA = new Map(resampleToMonthly(sA, { ffill: true }).map((x) => [x.ym, x.value]));
-      const mB = new Map(resampleToMonthly(sB, { ffill: false }).map((x) => [x.ym, x.value]));
-      const pts = [];
-      for (const [ym, va] of [...mA.entries()].sort((x, y) => x[0].localeCompare(y[0]))) {
-        if (mB.has(ym)) pts.push([`${ym}-01`, Number((va - mB.get(ym)).toFixed(3))]);
-      }
-      return { freq: "M", points: pts };
-    };
-
-    const usRealSeries = buildMonthlyDiff(effrS, usCoreS);
-    const cnRealSeries = buildMonthlyDiff(cnLprS, cnCpiS);
-
-    const drawAll = () => {
-      const aTop = alignSeriesWindow(usRealSeries, cnRealSeries, range);
-      renderTimeSeriesChart(labRoot.querySelector("#rrTopCanvas"), labRoot.querySelector("#rrTopTip"), {
-        dates: aTop.dates, timestamps: aTop.timestamps,
-        series: [
-          { name: "美国实际政策利率", values: aTop.primary, unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" },
-          { name: "中国实际政策利率", values: aTop.compare, unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
-        ],
-        refLines: [{ value: 0, label: "实际利率零轴 (0%)", colorVar: "--mv-text-muted" }],
-      });
-
-      if (lowerMode === "cb") {
-        labRoot.querySelector("#rrLowerTitle").textContent = "美 / 中 / 欧 / 英 / 日 五大央行名义政策利率周期";
-        labRoot.querySelector("#rrLowerLegend").innerHTML = inlineLegendHtml([
-          { color: "--mv-series-2", label: "美联储 EFFR" },
-          { color: "--mv-series-1", label: "中国 1Y LPR" },
-          { color: "--mv-series-4", label: "欧元区 ECB" },
-          { color: "--mv-series-3", label: "英国 BOE" },
-          { color: "#f59e0b", label: "日本 BOJ" },
-        ]);
-        // Use ffill: true so step-wise policy rates (ECB, LPR, BOE, BOJ) never have gaps
-        const mUs = new Map(resampleToMonthly(effrS, { ffill: true }).map((x) => [x.ym, x.value]));
-        const mCn = new Map(resampleToMonthly(cnLprS, { ffill: true }).map((x) => [x.ym, x.value]));
-        const mEu = new Map(resampleToMonthly(ecbS, { ffill: true }).map((x) => [x.ym, x.value]));
-        const mUk = new Map(resampleToMonthly(boeS, { ffill: true }).map((x) => [x.ym, x.value]));
-        const mJp = new Map(resampleToMonthly(bojS, { ffill: true }).map((x) => [x.ym, x.value]));
-        const allYms = [...new Set([...mUs.keys(), ...mCn.keys(), ...mEu.keys(), ...mUk.keys(), ...mJp.keys()])].sort();
-        const cut = computeRangeCutoff(`${allYms[allYms.length - 1]}-01`, range);
-        const fYms = allYms.filter((ym) => !cut || `${ym}-01` >= cut);
-        const dates = fYms.map((ym) => `${ym}-01`);
-        renderTimeSeriesChart(labRoot.querySelector("#rrBotCanvas"), labRoot.querySelector("#rrBotTip"), {
-          dates, timestamps: dates.map(parseIsoDate),
-          series: [
-            { name: "美联储 EFFR", values: fYms.map((y) => mUs.get(y) ?? null), unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" },
-            { name: "中国 1Y LPR", values: fYms.map((y) => mCn.get(y) ?? null), unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
-            { name: "欧元区 ECB", values: fYms.map((y) => mEu.get(y) ?? null), unit: "%", colorVar: "--mv-series-4", axis: "left", type: "line" },
-            { name: "英国 BOE", values: fYms.map((y) => mUk.get(y) ?? null), unit: "%", colorVar: "--mv-series-3", axis: "left", type: "line" },
-            { name: "日本 BOJ", values: fYms.map((y) => mJp.get(y) ?? null), unit: "%", color: "#f59e0b", axis: "left", type: "line" },
-          ],
-          refLines: [{ value: 0, label: "零利率线 (0%)", colorVar: "--mv-text-muted" }],
-        });
-      } else {
-        labRoot.querySelector("#rrLowerTitle").textContent = "美国整体 CPI · 核心 CPI 与 WTI 原油传导";
-        labRoot.querySelector("#rrLowerLegend").innerHTML = inlineLegendHtml([
-          { color: "--mv-series-1", label: "美国 CPI 同比 (左轴 %)" },
-          { color: "--mv-series-2", label: "美国核心 CPI (左轴 %)" },
-          { color: "--mv-series-3", label: "WTI 原油 (右轴 美元/桶)" },
-        ]);
-        const mCpi = new Map(resampleToMonthly(usCpiS).map((x) => [x.ym, x.value]));
-        const mCore = new Map(resampleToMonthly(usCoreS).map((x) => [x.ym, x.value]));
-        const mWti = new Map(resampleToMonthly(wtiS).map((x) => [x.ym, x.value]));
-        const allYms = [...new Set([...mCpi.keys(), ...mCore.keys(), ...mWti.keys()])].sort();
-        const cut = computeRangeCutoff(`${allYms[allYms.length - 1]}-01`, range);
-        const fYms = allYms.filter((ym) => !cut || `${ym}-01` >= cut);
-        const dates = fYms.map((ym) => `${ym}-01`);
-        renderTimeSeriesChart(labRoot.querySelector("#rrBotCanvas"), labRoot.querySelector("#rrBotTip"), {
-          dates, timestamps: dates.map(parseIsoDate),
-          series: [
-            { name: "美国 CPI 同比", values: fYms.map((y) => mCpi.get(y) ?? null), unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
-            { name: "美国核心 CPI", values: fYms.map((y) => mCore.get(y) ?? null), unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" },
-            { name: "WTI 原油", values: fYms.map((y) => mWti.get(y) ?? null), unit: "美元/桶", colorVar: "--mv-series-3", axis: "right", type: "area" },
-          ],
-          refLines: [{ value: 2.0, label: "美联储目标 (2.0%)", colorVar: "--mv-text-muted" }],
-        });
-      }
-    };
-
-    labRoot.querySelector("#rrRangeSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-rrr]");
-      if (!b) return;
-      range = b.dataset.rrr;
-      labRoot.querySelectorAll("#rrRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      drawAll();
-    });
-    labRoot.querySelector("#rrLowerSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-lmode]");
-      if (!b) return;
-      lowerMode = b.dataset.lmode;
-      labRoot.querySelectorAll("#rrLowerSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      drawAll();
-    });
-
-    drawAll();
-    const obs = new ResizeObserver(() => drawAll());
-    obs.observe(labRoot.querySelector("#rrTopWrap"));
-    activeObservers.push(obs);
-  };
-
-  // ==================== MODEL 5: 12x12 CORRELATION MATRIX ====================
+  // ==================== DESK 4.4: 12x12 CORRELATION MATRIX ====================
   const renderMatrixModel = async () => {
     clearObservers();
     labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在并行加载 12 大中美核心指标计算相关性矩阵…</p></div>`;
@@ -828,7 +2022,7 @@ export async function mountLabView(container, ctx, routeState) {
     const cellBg = (r) => {
       if (r === null) return "transparent";
       const a = Math.min(0.85, Math.abs(r) * 0.78 + 0.06);
-      return r >= 0 ? `rgba(228, 88, 62, ${a.toFixed(2)})` : `rgba(22, 119, 255, ${a.toFixed(2)})`;
+      return r >= 0 ? `rgba(194, 65, 12, ${a.toFixed(2)})` : `rgba(29, 78, 216, ${a.toFixed(2)})`;
     };
 
     const renderPairBar = (pair) => {
@@ -853,7 +2047,11 @@ export async function mountLabView(container, ctx, routeState) {
       bar.classList.remove("hidden");
       bar.querySelector("#btnMxExp").onclick = () =>
         ctx.navigate("explorer", { id: pair.idA, cmp: pair.idB, mode: "dual", range: windowYears > 0 ? `${windowYears}Y` : "MAX" });
-      bar.querySelector("#btnMxLL").onclick = () => { leadA = pair.idA; leadB = pair.idB; activeTab = "leadlag"; renderActiveTab(); };
+      bar.querySelector("#btnMxLL").onclick = () => {
+        leadA = pair.idA; leadB = pair.idB;
+        activeDesk = "quant"; activeSub = "leadlag";
+        renderActive();
+      };
     };
 
     const drawMatrix = () => {
@@ -901,340 +2099,61 @@ export async function mountLabView(container, ctx, routeState) {
     drawMatrix();
   };
 
-  // ==================== MODEL 6: HISTORICAL ANALOG MATCHER ====================
-  const renderAnalogModel = async () => {
-    clearObservers();
-    let regionKey = "us"; // us | cn
-    let targetId = ANALOG_PROFILES[regionKey].defaultTarget;
-    let analogRes = null;
-
-    labRoot.innerHTML = `
-      <div class="mv-radar-toolbar">
-        <div class="mv-seg" id="anRegionSeg">
-          <button type="button" class="mv-seg-btn active" data-areg="us">🇺🇸 美国宏观指纹 (5维)</button>
-          <button type="button" class="mv-seg-btn" data-areg="cn">🇨🇳 中国宏观指纹 (5维)</button>
-        </div>
-        <span id="anAnchorInfo" class="mv-muted num">正在扫描全历史 Z-Score 相似度…</span>
-      </div>
-
-      <div id="anTopCards" class="mv-lab-kpi-grid mv-lab-kpi-3"></div>
-
-      <section class="mv-card" style="margin-bottom:14px">
-        <div class="mv-clock-head">
-          <div>
-            <h2>历史相似期后 12 个月真实资产演变回放（T+0 → T+12M）</h2>
-            <div id="anPathLegend"></div>
-          </div>
-          <div class="mv-seg" id="anTargetSeg">
-            ${ANALOG_TARGETS.map((t) => `<button type="button" class="mv-seg-btn ${t.id === targetId ? "active" : ""}" data-atgt="${t.id}">${t.label}</button>`).join("")}
-          </div>
-        </div>
-        <div id="anOutcomeSummary" class="mv-guide-summary-banner" style="margin-bottom:10px">—</div>
-        <div class="mv-chart-wrap" id="anCanvasWrap" style="height:310px">
-          <canvas id="anCanvas"></canvas>
-          <div id="anTip" class="mv-tooltip hidden"></div>
-        </div>
-      </section>
-
-      ${renderModelGuideCard("historical_analog")}
-    `;
-
-    const ANALOG_COLORS = ["#e4583e", "#1677ff", "#10b981"];
-
-    const drawReplay = () => {
-      if (!analogRes) return;
-      const tInfo = ANALOG_TARGETS.find((t) => t.id === targetId) || ANALOG_TARGETS[0];
-      const unitLbl = analogRes.isPctReturn ? "%" : "pct";
-      const meanCol = cssVar("--mv-text", "#0f172a");
-
-      const paths = [
-        ...analogRes.analogs.map((a, idx) => ({
-          name: `${a.ym} (相似度 ${a.score}%)`,
-          values: a.path,
-          color: ANALOG_COLORS[idx % ANALOG_COLORS.length],
-          dashed: false,
-        })),
-        { name: "历史 Top 3 均值路径", values: analogRes.meanPath, color: meanCol, dashed: true },
-      ];
-
-      labRoot.querySelector("#anPathLegend").innerHTML = inlineLegendHtml(
-        paths.map((p) => ({ color: p.color, label: p.name }))
-      );
-
-      const endMean = analogRes.meanPath[analogRes.horizon];
-      const endValid = analogRes.analogs.map((a) => a.endChange).filter((v) => v !== null && Number.isFinite(v));
-      const upCnt = endValid.filter((v) => v > 0).length;
-      labRoot.querySelector("#anOutcomeSummary").innerHTML =
-        `追踪目标：<strong>${tInfo.label}</strong>（${analogRes.isPctReturn ? "相对锚点累计涨跌幅 %" : "相对锚点绝对变动 pct"}） · ` +
-        `3 个历史相似期后 12 个月均值变动 <strong class="num">${endMean !== null ? `${endMean > 0 ? "+" : ""}${formatNum(endMean, 2)} ${unitLbl}` : "—"}</strong>` +
-        `（${endValid.length ? `${upCnt}/${endValid.length} 次录得上行` : "部分历史锚点目标序列未覆盖"}）。`;
-
-      renderAnalogPathsChart(labRoot.querySelector("#anCanvas"), labRoot.querySelector("#anTip"), {
-        horizon: analogRes.horizon,
-        paths,
-        unit: unitLbl,
-      });
-    };
-
-    const runAnalog = async () => {
-      const prof = ANALOG_PROFILES[regionKey];
-      const allIds = [...new Set([...prof.dims, targetId])];
-      const loaded = await Promise.all(allIds.map((id) => store.loadSeries(id)));
-      const sMap = new Map(allIds.map((id, i) => [id, loaded[i]]));
-
-      analogRes = computeHistoricalAnalogs(sMap, prof.dims, sMap.get(targetId), { targetId, topK: 3, minGapMonths: 18, horizon: 12 });
-      labRoot.querySelector("#anAnchorInfo").textContent = `今日指纹基准月：${analogRes.nowYm || "—"} · 历史锚点彼此间隔 ≥18 个月`;
-
-      labRoot.querySelector("#anTopCards").innerHTML = analogRes.analogs
-        .map((a, idx) => {
-          const rows = prof.dims
-            .map((did) => `<tr><td>${prof.dimNames[did]}</td><td class="num">${formatNum(a.raw[did], 2)}</td><td class="num">${formatNum(analogRes.nowRaw[did], 2)}</td></tr>`)
-            .join("");
-          return `
-            <article class="mv-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                <strong><i class="mv-legend-dot" style="background:${ANALOG_COLORS[idx]}"></i>#${idx + 1} 相似期：${a.ym}</strong>
-                <span class="mv-badge mv-badge-brand num">相似度 ${a.score}%</span>
-              </div>
-              <table class="mv-mini-table">
-                <thead><tr><th>宏观维度</th><th>当年 (${a.ym})</th><th>今日 (${analogRes.nowYm})</th></tr></thead>
-                <tbody>${rows}</tbody>
-              </table>
-            </article>
-          `;
-        })
-        .join("");
-
-      drawReplay();
-    };
-
-    labRoot.querySelector("#anRegionSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-areg]");
-      if (!b) return;
-      regionKey = b.dataset.areg;
-      targetId = ANALOG_PROFILES[regionKey].defaultTarget;
-      labRoot.querySelectorAll("#anRegionSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      labRoot.querySelectorAll("#anTargetSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.atgt === targetId));
-      runAnalog();
-    });
-    labRoot.querySelector("#anTargetSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-atgt]");
-      if (!b) return;
-      targetId = b.dataset.atgt;
-      labRoot.querySelectorAll("#anTargetSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      runAnalog();
-    });
-
-    await runAnalog();
-    const obs = new ResizeObserver(() => drawReplay());
-    obs.observe(labRoot.querySelector("#anCanvasWrap"));
-    activeObservers.push(obs);
-  };
-
-  // ==================== MODEL 7: FINANCIAL STRESS & YIELD CURVE ====================
-  const renderStressModel = async () => {
-    clearObservers();
-    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载美中收益率曲线与四维金融压力因子…</p></div>`;
-
-    const ids = [
-      "us_fed_funds", "us_2y_yield", "us_10y_yield", "us_30y_yield",
-      "cn_shibor_on", "cn_2y_yield", "cn_10y_yield",
-      "us_vix", "us_hy_oas", "us_dxy_broad", "us_real_10y_tips",
-    ];
-    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
-    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
-
-    const latestDateUs = store.getIndicatorMeta("us_10y_yield")?.latest_date || "2026-12-01";
-    const date1yAgo = computeRangeCutoff(latestDateUs, "1Y");
-    const date3yAgo = computeRangeCutoff(latestDateUs, "3Y");
-
-    const usNow = [getValueAtOrBefore(sMap.get("us_fed_funds")), getValueAtOrBefore(sMap.get("us_2y_yield")), getValueAtOrBefore(sMap.get("us_10y_yield")), getValueAtOrBefore(sMap.get("us_30y_yield"))];
-    const us1y = [getValueAtOrBefore(sMap.get("us_fed_funds"), date1yAgo), getValueAtOrBefore(sMap.get("us_2y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("us_10y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("us_30y_yield"), date1yAgo)];
-    const us3y = [getValueAtOrBefore(sMap.get("us_fed_funds"), date3yAgo), getValueAtOrBefore(sMap.get("us_2y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("us_10y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("us_30y_yield"), date3yAgo)];
-
-    const cnNow = [getValueAtOrBefore(sMap.get("cn_shibor_on")), getValueAtOrBefore(sMap.get("cn_2y_yield")), getValueAtOrBefore(sMap.get("cn_10y_yield")), null];
-    const cn1y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date1yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date1yAgo), null];
-    const cn3y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date3yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date3yAgo), null];
-
-    const usDiag = diagnoseCurveShape(usNow[0], usNow[1], usNow[2]);
-    const cnDiag = diagnoseCurveShape(cnNow[0], cnNow[1], cnNow[2]);
-    const stress = computeFinancialStressIndex(sMap);
-    const stLatest = stress.latest || { score: 50, date: "—", factorCount: 4, regime: { label: "中性常态", cls: "mv-badge-brand" } };
-
-    let show1y = true;
-    let show3y = false;
-    let stressRange = "10Y";
-
-    labRoot.innerHTML = `
-      <section class="mv-card" style="margin-bottom:14px">
-        <div class="mv-clock-head">
-          <div>
-            <h2>美中完整国债收益率曲线快照（O/N · 2Y · 10Y · 30Y）</h2>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
-              <span class="mv-badge ${usDiag.cls}">美债形态：${usDiag.label}</span>
-              <span class="mv-badge ${cnDiag.cls}">中债形态：${cnDiag.label}</span>
-              <div id="ycLegend"></div>
-            </div>
-          </div>
-          <div class="mv-btn-group">
-            <label class="mv-btn mv-btn-sm" style="cursor:pointer"><input id="chkYc1y" type="checkbox" checked style="margin:0" /> 叠加 1 年前</label>
-            <label class="mv-btn mv-btn-sm" style="cursor:pointer"><input id="chkYc3y" type="checkbox" style="margin:0" /> 叠加 3 年前</label>
-          </div>
-        </div>
-        <div class="mv-chart-wrap" id="ycWrap" style="height:280px">
-          <canvas id="ycCanvas"></canvas>
-          <div id="ycTip" class="mv-tooltip hidden"></div>
-        </div>
-      </section>
-
-      <div class="mv-stress-top-grid">
-        <article class="mv-card" style="display:flex;flex-direction:column;justify-content:center">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="mv-muted" style="font-weight:600">全球金融压力综合温度计</span>
-            <span class="mv-badge ${stLatest.regime.cls}">${stLatest.regime.label}</span>
-          </div>
-          <div class="mv-kpi-val num" style="font-size:36px;margin:8px 0 4px">${stLatest.score}<span class="mv-card-unit">/ 100</span></div>
-          <div class="mv-pct-track" style="margin:6px 0"><span class="mv-pct-dot" style="left:${Math.max(3, Math.min(97, stLatest.score))}%"></span></div>
-          <div class="mv-muted num">截止 ${stLatest.date} · 当前基于 ${stLatest.factorCount} 维风险因子等权合成</div>
-          <div class="mv-muted" style="margin-top:6px;line-height:1.5;color:var(--mv-text-2)">${stress.driverSummary}</div>
-        </article>
-
-        <div class="mv-lab-kpi-grid mv-lab-kpi-2 mv-stress-factors" style="margin-bottom:0">
-          ${stress.factors
-            .map(
-              (f) => `
-            <article class="mv-card" style="padding:12px">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                <strong style="font-size:12.5px">${f.name}</strong>
-                <span class="mv-badge num">${f.scoreBadge}</span>
-              </div>
-              <div class="mv-card-val num" style="font-size:19px;margin:5px 0">${formatNum(f.latestValue)}<span class="mv-card-unit">${f.unit}</span></div>
-              <div class="mv-pct-track"><span class="mv-pct-dot" style="left:${Math.max(3, Math.min(97, f.score ?? 50))}%"></span></div>
-              <div class="mv-muted num" style="margin-top:4px">${f.scaleNote} · 最新 ${f.latestDate}</div>
-            </article>`
-            )
-            .join("")}
-        </div>
-      </div>
-
-      <section class="mv-card" style="margin-bottom:14px">
-        <div class="mv-clock-head">
-          <div>
-            <h2>全球金融压力指数历史演变（0–100）</h2>
-            ${inlineLegendHtml([{ color: "--mv-series-1", label: "综合金融压力指数 (0-100)" }, { color: "--mv-recession", label: "NBER 衰退期" }])}
-          </div>
-          <div class="mv-seg" id="stRangeSeg">
-            ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === stressRange ? "active" : ""}" data-str="${r}">${r}</button>`).join("")}
-          </div>
-        </div>
-        <div class="mv-chart-wrap" id="stWrap" style="height:260px">
-          <canvas id="stCanvas"></canvas>
-          <div id="stTip" class="mv-tooltip hidden"></div>
-        </div>
-        <p class="mv-muted" style="margin:8px 0 0">口径说明：高收益债信用利差（HY OAS）采用 ICE BofA 1997–2026 长期信用周期绝对刻度（2.5%→10 分，3.5%→28 分，4.5%→50 分，6.0%→75 分，8.5%→95 分），其余 3 因子采用全历史分位；月初过渡期相差 ≤1 个月的日频因子自动前向衔接 1 期以确保当前综合分覆盖完整 4 维。</p>
-      </section>
-
-      ${renderModelGuideCard("stress_curve")}
-    `;
-
-    const drawYieldCurve = () => {
-      const usCol = cssVar("--mv-series-2", "#1677ff");
-      const cnCol = cssVar("--mv-series-1", "#e4583e");
-      const curves = [
-        { name: "美国最新曲线", values: usNow, color: usCol, dash: null },
-        { name: "中国最新曲线", values: cnNow, color: cnCol, dash: null },
-      ];
-      if (show1y) {
-        curves.push({ name: `美国 1 年前 (${date1yAgo.slice(0, 7)})`, values: us1y, color: usCol, dash: [6, 4] });
-        curves.push({ name: `中国 1 年前 (${date1yAgo.slice(0, 7)})`, values: cn1y, color: cnCol, dash: [6, 4] });
-      }
-      if (show3y) {
-        curves.push({ name: `美国 3 年前 (${date3yAgo.slice(0, 7)})`, values: us3y, color: usCol, dash: [2, 3] });
-        curves.push({ name: `中国 3 年前 (${date3yAgo.slice(0, 7)})`, values: cn3y, color: cnCol, dash: [2, 3] });
-      }
-      labRoot.querySelector("#ycLegend").innerHTML = inlineLegendHtml([
-        { color: "--mv-series-2", label: "美债曲线" },
-        { color: "--mv-series-1", label: "中债曲线" },
-      ]);
-      renderYieldCurveChart(labRoot.querySelector("#ycCanvas"), labRoot.querySelector("#ycTip"), {
-        tenors: ["隔夜利率", "2年期", "10年期", "30年期"],
-        curves,
-      });
-    };
-
-    const drawStressHistory = () => {
-      const cut = computeRangeCutoff(stLatest.date, stressRange);
-      const sD = [], sT = [], sV = [];
-      for (let i = 0; i < stress.dates.length; i++) {
-        if (!cut || stress.dates[i] >= cut) {
-          sD.push(stress.dates[i]); sT.push(stress.timestamps[i]); sV.push(stress.values[i]);
-        }
-      }
-      renderTimeSeriesChart(labRoot.querySelector("#stCanvas"), labRoot.querySelector("#stTip"), {
-        dates: sD, timestamps: sT,
-        series: [{ name: "金融压力指数", values: sV, unit: "分", colorVar: "--mv-series-1", axis: "left", type: "area" }],
-        recessions: manifest.recessions_us || [], showRecessions: true,
-        refLines: [
-          { value: 60, label: "警戒线 (60)", colorVar: "--mv-warn" },
-          { value: 80, label: "危机高压 (80)", colorVar: "--mv-up" },
-        ],
-      });
-    };
-
-    const drawAll = () => {
-      drawYieldCurve();
-      drawStressHistory();
-    };
-
-    labRoot.querySelector("#chkYc1y").addEventListener("change", (e) => { show1y = e.target.checked; drawYieldCurve(); });
-    labRoot.querySelector("#chkYc3y").addEventListener("change", (e) => { show3y = e.target.checked; drawYieldCurve(); });
-    labRoot.querySelector("#stRangeSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-str]");
-      if (!b) return;
-      stressRange = b.dataset.str;
-      labRoot.querySelectorAll("#stRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      drawStressHistory();
-    });
-
-    drawAll();
-    const obs = new ResizeObserver(() => drawAll());
-    obs.observe(labRoot.querySelector("#ycWrap"));
-    activeObservers.push(obs);
-  };
-
-  const renderActiveTab = async () => {
+  // ==================== DESK & SUB-MODEL ROUTER ====================
+  const renderActive = async () => {
+    container.querySelectorAll("#labDeskSeg .mv-seg-btn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.desk === activeDesk)
+    );
+    renderSubNav();
     syncUrlState({
       view: "lab",
-      tab: activeTab,
-      a: activeTab === "leadlag" ? leadA : "",
-      b: activeTab === "leadlag" ? leadB : "",
+      tab: activeSub,
+      a: activeSub === "leadlag" ? leadA : "",
+      b: activeSub === "leadlag" ? leadB : "",
     });
-    container.querySelectorAll("#labTabSeg .mv-seg-btn").forEach((b) =>
-      b.classList.toggle("active", b.dataset.ltab === activeTab)
-    );
-    if (activeTab === "recession") await renderRecessionModel();
-    else if (activeTab === "scissors") await renderScissorsModel();
-    else if (activeTab === "leadlag") await renderLeadLagModel();
-    else if (activeTab === "realrate") await renderRealRateModel();
-    else if (activeTab === "matrix") await renderMatrixModel();
-    else if (activeTab === "analog") await renderAnalogModel();
-    else if (activeTab === "stress") await renderStressModel();
+
+    if (activeSub === "credit") await renderCreditImpulseModel();
+    else if (activeSub === "momentum") await renderMomentumCompositeModel();
+    else if (activeSub === "clock") await renderEmpiricalClockModel();
+    else if (activeSub === "fed") await renderFedLiquidityModel();
+    else if (activeSub === "realrate") await renderRealRateModel();
+    else if (activeSub === "yieldcurve") await renderYieldCurveModel();
+    else if (activeSub === "recession") await renderRecessionModel();
+    else if (activeSub === "fstress") await renderFinancialStressModel();
+    else if (activeSub === "scissors") await renderScissorsModel();
+    else if (activeSub === "shock") await renderShockSimulatorModel();
+    else if (activeSub === "analog") await renderAnalogModel();
+    else if (activeSub === "leadlag") await renderLeadLagModel();
+    else if (activeSub === "matrix") await renderMatrixModel();
   };
 
-  container.querySelector("#labTabSeg").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-ltab]");
+  container.querySelector("#labDeskSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-desk]");
     if (!btn) return;
-    activeTab = btn.dataset.ltab;
-    renderActiveTab();
+    activeDesk = btn.dataset.desk;
+    const desk = DESKS.find((d) => d.key === activeDesk);
+    activeSub = desk?.subs[0]?.key || "credit";
+    renderActive();
   });
 
-  const getCurrentGuideKey = () => LAB_TABS.find((t) => t.key === activeTab)?.guide || "recession_radar";
+  labSubSeg.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-sub]");
+    if (!btn) return;
+    activeSub = btn.dataset.sub;
+    renderActive();
+  });
+
+  labRoot.addEventListener("click", (e) => {
+    const gbtn = e.target.closest("[data-open-guide]");
+    if (gbtn) ctx.openKnowledge(gbtn.dataset.openGuide);
+  });
+
   container.querySelector("#btnLabGuide").addEventListener("click", () => ctx.openKnowledge(getCurrentGuideKey()));
 
-  const onTheme = () => renderActiveTab();
+  const onTheme = () => renderActive();
   window.addEventListener("mv-theme-change", onTheme);
 
-  await renderActiveTab();
+  await renderActive();
 
   return {
     getKnowledgeKey: getCurrentGuideKey,

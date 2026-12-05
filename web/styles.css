@@ -629,7 +629,20 @@ html, body {
   align-items: center;
   font-size: 11.5px;
   color: var(--mv-text-muted);
-  gap: 6px;
+  gap: 8px;
+}
+.mv-gauge-foot > span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mv-gauge-foot > span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--mv-text-2);
 }
 
 /* Compact Anomaly Ticker Strip */
@@ -754,21 +767,23 @@ html, body {
   gap: 4px;
   margin-bottom: 5px;
 }
-.mv-quad-tag-cn {
+.mv-quad-box .mv-quad-tag-cn {
   background: var(--mv-series-1);
-  color: #ffffff;
+  color: #ffffff !important;
   font-size: 10.5px;
   font-weight: 700;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
+  line-height: 1.3;
 }
-.mv-quad-tag-us {
+.mv-quad-box .mv-quad-tag-us {
   background: var(--mv-series-2);
-  color: #ffffff;
+  color: #ffffff !important;
   font-size: 10.5px;
   font-weight: 700;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
+  line-height: 1.3;
 }
 
 .mv-clock-reading {
@@ -1724,6 +1739,132 @@ dialog::backdrop {
   .mv-stress-factors {
     grid-template-columns: minmax(0, 1fr) !important;
   }
+}
+
+/* ================= MILESTONE 8: INSTITUTIONAL 4-DESK LAB & SHOCK SIMULATOR ================= */
+.mv-desk-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.mv-desk-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.mv-pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.mv-pillar-card {
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+}
+.mv-clock-matrix-cell {
+  text-align: center !important;
+  vertical-align: middle;
+  padding: 8px 6px !important;
+  line-height: 1.35;
+}
+.mv-clock-matrix-active {
+  background: var(--mv-brand-soft) !important;
+  box-shadow: inset 0 0 0 1.5px var(--mv-brand);
+}
+.mv-shock-layout {
+  display: grid;
+  grid-template-columns: minmax(270px, 1fr) minmax(0, 1.45fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.mv-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+}
+.mv-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--mv-brand);
+  cursor: pointer;
+}
+.mv-shock-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mv-shock-bar-item {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.mv-shock-track {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--mv-surface-2);
+  border: 1px solid var(--mv-border);
+  overflow: hidden;
+}
+.mv-shock-zero {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--mv-text-muted);
+  opacity: 0.6;
+}
+.mv-shock-fill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+  transition: left 0.16s ease, width 0.16s ease;
+}
+.mv-shock-se {
+  position: absolute;
+  top: 7.5px;
+  height: 3px;
+  background: var(--mv-text);
+  opacity: 0.5;
+  border-radius: 2px;
+}
+.mv-dag-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--mv-border);
+  border-radius: 12px;
+  background: var(--mv-surface-2);
+  padding: 8px;
+}
+.mv-dag-svg {
+  width: 100%;
+  min-width: 520px;
+  height: 270px;
+  display: block;
+}
+@media (max-width: 1023px) {
+  .mv-shock-layout { grid-template-columns: minmax(0, 1fr); }
+  .mv-pillar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .mv-pillar-grid { grid-template-columns: minmax(0, 1fr); }
+  .mv-shock-bar-item { grid-template-columns: 88px minmax(0, 1fr) 104px; gap: 6px; font-size: 11.5px; }
 }
 
 /* Dedicated A4 White-Paper Print / Save-as-PDF Layout */

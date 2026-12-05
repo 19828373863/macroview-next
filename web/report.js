@@ -34,6 +34,8 @@ export async function generateMacroBrief(store) {
     "us_hy_oas",
     "us_dxy_broad",
     "us_real_10y_tips",
+    "us_nfci",
+    "us_baa_spread",
     "us_sp500",
     "us_usdcny",
     "eu_ecb_rate",
