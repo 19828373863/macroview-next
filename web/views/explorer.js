@@ -1,14 +1,17 @@
 /**
- * View 2: Data Explorer + Formula Spread Workshop + Zero-API Instant Insights
+ * View 2: Data Explorer Pro + Statistical Overlays + Base-100 + Brush Zoom + Formula Spread Workshop
  */
 import {
   alignSeriesWindow,
   buildAiPrompt,
   computeDerivedSeries,
   computeInstantInsights,
+  computeMovingAverage,
+  computeStatsBands,
   formatDelta,
   formatNum,
   freqLabel,
+  normalizeBase100,
 } from "../analytics.js";
 import { exportCanvasPng, renderTimeSeriesChart } from "../charts.js";
 import { renderIndicatorGuideHtml } from "../knowledge.js";
@@ -17,12 +20,16 @@ import { store, syncUrlState } from "../store.js";
 const MACRO_PRESETS = [
   { key: "cn_us_10y", label: "中美 10Y 利差", id: "cn_10y_yield", cmp: "us_10y_yield", mode: "spread", range: "5Y" },
   { key: "cpi_ppi", label: "中国 CPI-PPI 剪刀差", id: "cn_cpi_yoy", cmp: "cn_ppi_yoy", mode: "spread", range: "5Y" },
-  { key: "m1_m2", label: "M1-M2 资金活化剪刀差", id: "cn_m1_yoy", cmp: "cn_m2_yoy", mode: "spread", range: "5Y" },
+  { key: "m1_m2", label: "M1-M2 资金活化", id: "cn_m1_yoy", cmp: "cn_m2_yoy", mode: "spread", range: "5Y" },
   { key: "us_real_10y", label: "美国实际长端利率", id: "us_10y_yield", cmp: "us_cpi_yoy", mode: "spread", range: "5Y" },
-  { key: "cn_10y_2y", label: "中国 10Y-2Y 期限利差", id: "cn_10y_yield", cmp: "cn_2y_yield", mode: "spread", range: "5Y" },
-  { key: "g2_m2", label: "中美 G2 M2 流动性对比", id: "cn_m2_yoy", cmp: "us_m2_yoy", mode: "dual", range: "10Y" },
+  { key: "pce_fed", label: "核心 PCE vs 联储利率", id: "us_core_pce_yoy", cmp: "us_fed_funds", mode: "dual", range: "10Y" },
+  { key: "walcl_ndx", label: "美联储缩表 (WALCL) vs 纳指", id: "us_fed_assets", cmp: "us_nasdaq", mode: "dual", range: "5Y" },
+  { key: "t10y3m_nfci", label: "美债 10Y-3M vs 芝加哥 NFCI", id: "us_10y3m_spread", cmp: "us_nfci", mode: "dual", range: "10Y" },
   { key: "tips_sp500", label: "美债 TIPS 实际利率 vs 标普 500", id: "us_real_10y_tips", cmp: "us_sp500", mode: "dual", range: "5Y" },
+  { key: "g2_m2", label: "中美 G2 M2 流动性", id: "cn_m2_yoy", cmp: "us_m2_yoy", mode: "dual", range: "10Y" },
 ];
+
+const AUTO_MA_PERIOD = { D: 20, W: 12, M: 6, Q: 4, Y: 3 };
 
 export async function mountExplorerView(container, ctx, routeState) {
   const manifest = await store.loadManifest();
@@ -39,20 +46,24 @@ export async function mountExplorerView(container, ctx, routeState) {
     from: routeState.from || "",
     to: routeState.to || "",
     showRecessions: true,
+    showMa: false,
+    showBands: false,
+    showExtrema: true,
+    base100: false,
     sidebarQuery: "",
     onlyImportant: false,
     collapsedGroups: new Set(),
-    tableMode: "aligned", // aligned | primary
+    tableMode: "aligned",
     tableDesc: true,
     page: 1,
     pageSize: 25,
   };
 
-  let lastData = null; // { primaryMeta, compareMeta, primarySeries, compareSeries, aligned, derived }
+  let lastData = null;
   let resizeObs = null;
 
   container.innerHTML = `
-    <div class="mv-explorer-layout">
+    <div class="mv-explorer-layout mv-fade-in">
       <aside class="mv-card mv-sidebar mv-sidebar-desktop" id="desktopSidebar"></aside>
 
       <div class="mv-explorer-main">
@@ -118,7 +129,22 @@ export async function mountExplorerView(container, ctx, routeState) {
             </div>
           </div>
 
-          <div style="margin-top:14px">
+          <!-- Pro Statistical Overlays & Brush Zoom Controls -->
+          <div class="mv-overlay-bar">
+            <div class="mv-control-cluster">
+              <span class="mv-muted" style="font-weight:600">统计叠加层：</span>
+              <button type="button" id="btnToggleMa" class="mv-toggle-chip">MA 均线</button>
+              <button type="button" id="btnToggleBands" class="mv-toggle-chip">±1σ/2σ 通道</button>
+              <button type="button" id="btnToggleExtrema" class="mv-toggle-chip active">峰谷标注</button>
+              <button type="button" id="btnToggleBase100" class="mv-toggle-chip" title="双指标同轴对比时将窗口起点归一化为 100">基期=100</button>
+            </div>
+            <div class="mv-control-cluster">
+              <button type="button" id="btnResetZoom" class="mv-btn mv-btn-sm mv-btn-primary hidden">↺ 重置缩放</button>
+              <span class="mv-muted" style="font-size:11.5px">在图表上拖拽可框选放大，双击还原</span>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
             <div id="chartLegend" class="mv-chart-legend"></div>
             <div id="chartError" class="mv-banner mv-banner-warn hidden" style="border-radius:10px;margin-bottom:10px"></div>
             <div id="chartWrap" class="mv-chart-wrap">
@@ -182,6 +208,11 @@ export async function mountExplorerView(container, ctx, routeState) {
   const expTooltip = container.querySelector("#expTooltip");
   const chartSkeleton = container.querySelector("#chartSkeleton");
   const chartError = container.querySelector("#chartError");
+  const btnToggleMa = container.querySelector("#btnToggleMa");
+  const btnToggleBands = container.querySelector("#btnToggleBands");
+  const btnToggleExtrema = container.querySelector("#btnToggleExtrema");
+  const btnToggleBase100 = container.querySelector("#btnToggleBase100");
+  const btnResetZoom = container.querySelector("#btnResetZoom");
 
   const renderSidebarInto = (host) => {
     if (!host) return;
@@ -243,6 +274,9 @@ export async function mountExplorerView(container, ctx, routeState) {
 
   const syncControlsUi = () => {
     const isDerivedAllowed = Boolean(state.cmp);
+    const base100Allowed = Boolean(state.cmp) && state.mode === "dual";
+    if (!base100Allowed && state.base100) state.base100 = false;
+
     container.querySelectorAll("#modeSeg .mv-seg-btn").forEach((b) => {
       const m = b.dataset.mode;
       b.disabled = !isDerivedAllowed && m !== "dual";
@@ -260,6 +294,17 @@ export async function mountExplorerView(container, ctx, routeState) {
       const on = p && p.id === state.id && p.cmp === state.cmp && p.mode === state.mode;
       b.classList.toggle("active", Boolean(on));
     });
+
+    const pMeta = store.getIndicatorMeta(state.id);
+    const maPeriod = AUTO_MA_PERIOD[pMeta?.freq] || 6;
+    btnToggleMa.textContent = `MA(${maPeriod}) 均线`;
+    btnToggleMa.classList.toggle("active", state.showMa);
+    btnToggleBands.classList.toggle("active", state.showBands);
+    btnToggleExtrema.classList.toggle("active", state.showExtrema);
+    btnToggleBase100.disabled = !base100Allowed;
+    btnToggleBase100.classList.toggle("active", state.base100 && base100Allowed);
+    btnResetZoom.classList.toggle("hidden", !state.from && !state.to);
+
     inpFrom.value = state.from;
     inpTo.value = state.to;
     const isFav = store.isFavorite(state.id);
@@ -271,6 +316,7 @@ export async function mountExplorerView(container, ctx, routeState) {
     const { primaryMeta, compareMeta, aligned, derived } = lastData;
     const effType = state.ctype || primaryMeta.default_chart || "line";
     const isDerived = (state.mode === "spread" || state.mode === "ratio") && compareMeta && derived;
+    const useBase100 = state.base100 && compareMeta && state.mode === "dual";
 
     let seriesCfg = [];
     let refLines = [];
@@ -290,6 +336,27 @@ export async function mountExplorerView(container, ctx, routeState) {
       if (state.mode === "spread") {
         refLines = [{ value: 0, label: "零轴 (0)", colorVar: "--mv-text-muted" }];
       }
+    } else if (useBase100) {
+      seriesCfg = [
+        {
+          name: `${primaryMeta.name} (基期=100)`,
+          values: normalizeBase100(aligned.primary),
+          unit: "",
+          colorVar: "--mv-series-1",
+          axis: "left",
+          type: "line",
+        },
+        {
+          name: `${compareMeta.name} (基期=100)`,
+          values: normalizeBase100(aligned.compare),
+          unit: "",
+          colorVar: "--mv-series-2",
+          axis: "left",
+          type: "line",
+          fill: false,
+        },
+      ];
+      refLines = [{ value: 100, label: "基期起点 (100)", colorVar: "--mv-text-muted" }];
     } else {
       seriesCfg = [
         {
@@ -316,14 +383,21 @@ export async function mountExplorerView(container, ctx, routeState) {
       }
     }
 
+    const maPeriod = AUTO_MA_PERIOD[primaryMeta.freq] || 6;
+    const primaryPlotVals = seriesCfg[0]?.values || [];
+    const maValues = state.showMa ? computeMovingAverage(primaryPlotVals, maPeriod) : null;
+    const bands = state.showBands ? computeStatsBands(primaryPlotVals) : null;
+
     container.querySelector("#chartLegend").innerHTML =
       `<div class="mv-legend-items">` +
       seriesCfg
         .map(
           (s) =>
-            `<span><i class="mv-legend-dot" style="background:var(${s.colorVar})"></i>${s.name} (${s.axis === "right" ? "右轴" : "左轴"} · ${s.unit})</span>`
+            `<span><i class="mv-legend-dot" style="background:var(${s.colorVar})"></i>${s.name} (${s.axis === "right" ? "右轴" : "左轴"}${s.unit ? ` · ${s.unit}` : ""})</span>`
         )
         .join("") +
+      (state.showMa ? `<span><i class="mv-legend-dot" style="background:var(--mv-warn)"></i>MA(${maPeriod}) 均线</span>` : "") +
+      (state.showBands && bands ? `<span><i class="mv-legend-dot" style="background:var(--mv-text-muted)"></i>±1σ/2σ 均值回归带</span>` : "") +
       (state.showRecessions
         ? `<span><i class="mv-legend-dot" style="background:var(--mv-recession)"></i>美国 NBER 衰退期</span>`
         : "") +
@@ -336,6 +410,23 @@ export async function mountExplorerView(container, ctx, routeState) {
       recessions: manifest.recessions_us || [],
       showRecessions: state.showRecessions,
       refLines,
+      maValues,
+      maLabel: `MA(${maPeriod}) 均线`,
+      bands,
+      showExtrema: state.showExtrema,
+      onBrushZoom: (startDate, endDate) => {
+        state.from = startDate;
+        state.to = endDate;
+        refreshView();
+        ctx.toast(`已放大区间：${startDate} ~ ${endDate}`);
+      },
+      onResetZoom: () => {
+        if (!state.from && !state.to) return;
+        state.from = "";
+        state.to = "";
+        refreshView();
+        ctx.toast("已还原时间窗口");
+      },
     });
   };
 
@@ -428,7 +519,6 @@ export async function mountExplorerView(container, ctx, routeState) {
       const derived = compareMeta ? computeDerivedSeries(aligned, state.mode) : null;
       lastData = { primaryMeta, compareMeta, primarySeries, compareSeries, aligned, derived };
 
-      // Header KPIs
       const isDerived = (state.mode === "spread" || state.mode === "ratio") && compareMeta && derived;
       const validDerived = isDerived ? derived.filter((v) => v !== null) : [];
       const headlineTitle = isDerived
@@ -462,7 +552,6 @@ export async function mountExplorerView(container, ctx, routeState) {
         : `5 年分位 ${primaryMeta.percentile_5y ?? "—"}%`;
       container.querySelector("#expDesc").textContent = primarySeries.desc || "";
 
-      // Insights
       const insights = computeInstantInsights(primaryMeta, compareMeta, aligned, state.mode, derived);
       container.querySelector("#insightsGrid").innerHTML = insights
         .map(
@@ -471,7 +560,6 @@ export async function mountExplorerView(container, ctx, routeState) {
         )
         .join("");
 
-      // Inline learning guide (supports primary/compare switch + Lead-Lag deep link)
       const renderInlineGuide = (targetId) => {
         const tMeta = store.getIndicatorMeta(targetId) || primaryMeta;
         container.querySelector("#expGuideTitle").textContent = `${tMeta.name} — 定义 · 口径 · 阈值 · 传导 · 误区`;
@@ -514,7 +602,7 @@ export async function mountExplorerView(container, ctx, routeState) {
     }
   };
 
-  // Sidebar event delegation (desktop + mobile drawer)
+  // Sidebar event delegation
   const bindSidebarEvents = (host) => {
     if (!host) return;
     host.onclick = (e) => {
@@ -561,7 +649,7 @@ export async function mountExplorerView(container, ctx, routeState) {
   bindSidebarEvents(desktopSidebar);
   bindSidebarEvents(mobileDrawerBody);
 
-  // Preset chips
+  // Presets
   container.querySelector("#presetBar").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-preset]");
     if (!btn) return;
@@ -574,13 +662,17 @@ export async function mountExplorerView(container, ctx, routeState) {
     state.from = "";
     state.to = "";
     state.ctype = "line";
+    state.base100 = false;
     refreshView();
   });
 
-  // Controls
+  // Main controls
   selCompare.addEventListener("change", () => {
     state.cmp = selCompare.value;
-    if (!state.cmp) state.mode = "dual";
+    if (!state.cmp) {
+      state.mode = "dual";
+      state.base100 = false;
+    }
     refreshView();
   });
 
@@ -588,6 +680,7 @@ export async function mountExplorerView(container, ctx, routeState) {
     const btn = e.target.closest("[data-mode]");
     if (!btn || btn.disabled) return;
     state.mode = btn.dataset.mode;
+    if (state.mode !== "dual") state.base100 = false;
     refreshView();
   });
 
@@ -620,6 +713,34 @@ export async function mountExplorerView(container, ctx, routeState) {
   chkRecession.addEventListener("change", () => {
     state.showRecessions = chkRecession.checked;
     drawActiveChart();
+  });
+
+  // Pro statistical overlay toggles
+  btnToggleMa.addEventListener("click", () => {
+    state.showMa = !state.showMa;
+    syncControlsUi();
+    drawActiveChart();
+  });
+  btnToggleBands.addEventListener("click", () => {
+    state.showBands = !state.showBands;
+    syncControlsUi();
+    drawActiveChart();
+  });
+  btnToggleExtrema.addEventListener("click", () => {
+    state.showExtrema = !state.showExtrema;
+    syncControlsUi();
+    drawActiveChart();
+  });
+  btnToggleBase100.addEventListener("click", () => {
+    if (btnToggleBase100.disabled) return;
+    state.base100 = !state.base100;
+    syncControlsUi();
+    drawActiveChart();
+  });
+  btnResetZoom.addEventListener("click", () => {
+    state.from = "";
+    state.to = "";
+    refreshView();
   });
 
   // Action buttons

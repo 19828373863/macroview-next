@@ -157,6 +157,8 @@ indicators:
     source: 全国银行间同业拆借中心
     important: true
     default_chart: line
+    sla_warn_days: 45
+    sla_stale_days: 90
     upstream:
       adapter: eastmoney
       report: RPTA_WEB_RATE
@@ -229,6 +231,8 @@ indicators:
     source: 欧洲央行 (via DBnomics)
     important: true
     default_chart: line
+    sla_warn_days: 180
+    sla_stale_days: 365
     upstream:
       adapter: dbnomics
       provider: ECB
@@ -473,6 +477,8 @@ indicators:
     source: 全国银行间同业拆借中心
     important: true
     default_chart: line
+    sla_warn_days: 45
+    sla_stale_days: 90
     upstream:
       adapter: eastmoney
       report: RPTA_WEB_RATE

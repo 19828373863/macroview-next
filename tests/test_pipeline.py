@@ -53,6 +53,11 @@ class TestDateNormalizationAndCleaning(unittest.TestCase):
         self.assertEqual(evaluate_freshness("2025-01-01", "Y", today)[1], "warn")
         self.assertEqual(evaluate_freshness("2024-01-01", "Y", today)[1], "stale")
         self.assertEqual(evaluate_freshness("2026-01-01", "Y", today)[1], "fresh")
+        # Custom policy-rate SLA overrides (e.g. LPR 45/90, ECB 180/365)
+        self.assertEqual(evaluate_freshness("2026-10-25", "D", today, warn_days=45, stale_days=90)[1], "fresh")
+        self.assertEqual(evaluate_freshness("2026-09-20", "D", today, warn_days=45, stale_days=90)[1], "warn")
+        self.assertEqual(evaluate_freshness("2026-08-01", "D", today, warn_days=45, stale_days=90)[1], "stale")
+        self.assertEqual(evaluate_freshness("2026-07-01", "D", today, warn_days=180, stale_days=365)[1], "fresh")
 
     def test_clean_filters_nan_inf_and_sorts_dedups(self):
         raw = [
@@ -247,6 +252,10 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
         self.assertIsInstance(by_id["us_10y_yield"].get("fallback_upstreams"), list)
         self.assertEqual(by_id["us_10y_yield"]["fallback_upstreams"][0]["series_id"], "DGS10")
         self.assertAlmostEqual(float(by_id["us_fed_assets"]["upstream"]["scale"]), 1e-6)
+        self.assertEqual(by_id["cn_lpr_5y"].get("sla_warn_days"), 45)
+        self.assertEqual(by_id["cn_lpr_1y"].get("sla_stale_days"), 90)
+        self.assertEqual(by_id["eu_ecb_rate"].get("sla_warn_days"), 180)
+        self.assertEqual(by_id["eu_ecb_rate"].get("sla_stale_days"), 365)
 
 
 class TestWorldBankAndGlobalEconomy(unittest.TestCase):

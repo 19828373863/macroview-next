@@ -447,8 +447,18 @@ async function openHealthModal() {
         <input id="healthSearch" type="search" class="mv-input" placeholder="搜索指标名称 / ID / 数据源…" style="min-width:210px" />
       </div>
       <div class="mv-table-scroll">
-        <table class="mv-table">
-          <thead><tr><th style="text-align:left">指标名称</th><th>频次</th><th>数据源 / 适配器</th><th>历史区间</th><th>最新值</th><th>滞后</th><th>SLA</th></tr></thead>
+        <table class="mv-table mv-health-table">
+          <thead>
+            <tr>
+              <th style="width:27%;text-align:left">指标名称</th>
+              <th style="width:7%">频次</th>
+              <th style="width:23%">数据源 / 适配器</th>
+              <th style="width:19%">历史区间</th>
+              <th style="width:9%">最新值</th>
+              <th style="width:7%">滞后</th>
+              <th style="width:8%">SLA</th>
+            </tr>
+          </thead>
           <tbody id="healthTableBody"></tbody>
         </table>
       </div>
@@ -467,14 +477,14 @@ async function openHealthModal() {
     });
     tbody.innerHTML = list.map((it) => {
       const slaCls = it.freshness === "fresh" ? "mv-lamp-safe" : it.freshness === "warn" ? "mv-lamp-watch" : "mv-lamp-alert";
-      const fbTag = it.used_fallback ? ` <span class="mv-badge mv-lamp-watch">备源</span>` : "";
+      const fbTag = it.used_fallback ? ` <span class="mv-badge mv-lamp-watch">备</span>` : "";
       return `<tr>
-        <td style="text-align:left"><strong>${it.name}</strong> <span class="mv-muted">${it.id}</span></td>
+        <td style="text-align:left" title="${it.name} (${it.id})"><strong class="mv-cell-trunc">${it.name}</strong><div class="mv-muted mv-cell-sub">${it.id}</div></td>
         <td>${freqLabel(it.freq)}</td>
-        <td>${it.source} <span class="mv-muted">(${it.active_adapter || "—"})</span>${fbTag}</td>
-        <td class="mv-muted">${it.start_date || "—"} ~ ${it.latest_date || "—"}</td>
-        <td>${formatNum(it.latest_value)}</td>
-        <td>${it.lag_days !== null && it.lag_days !== undefined ? `${it.lag_days}天` : "—"}</td>
+        <td title="${it.source} (${it.active_adapter || "—"})"><div class="mv-cell-trunc">${it.source}${fbTag}</div><div class="mv-muted mv-cell-sub">${it.active_adapter || "—"}</div></td>
+        <td class="mv-muted num">${(it.start_date || "—").slice(0, 7)}~${(it.latest_date || "—").slice(0, 7)}</td>
+        <td class="num">${formatNum(it.latest_value)}</td>
+        <td class="num">${it.lag_days !== null && it.lag_days !== undefined ? `${it.lag_days}天` : "—"}</td>
         <td><span class="mv-badge ${slaCls}">${it.freshness}</span></td>
       </tr>`;
     }).join("");

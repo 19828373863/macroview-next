@@ -1,10 +1,13 @@
 /**
- * MacroView Next High-DPI Canvas Chart Engine:
+ * MacroView Next High-DPI Canvas Chart Engine v2.0 (TradingView / FT Grade):
  * - True UTC timestamp X-axis time series (single / dual / multi-series up to 4)
- * - Line, Area (translucent gradient fill), and Bar modes
- * - USREC recession shaded bands, horizontal reference lines, vertical event markers
- * - Interactive crosshair + edge-clamped smart tooltip
- * - 4-quadrant Macro Cycle Clock with non-overlapping pill labels
+ * - Automatic 16% -> 0% vertical gradient area fill on primary line series
+ * - TradingView-style trailing glow dot + right-axis colored current-value tag
+ * - Auto peak/trough extrema micro-annotations with smart edge/tag collision avoidance
+ * - Optional MA moving average overlay & ±1σ / ±2σ mean-reversion statistical bands
+ * - Glassmorphic crosshair tooltip with period delta & window Z-Score
+ * - Mouse drag-to-brush zoom (onBrushZoom) & double-click reset (onResetZoom)
+ * - 4-quadrant Macro Cycle Clock 2.0 with progressive trail opacity & animation playback
  * - 2x Retina research card PNG export with title, subtitle, legend & attribution
  */
 import { formatNum, parseIsoDate } from "./analytics.js";
@@ -29,7 +32,7 @@ function niceBounds(values, includeZero = false) {
     min -= pad;
     max += pad;
   } else {
-    const pad = (max - min) * 0.08;
+    const pad = (max - min) * 0.09;
     min -= pad;
     max += pad;
   }
@@ -48,13 +51,13 @@ export function setupHiDpiCanvas(canvas) {
   return { ctx, w, h, dpr };
 }
 
-function drawPillLabel(ctx, text, x, y, bg, border, fg, align = "left") {
+function drawPillLabel(ctx, text, x, y, bg, border, fg, align = "left", fontSize = 10.5) {
   ctx.save();
-  ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
   const tw = ctx.measureText(text).width;
   const padX = 6;
   const pillW = tw + padX * 2;
-  const pillH = 20;
+  const pillH = fontSize + 8;
   let rx = x;
   if (align === "right") rx = x - pillW;
   else if (align === "center") rx = x - pillW / 2;
@@ -64,7 +67,7 @@ function drawPillLabel(ctx, text, x, y, bg, border, fg, align = "left") {
   ctx.strokeStyle = border;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(rx, ry, pillW, pillH, 6);
+  ctx.roundRect(rx, ry, pillW, pillH, 5);
   ctx.fill();
   ctx.stroke();
 
@@ -75,17 +78,57 @@ function drawPillLabel(ctx, text, x, y, bg, border, fg, align = "left") {
   ctx.restore();
 }
 
+function drawRightPriceTag(ctx, text, xStart, y, bgColor, maxW) {
+  ctx.save();
+  ctx.font = "700 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+  const tw = ctx.measureText(text).width;
+  const pillW = Math.min(maxW - 2, Math.max(40, tw + 10));
+  const pillH = 19;
+  const ry = y - pillH / 2;
+  ctx.fillStyle = bgColor;
+  ctx.beginPath();
+  ctx.roundRect(xStart + 2, ry, pillW, pillH, 4);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, xStart + 2 + pillW / 2, y + 0.5, pillW - 4);
+  ctx.restore();
+}
+
+function lastFinitePoint(values) {
+  for (let i = values.length - 1; i >= 0; i--) {
+    if (values[i] !== null && values[i] !== undefined && Number.isFinite(values[i])) {
+      return { idx: i, val: values[i] };
+    }
+  }
+  return null;
+}
+
+function prevFiniteValue(values, idx) {
+  for (let i = idx - 1; i >= 0; i--) {
+    if (values[i] !== null && values[i] !== undefined && Number.isFinite(values[i])) {
+      return values[i];
+    }
+  }
+  return null;
+}
+
 export function renderTimeSeriesChart(canvas, tooltipEl, config) {
   const { ctx, w, h } = setupHiDpiCanvas(canvas);
   const dates = config.dates || [];
   const timestamps = config.timestamps || [];
   const seriesList = config.series || [];
 
+  const textCol = cssVar("--mv-text", "#0f172a");
   const textMuted = cssVar("--mv-text-muted", "#64748b");
   const gridColor = cssVar("--mv-grid", "rgba(148,163,184,0.22)");
   const recColor = cssVar("--mv-recession", "rgba(148,163,184,0.2)");
   const borderCol = cssVar("--mv-border", "#e2e8f0");
   const surfaceCol = cssVar("--mv-surface", "#ffffff");
+  const warnCol = cssVar("--mv-warn", "#b45309");
+  const brandCol = cssVar("--mv-brand", "#0f172a");
 
   ctx.clearRect(0, 0, w, h);
 
@@ -98,10 +141,13 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
   }
 
   const hasRightAxis = seriesList.some((s) => s.axis === "right");
-  const padL = w < 460 ? 46 : 58;
-  const padR = hasRightAxis ? (w < 460 ? 46 : 58) : 34;
-  const padT = 20;
-  const padB = 34;
+  const showPriceTag = config.showPriceTag !== false;
+  const padL = w < 460 ? 44 : 56;
+  const padR = hasRightAxis
+    ? (w < 460 ? 50 : 62)
+    : (showPriceTag ? (w < 460 ? 50 : 62) : 28);
+  const padT = 22;
+  const padB = 32;
   const plotW = Math.max(40, w - padL - padR);
   const plotH = Math.max(40, h - padT - padB);
 
@@ -119,6 +165,9 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
       if (Number.isFinite(r.value)) leftVals.push(r.value);
     }
   }
+  if (config.bands && Number.isFinite(config.bands.upper1) && Number.isFinite(config.bands.lower1)) {
+    leftVals.push(config.bands.upper1, config.bands.lower1);
+  }
   const leftHasBar = leftSeries.some((s) => s.type === "bar");
   const leftScale = niceBounds(leftVals, leftHasBar);
   const rightScale = hasRightAxis ? niceBounds(rightSeries.flatMap((s) => s.values), false) : null;
@@ -128,6 +177,16 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     rightScale
       ? padT + plotH - ((v - rightScale.min) / (rightScale.max - rightScale.min)) * plotH
       : yLeft(v);
+
+  // Compute primary series mean/std for tooltip Z-score
+  const primaryVals = (seriesList[0]?.values || []).filter((v) => v !== null && Number.isFinite(v));
+  let pMean = null;
+  let pStd = null;
+  if (primaryVals.length >= 4) {
+    pMean = primaryVals.reduce((a, b) => a + b, 0) / primaryVals.length;
+    const pVar = primaryVals.reduce((a, b) => a + (b - pMean) ** 2, 0) / primaryVals.length;
+    pStd = Math.sqrt(pVar);
+  }
 
   // 1) USREC Recession Shaded Bands
   if (config.showRecessions && Array.isArray(config.recessions)) {
@@ -140,6 +199,54 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
       const x2 = xOfTs(Math.min(eTs, maxTs));
       ctx.fillRect(x1, padT, Math.max(2, x2 - x1), plotH);
     }
+  }
+
+  // 1.5) Optional Statistical ±1σ / ±2σ Mean-Reversion Channel
+  if (config.bands && Number.isFinite(config.bands.mean) && config.bands.std > 0) {
+    const clampY = (y) => Math.max(padT, Math.min(padT + plotH, y));
+    const yU2 = clampY(yLeft(config.bands.upper2));
+    const yL2 = clampY(yLeft(config.bands.lower2));
+    const yU1 = clampY(yLeft(config.bands.upper1));
+    const yL1 = clampY(yLeft(config.bands.lower1));
+    const yM = clampY(yLeft(config.bands.mean));
+
+    ctx.save();
+    ctx.fillStyle = "rgba(100, 116, 139, 0.07)";
+    ctx.fillRect(padL, yU2, plotW, Math.max(0, yL2 - yU2));
+    ctx.fillStyle = "rgba(100, 116, 139, 0.12)";
+    ctx.fillRect(padL, yU1, plotW, Math.max(0, yL1 - yU1));
+
+    ctx.strokeStyle = textMuted;
+    ctx.globalAlpha = 0.7;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(padL, yM);
+    ctx.lineTo(padL + plotW, yM);
+    ctx.stroke();
+
+    ctx.setLineDash([2, 4]);
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(padL, yU1);
+    ctx.lineTo(padL + plotW, yU1);
+    ctx.moveTo(padL, yL1);
+    ctx.lineTo(padL + plotW, yL1);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.92;
+    drawPillLabel(
+      ctx,
+      `均值 ${formatNum(config.bands.mean)} (±1σ)`,
+      padL + 6,
+      Math.max(padT + 11, yM - 11),
+      surfaceCol,
+      borderCol,
+      textMuted,
+      "left",
+      10
+    );
+    ctx.restore();
   }
 
   // 2) Horizontal Grid + Y-axis labels
@@ -168,7 +275,7 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     }
   }
 
-  // 3) X-axis Date Labels (edge-aligned so rightmost label never clips)
+  // 3) X-axis Date Labels
   const xTicks = w < 460 ? 4 : 6;
   ctx.fillStyle = textMuted;
   ctx.textBaseline = "top";
@@ -181,7 +288,7 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     ctx.fillText(lbl, x, padT + plotH + 8);
   }
 
-  // 4) Reference Lines (with rounded translucent pill backdrop for crisp legibility)
+  // 4) Reference Lines
   for (const ref of config.refLines || []) {
     if (!Number.isFinite(ref.value)) continue;
     const y = yLeft(ref.value);
@@ -196,7 +303,7 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     ctx.lineTo(padL + plotW, y);
     ctx.stroke();
     if (ref.label) {
-      ctx.globalAlpha = 0.92;
+      ctx.globalAlpha = 0.94;
       drawPillLabel(ctx, ref.label, padL + 6, Math.max(padT + 11, y - 12), surfaceCol, refCol, refCol, "left");
     }
     ctx.restore();
@@ -209,7 +316,7 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     if (Number.isNaN(ts) || ts < minTs || ts > maxTs) continue;
     const x = xOfTs(ts);
     ctx.save();
-    ctx.strokeStyle = cssVar("--mv-warn", "#f59e0b");
+    ctx.strokeStyle = warnCol;
     ctx.setLineDash([4, 3]);
     ctx.lineWidth = 1.3;
     ctx.beginPath();
@@ -221,22 +328,13 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     const lblY = padT + 12 + (evRow % 3) * 22;
     evRow++;
     const align = x > padL + plotW - 110 ? "right" : "left";
-    drawPillLabel(
-      ctx,
-      lbl,
-      align === "right" ? x - 4 : x + 4,
-      lblY,
-      surfaceCol,
-      cssVar("--mv-warn", "#f59e0b"),
-      cssVar("--mv-warn", "#b45309"),
-      align
-    );
+    drawPillLabel(ctx, lbl, align === "right" ? x - 4 : x + 4, lblY, surfaceCol, warnCol, warnCol, align);
     ctx.restore();
   }
 
-  // 6) Plot Series (line / area / bar)
-  for (const s of seriesList) {
-    const color = s.color || cssVar(s.colorVar || "--mv-series-1", "#e4583e");
+  // 6) Plot Series (line / area / bar) with automatic 16% -> 0% soft gradient fill on primary line
+  seriesList.forEach((s, sIdx) => {
+    const color = s.color || cssVar(s.colorVar || "--mv-series-1", "#c2410c");
     const yFn = s.axis === "right" ? yRight : yLeft;
 
     if (s.type === "bar") {
@@ -248,19 +346,19 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
         if (v === null || !Number.isFinite(v)) continue;
         const x = xOfTs(timestamps[i]) - barW / 2;
         const y = yFn(v);
-        ctx.globalAlpha = 0.82;
+        ctx.globalAlpha = 0.84;
         ctx.fillRect(x, Math.min(y, zeroY), barW, Math.max(1, Math.abs(y - zeroY)));
       }
       ctx.globalAlpha = 1;
     } else {
-      // Optional area fill
-      if (s.type === "area") {
+      const shouldFill = s.type === "area" || (sIdx === 0 && seriesList.length <= 2 && s.fill !== false);
+      if (shouldFill) {
         const baseY = padT + plotH;
         const grad = ctx.createLinearGradient(0, padT, 0, baseY);
         grad.addColorStop(0, color);
         grad.addColorStop(1, "rgba(0,0,0,0)");
         ctx.save();
-        ctx.globalAlpha = 0.20;
+        ctx.globalAlpha = s.type === "area" ? 0.22 : 0.15;
         ctx.fillStyle = grad;
         let segStart = -1;
         for (let i = 0; i <= dates.length; i++) {
@@ -285,7 +383,7 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
       }
 
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2.1;
+      ctx.lineWidth = sIdx === 0 ? 2.2 : 1.9;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -306,6 +404,127 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
         }
       }
       ctx.stroke();
+    }
+  });
+
+  // 6.5) Optional Moving Average Overlay Line
+  if (Array.isArray(config.maValues) && config.maValues.length === dates.length) {
+    ctx.save();
+    ctx.strokeStyle = warnCol;
+    ctx.lineWidth = 1.75;
+    ctx.setLineDash([5, 4]);
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < dates.length; i++) {
+      const v = config.maValues[i];
+      if (v === null || !Number.isFinite(v)) {
+        started = false;
+        continue;
+      }
+      const x = xOfTs(timestamps[i]);
+      const y = yLeft(v);
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 7) Trailing Glow Dot + TradingView Right-Axis Colored Price Tag
+  const placedTagYs = [];
+  if (showPriceTag) {
+    const tagCandidates = hasRightAxis
+      ? [leftSeries[0], rightSeries[0]].filter(Boolean)
+      : [seriesList[0]].filter(Boolean);
+
+    for (const s of tagCandidates) {
+      if (s.type === "bar") continue;
+      const last = lastFinitePoint(s.values);
+      if (!last) continue;
+      const color = s.color || cssVar(s.colorVar || "--mv-series-1", "#c2410c");
+      const yFn = s.axis === "right" ? yRight : yLeft;
+      const lx = xOfTs(timestamps[last.idx]);
+      const ly = yFn(last.val);
+
+      // Trailing outer glow + solid dot
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.22;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.beginPath();
+      ctx.arc(lx, ly, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = surfaceCol;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+
+      // Right-axis price pill with collision avoidance
+      let tagY = Math.max(padT + 10, Math.min(padT + plotH - 10, ly));
+      for (const prevY of placedTagYs) {
+        if (Math.abs(tagY - prevY) < 21) {
+          tagY = tagY <= prevY ? Math.max(padT + 10, prevY - 21) : Math.min(padT + plotH - 10, prevY + 21);
+        }
+      }
+      placedTagYs.push(tagY);
+      const valTxt = `${formatNum(last.val, Math.abs(last.val) >= 100 ? 1 : 2)}${s.unit === "%" ? "%" : ""}`;
+      drawRightPriceTag(ctx, valTxt, padL + plotW, tagY, color, padR);
+    }
+  }
+
+  // 8) Auto Peak/Trough Extrema Annotations (when showExtrema: true)
+  if (config.showExtrema && seriesList[0]) {
+    const s0 = seriesList[0];
+    const color0 = s0.color || cssVar(s0.colorVar || "--mv-series-1", "#c2410c");
+    let maxIdx = -1, minIdx = -1;
+    let maxV = -Infinity, minV = Infinity;
+    for (let i = 0; i < s0.values.length; i++) {
+      const v = s0.values[i];
+      if (v === null || !Number.isFinite(v)) continue;
+      if (v > maxV) { maxV = v; maxIdx = i; }
+      if (v < minV) { minV = v; minIdx = i; }
+    }
+    const unitSuff = s0.unit === "%" ? "%" : "";
+    if (maxIdx >= 0 && minIdx >= 0 && Math.abs(maxV - minV) > 1e-6) {
+      const mx = xOfTs(timestamps[maxIdx]);
+      const my = yLeft(maxV);
+      const alignMax = mx > padL + plotW - 105 ? "right" : mx < padL + 80 ? "left" : "center";
+      drawPillLabel(
+        ctx,
+        `▲ 最高 ${formatNum(maxV, Math.abs(maxV) >= 100 ? 1 : 2)}${unitSuff}`,
+        mx,
+        Math.max(padT + 11, my - 13),
+        surfaceCol,
+        color0,
+        textCol,
+        alignMax,
+        10
+      );
+
+      const nx = xOfTs(timestamps[minIdx]);
+      const ny = yLeft(minV);
+      const alignMin = nx > padL + plotW - 105 ? "right" : nx < padL + 80 ? "left" : "center";
+      drawPillLabel(
+        ctx,
+        `▼ 最低 ${formatNum(minV, Math.abs(minV) >= 100 ? 1 : 2)}${unitSuff}`,
+        nx,
+        Math.min(padT + plotH - 11, ny + 14),
+        surfaceCol,
+        borderCol,
+        textMuted,
+        alignMin,
+        10
+      );
     }
   }
 
@@ -330,8 +549,59 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     return lo;
   };
 
+  // Drag-to-brush zoom state
+  let dragStartIdx = -1;
+  let dragStartX = 0;
+  let isDragging = false;
+
+  const onDown = (e) => {
+    if (!config.onBrushZoom || e.button !== 0) return;
+    const idx = findNearestIndex(e.clientX);
+    if (idx < 0) return;
+    const rect = canvas.getBoundingClientRect();
+    dragStartIdx = idx;
+    dragStartX = Math.max(padL, Math.min(padL + plotW, e.clientX - rect.left));
+    isDragging = true;
+    if (tooltipEl) tooltipEl.classList.add("hidden");
+  };
+
+  const onUp = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    ctx.putImageData(baseImage, 0, 0);
+    const rect = canvas.getBoundingClientRect();
+    const endX = Math.max(padL, Math.min(padL + plotW, e.clientX - rect.left));
+    if (Math.abs(endX - dragStartX) >= 14) {
+      const endIdx = findNearestIndex(e.clientX);
+      if (endIdx >= 0 && dragStartIdx >= 0 && Math.abs(endIdx - dragStartIdx) >= 2) {
+        const lo = Math.min(dragStartIdx, endIdx);
+        const hi = Math.max(dragStartIdx, endIdx);
+        config.onBrushZoom(dates[lo], dates[hi]);
+      }
+    }
+    dragStartIdx = -1;
+  };
+
   const onMove = (e) => {
     const pt = e.touches ? e.touches[0] : e;
+    if (isDragging) {
+      const rect = canvas.getBoundingClientRect();
+      const curX = Math.max(padL, Math.min(padL + plotW, pt.clientX - rect.left));
+      ctx.putImageData(baseImage, 0, 0);
+      const rx = Math.min(dragStartX, curX);
+      const rw = Math.abs(curX - dragStartX);
+      ctx.save();
+      ctx.fillStyle = brandCol;
+      ctx.globalAlpha = 0.14;
+      ctx.fillRect(rx, padT, rw, plotH);
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = brandCol;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(rx, padT, rw, plotH);
+      ctx.restore();
+      return;
+    }
+
     const idx = findNearestIndex(pt.clientX);
     if (idx < 0) {
       onLeave();
@@ -351,32 +621,62 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
     ctx.restore();
 
     const rowsHtml = [];
-    for (const s of seriesList) {
+    seriesList.forEach((s, sIdx) => {
       const v = s.values[idx];
-      const color = s.color || cssVar(s.colorVar || "--mv-series-1", "#e4583e");
+      const color = s.color || cssVar(s.colorVar || "--mv-series-1", "#c2410c");
+      let deltaTag = "";
       if (v !== null && Number.isFinite(v)) {
         const y = s.axis === "right" ? yRight(v) : yLeft(v);
         ctx.beginPath();
-        ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+        ctx.arc(x, y, 4.4, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
         ctx.strokeStyle = surfaceCol;
         ctx.lineWidth = 1.8;
         ctx.stroke();
+
+        const pv = prevFiniteValue(s.values, idx);
+        if (pv !== null) {
+          const d = v - pv;
+          const sign = d > 0 ? "+" : "";
+          deltaTag = ` <span class="mv-muted" style="font-size:10.5px">(${sign}${formatNum(d, Math.abs(d) >= 100 ? 1 : 2)})</span>`;
+        }
       }
       rowsHtml.push(
         `<div class="mv-tooltip-row">` +
           `<span><i class="mv-legend-dot" style="background:${color}"></i>${s.name}</span>` +
-          `<strong class="num">${v !== null && Number.isFinite(v) ? `${formatNum(v)} ${s.unit || ""}` : "—"}</strong>` +
+          `<strong class="num">${v !== null && Number.isFinite(v) ? `${formatNum(v)} ${s.unit || ""}` : "—"}${deltaTag}</strong>` +
+        `</div>`
+      );
+      if (sIdx === 0 && v !== null && Number.isFinite(v) && pStd && pStd > 1e-6) {
+        const z = (v - pMean) / pStd;
+        const zSign = z > 0 ? "+" : "";
+        rowsHtml.push(
+          `<div class="mv-tooltip-row mv-muted" style="font-size:11px">` +
+            `<span>窗口 Z-Score 偏离</span>` +
+            `<span class="num">${zSign}${z.toFixed(2)}σ</span>` +
+          `</div>`
+        );
+      }
+    });
+
+    if (Array.isArray(config.maValues) && Number.isFinite(config.maValues[idx])) {
+      rowsHtml.push(
+        `<div class="mv-tooltip-row">` +
+          `<span><i class="mv-legend-dot" style="background:${warnCol}"></i>${config.maLabel || "移动均线"}</span>` +
+          `<strong class="num">${formatNum(config.maValues[idx])}</strong>` +
         `</div>`
       );
     }
 
     if (tooltipEl) {
-      tooltipEl.innerHTML = `<div class="mv-tooltip-date num">${dates[idx]}</div>${rowsHtml.join("")}`;
+      const hintLine = config.onBrushZoom
+        ? `<div class="mv-muted" style="font-size:10px;margin-top:4px;opacity:0.8">拖拽框选局部放大 · 双击还原</div>`
+        : "";
+      tooltipEl.innerHTML = `<div class="mv-tooltip-date num">${dates[idx]}</div>${rowsHtml.join("")}${hintLine}`;
       tooltipEl.classList.remove("hidden");
-      const tw = tooltipEl.offsetWidth || 200;
-      const th = tooltipEl.offsetHeight || 80;
+      const tw = tooltipEl.offsetWidth || 215;
+      const th = tooltipEl.offsetHeight || 90;
       let left = x + 14;
       if (left + tw > w - 8) left = Math.max(8, x - tw - 14);
       const top = Math.max(8, Math.min(padT + 14, h - th - 8));
@@ -386,27 +686,38 @@ export function renderTimeSeriesChart(canvas, tooltipEl, config) {
   };
 
   const onLeave = () => {
+    if (isDragging) {
+      isDragging = false;
+      dragStartIdx = -1;
+    }
     ctx.putImageData(baseImage, 0, 0);
     if (tooltipEl) tooltipEl.classList.add("hidden");
   };
 
+  canvas.style.cursor = config.onBrushZoom ? "crosshair" : "default";
+  canvas.onmousedown = onDown;
+  canvas.onmouseup = onUp;
   canvas.onmousemove = onMove;
   canvas.onmouseleave = onLeave;
   canvas.ontouchmove = onMove;
   canvas.ontouchend = onLeave;
+  canvas.ondblclick = () => {
+    if (config.onResetZoom) config.onResetZoom();
+  };
 
   return { padL, padR, padT, padB, plotW, plotH, w, h };
 }
 
 /**
- * Draw 4-quadrant Macro Cycle Clock trajectory with non-overlapping pill labels.
+ * Draw 4-quadrant Macro Cycle Clock 2.0 with progressive trail opacity & animation playback.
  */
-export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both") {
+export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both", options = {}) {
   const { ctx, w, h } = setupHiDpiCanvas(canvas);
   const textCol = cssVar("--mv-text", "#0f172a");
   const textMuted = cssVar("--mv-text-muted", "#64748b");
   const borderCol = cssVar("--mv-border", "#e2e8f0");
   const surfaceCol = cssVar("--mv-surface", "#ffffff");
+  const stepCount = Number.isFinite(options.stepCount) ? options.stepCount : null;
 
   ctx.clearRect(0, 0, w, h);
 
@@ -423,10 +734,10 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both") 
   });
 
   const quads = [
-    { x: cx, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(239, 68, 68, 0.06)", label: "过热 Overheat", lx: pad + plotW - 8, ly: pad + 14, align: "right" },
-    { x: pad, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(245, 158, 11, 0.06)", label: "滞胀 Stagflation", lx: pad + 8, ly: pad + 14, align: "left" },
-    { x: pad, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(59, 130, 246, 0.06)", label: "衰退 Reflation", lx: pad + 8, ly: pad + plotH - 10, align: "left" },
-    { x: cx, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(16, 185, 129, 0.06)", label: "复苏 Recovery", lx: pad + plotW - 8, ly: pad + plotH - 10, align: "right" },
+    { x: cx, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(194, 65, 12, 0.06)", label: "过热 Overheat", lx: pad + plotW - 8, ly: pad + 14, align: "right" },
+    { x: pad, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(180, 83, 9, 0.06)", label: "滞胀 Stagflation", lx: pad + 8, ly: pad + 14, align: "left" },
+    { x: pad, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(29, 78, 216, 0.06)", label: "衰退 Reflation", lx: pad + 8, ly: pad + plotH - 10, align: "left" },
+    { x: cx, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(15, 118, 110, 0.06)", label: "复苏 Recovery", lx: pad + plotW - 8, ly: pad + plotH - 10, align: "right" },
   ];
 
   ctx.font = "600 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -462,51 +773,65 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both") 
   ctx.restore();
 
   const activeList = [];
-  if ((mode === "both" || mode === "cn") && trails.cn?.length) activeList.push(trails.cn);
-  if ((mode === "both" || mode === "us") && trails.us?.length) activeList.push(trails.us);
+  if ((mode === "both" || mode === "cn") && trails.cn?.length) {
+    activeList.push(stepCount ? trails.cn.slice(0, Math.max(1, stepCount)) : trails.cn);
+  }
+  if ((mode === "both" || mode === "us") && trails.us?.length) {
+    activeList.push(stepCount ? trails.us.slice(0, Math.max(1, stepCount)) : trails.us);
+  }
 
   const hitNodes = [];
   const endLabels = [];
 
   for (const trail of activeList) {
-    const color = cssVar(trail[0].colorVar, "#e4583e");
+    const color = cssVar(trail[0].colorVar, "#c2410c");
     const pts = trail.map((node) => ({ ...node, ...toPx(node.x, node.y) }));
+    const n = pts.length;
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    pts.forEach((p, idx) => {
-      if (idx === 0) ctx.moveTo(p.px, p.py);
-      else ctx.lineTo(p.px, p.py);
-    });
-    ctx.stroke();
+    // Progressive comet-tail segments (older quarters softer, recent quarters vivid)
+    for (let i = 1; i < n; i++) {
+      const progress = i / Math.max(1, n - 1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.25 + 0.75 * progress;
+      ctx.lineWidth = 1.4 + 1.3 * progress;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].px, pts[i - 1].py);
+      ctx.lineTo(pts[i].px, pts[i].py);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     pts.forEach((p, idx) => {
-      const isLast = idx === pts.length - 1;
-      const r = isLast ? 6.5 : 3.5;
+      const isLast = idx === n - 1;
+      const progress = (idx + 1) / Math.max(1, n);
+      const r = isLast ? 6.5 : n > 16 ? 2.5 : 3.4;
 
       if (isLast) {
         ctx.beginPath();
-        ctx.arc(p.px, p.py, 11, 0, Math.PI * 2);
+        ctx.arc(p.px, p.py, 12, 0, Math.PI * 2);
         ctx.fillStyle = color;
-        ctx.globalAlpha = 0.2;
+        ctx.globalAlpha = 0.22;
         ctx.fill();
         ctx.globalAlpha = 1;
       }
 
+      ctx.save();
+      ctx.globalAlpha = isLast ? 1 : 0.35 + 0.65 * progress;
       ctx.beginPath();
       ctx.arc(p.px, p.py, r, 0, Math.PI * 2);
       ctx.fillStyle = isLast ? color : surfaceCol;
       ctx.fill();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = isLast ? 2 : 1.5;
       ctx.stroke();
+      ctx.restore();
 
-      // Only draw start & end pill labels with generous 14px gap so pill never touches circle
-      if (idx === 0) {
+      if (idx === 0 && n >= 2) {
         const align = p.px > cx ? "left" : "right";
-        const offsetX = align === "left" ? 14 : -14;
-        const offsetY = p.py > cy ? 14 : -14;
+        const offsetX = align === "left" ? 12 : -12;
+        const offsetY = p.py > cy ? 13 : -13;
         drawPillLabel(
           ctx,
           `${p.country}起 ${p.shortQ}`,
@@ -515,7 +840,8 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both") 
           surfaceCol,
           borderCol,
           textMuted,
-          align
+          align,
+          10
         );
       }
       if (isLast) {
@@ -525,7 +851,6 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both") 
     });
   }
 
-  // Place end labels with automatic collision avoidance when China & US endpoints are close
   if (endLabels.length === 2) {
     const [a, b] = endLabels;
     const close = Math.hypot(a.p.px - b.p.px, a.p.py - b.p.py) < 70;
@@ -581,7 +906,6 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both") 
 
 /**
  * Export chart Canvas as a crisp 2x Retina research card PNG.
- * Supports either (canvas, filename, titleText, watermarkText) or (canvas, filename, { title, subtitle, legendItems, watermark }).
  */
 export function exportCanvasPng(canvas, filename, titleOrOpts = "", watermarkText = "MacroView Next") {
   const opts =
@@ -607,7 +931,7 @@ export function exportCanvasPng(canvas, filename, titleOrOpts = "", watermarkTex
   let curY = 24;
   if (opts.title) {
     ctx.fillStyle = cssVar("--mv-text", "#0f172a");
-    ctx.font = "700 30px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = "700 30px Georgia, 'Songti SC', serif";
     ctx.textBaseline = "top";
     ctx.fillText(opts.title, padX, curY);
     curY += titleH;
@@ -625,7 +949,7 @@ export function exportCanvasPng(canvas, filename, titleOrOpts = "", watermarkTex
     ctx.textBaseline = "middle";
     const ly = curY + 14;
     for (const item of opts.legendItems) {
-      ctx.fillStyle = item.color || "#1677ff";
+      ctx.fillStyle = item.color || "#1d4ed8";
       ctx.fillRect(lx, ly - 7, 14, 14);
       lx += 20;
       ctx.fillStyle = cssVar("--mv-text", "#0f172a");
@@ -656,7 +980,6 @@ export function exportCanvasPng(canvas, filename, titleOrOpts = "", watermarkTex
 
 /**
  * Interactive -12M to +12M Lead-Lag Cross-Correlation Bar Chart.
- * Clicking any bar triggers onSelectLag(lag).
  */
 export function renderLeadLagBarChart(canvas, tooltipEl, scanResult, selectedLag, onSelectLag) {
   const { ctx, w, h } = setupHiDpiCanvas(canvas);
@@ -665,10 +988,10 @@ export function renderLeadLagBarChart(canvas, tooltipEl, scanResult, selectedLag
   const textCol = cssVar("--mv-text", "#0f172a");
   const textMuted = cssVar("--mv-text-muted", "#64748b");
   const gridCol = cssVar("--mv-grid", "rgba(148,163,184,0.22)");
-  const brandCol = cssVar("--mv-brand", "#1677ff");
-  const posCol = cssVar("--mv-series-1", "#e4583e");
-  const negCol = cssVar("--mv-series-2", "#1677ff");
-  const warnCol = cssVar("--mv-warn", "#f59e0b");
+  const brandCol = cssVar("--mv-brand", "#0f172a");
+  const posCol = cssVar("--mv-series-1", "#c2410c");
+  const negCol = cssVar("--mv-series-2", "#1d4ed8");
+  const warnCol = cssVar("--mv-warn", "#b45309");
 
   ctx.clearRect(0, 0, w, h);
   if (!lags.length) return;
@@ -682,7 +1005,6 @@ export function renderLeadLagBarChart(canvas, tooltipEl, scanResult, selectedLag
   const yOf = (r) => padT + plotH / 2 - (r * plotH) / 2;
   const zeroY = yOf(0);
 
-  // Gridlines at -1, -0.5, 0, +0.5, +1
   ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
   for (const val of [-1, -0.5, 0, 0.5, 1]) {
     const y = yOf(val);
@@ -745,7 +1067,6 @@ export function renderLeadLagBarChart(canvas, tooltipEl, scanResult, selectedLag
       }
     }
 
-    // X-axis tick labels every 3 months + 0
     if (item.lag % 3 === 0) {
       ctx.fillStyle = isZero ? textCol : textMuted;
       ctx.font = isZero ? "700 11px sans-serif" : "10.5px sans-serif";
@@ -795,7 +1116,7 @@ export function renderLeadLagBarChart(canvas, tooltipEl, scanResult, selectedLag
 export function renderAnalogPathsChart(canvas, tooltipEl, config) {
   const { ctx, w, h } = setupHiDpiCanvas(canvas);
   const horizon = config.horizon || 12;
-  const paths = config.paths || []; // [{ name, values, color, dashed }] 
+  const paths = config.paths || [];
   const unit = config.unit || "%";
   const textMuted = cssVar("--mv-text-muted", "#64748b");
   const gridCol = cssVar("--mv-grid", "rgba(148,163,184,0.22)");
@@ -831,7 +1152,6 @@ export function renderAnalogPathsChart(canvas, tooltipEl, config) {
     ctx.fillText(`${v > 0 ? "+" : ""}${formatNum(v, 1)}`, padL - 6, y);
   }
 
-  // Zero line
   const y0 = yOf(0);
   ctx.save();
   ctx.strokeStyle = textMuted;
@@ -907,7 +1227,7 @@ export function renderAnalogPathsChart(canvas, tooltipEl, config) {
 export function renderYieldCurveChart(canvas, tooltipEl, config) {
   const { ctx, w, h } = setupHiDpiCanvas(canvas);
   const tenors = config.tenors || ["隔夜利率", "2年期", "10年期", "30年期"];
-  const curves = config.curves || []; // [{ name, values, color, dash }] 
+  const curves = config.curves || [];
   const textMuted = cssVar("--mv-text-muted", "#64748b");
   const gridCol = cssVar("--mv-grid", "rgba(148,163,184,0.22)");
   const surfaceCol = cssVar("--mv-surface", "#ffffff");
@@ -930,7 +1250,10 @@ export function renderYieldCurveChart(canvas, tooltipEl, config) {
     const v = bounds.min + ((bounds.max - bounds.min) * i) / 4;
     const y = yOf(v);
     ctx.strokeStyle = gridCol;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL + plotW, y);
+    ctx.stroke();
     ctx.fillStyle = textMuted; ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.fillText(`${v.toFixed(2)}%`, padL - 6, y);
   }

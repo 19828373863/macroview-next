@@ -55,7 +55,11 @@ def normalize_date(raw: Any, freq: str) -> Optional[str]:
 
 
 def evaluate_freshness(
-    latest_date: str, freq: str, today: Optional[date] = None
+    latest_date: str,
+    freq: str,
+    today: Optional[date] = None,
+    warn_days: Optional[int] = None,
+    stale_days: Optional[int] = None,
 ) -> Tuple[int, str]:
     ref_today = today or datetime.utcnow().date()
     try:
@@ -63,7 +67,9 @@ def evaluate_freshness(
     except ValueError:
         return (9999, "stale")
     lag_days = max(0, (ref_today - dt).days)
-    fresh_max, warn_max = FRESHNESS_SLA_DAYS.get(freq, (70, 115))
+    default_fresh, default_warn = FRESHNESS_SLA_DAYS.get(freq, (70, 115))
+    fresh_max = int(warn_days) if warn_days is not None else default_fresh
+    warn_max = int(stale_days) if stale_days is not None else default_warn
     if lag_days <= fresh_max:
         return (lag_days, "fresh")
     if lag_days <= warn_max:

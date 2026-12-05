@@ -193,7 +193,12 @@ def run_pipeline(
                         existing.get("updated_at", now_iso),
                         "cached",
                     )
-                    lag_days, sla = evaluate_freshness(existing_points[-1][0], str(spec["freq"]))
+                    lag_days, sla = evaluate_freshness(
+                        existing_points[-1][0],
+                        str(spec["freq"]),
+                        warn_days=spec.get("sla_warn_days"),
+                        stale_days=spec.get("sla_stale_days"),
+                    )
                     health_by_id[ind_id] = {
                         "id": ind_id,
                         "name": spec["name"],
@@ -243,7 +248,12 @@ def run_pipeline(
                 if used_fb:
                     fallback_count += 1
                 record_adapter(active_adapter, True, ms)
-                lag_days, sla = evaluate_freshness(points[-1][0], str(spec["freq"]))
+                lag_days, sla = evaluate_freshness(
+                    points[-1][0],
+                    str(spec["freq"]),
+                    warn_days=spec.get("sla_warn_days"),
+                    stale_days=spec.get("sla_stale_days"),
+                )
                 health_by_id[ind_id] = {
                     "id": ind_id,
                     "name": spec["name"],
@@ -281,7 +291,12 @@ def run_pipeline(
                         existing.get("updated_at", now_iso),
                         "cached",
                     )
-                    lag_days, sla = evaluate_freshness(existing_points[-1][0], str(spec["freq"]))
+                    lag_days, sla = evaluate_freshness(
+                        existing_points[-1][0],
+                        str(spec["freq"]),
+                        warn_days=spec.get("sla_warn_days"),
+                        stale_days=spec.get("sla_stale_days"),
+                    )
                     health_by_id[ind_id] = {
                         "id": ind_id,
                         "name": spec["name"],
@@ -347,7 +362,12 @@ def run_pipeline(
                     "cached",
                 )
                 if ind_id not in health_by_id:
-                    lag_days, sla = evaluate_freshness(existing_points[-1][0], str(spec["freq"]))
+                    lag_days, sla = evaluate_freshness(
+                        existing_points[-1][0],
+                        str(spec["freq"]),
+                        warn_days=spec.get("sla_warn_days"),
+                        stale_days=spec.get("sla_stale_days"),
+                    )
                     primary_adapter = str((spec.get("upstream") or {}).get("adapter") or "")
                     health_by_id[ind_id] = {
                         "id": ind_id,

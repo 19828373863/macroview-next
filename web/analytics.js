@@ -195,6 +195,68 @@ export function computeSeriesStats(values) {
   return { mean, min, max, latest, prev, streak, direction, count: valid.length };
 }
 
+/**
+ * Simple moving average over the last `period` finite observations.
+ */
+export function computeMovingAverage(values, period = 6) {
+  const n = Math.max(2, Number(period) || 6);
+  const out = new Array(values.length).fill(null);
+  const win = [];
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) {
+      out[i] = null;
+      continue;
+    }
+    const num = Number(v);
+    win.push(num);
+    sum += num;
+    if (win.length > n) sum -= win.shift();
+    if (win.length >= Math.min(n, 3)) {
+      out[i] = Number((sum / win.length).toFixed(4));
+    }
+  }
+  return out;
+}
+
+/**
+ * Compute mean & standard deviation bands (±1σ, ±2σ) for a window of values.
+ */
+export function computeStatsBands(values) {
+  const valid = values.filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+  if (valid.length < 3) return null;
+  const mean = valid.reduce((a, b) => a + b, 0) / valid.length;
+  const variance = valid.reduce((a, b) => a + (b - mean) ** 2, 0) / valid.length;
+  const std = Math.sqrt(variance);
+  return {
+    mean: Number(mean.toFixed(4)),
+    std: Number(std.toFixed(4)),
+    upper1: Number((mean + std).toFixed(4)),
+    lower1: Number((mean - std).toFixed(4)),
+    upper2: Number((mean + 2 * std).toFixed(4)),
+    lower2: Number((mean - 2 * std).toFixed(4)),
+  };
+}
+
+/**
+ * Normalize a series so its first finite non-zero value in the window equals 100.
+ */
+export function normalizeBase100(values) {
+  let base = null;
+  for (const v of values) {
+    if (v !== null && v !== undefined && Number.isFinite(Number(v)) && Math.abs(Number(v)) > 1e-9) {
+      base = Number(v);
+      break;
+    }
+  }
+  if (base === null) return values.map(() => null);
+  return values.map((v) => {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return null;
+    return Number(((Number(v) / base) * 100).toFixed(2));
+  });
+}
+
 export function computeInstantInsights(primaryMeta, compareMeta, aligned, mode, derivedValues) {
   const activeVals = (mode === "spread" || mode === "ratio") && derivedValues ? derivedValues : aligned.primary;
   const stats = computeSeriesStats(activeVals);
