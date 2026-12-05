@@ -74,14 +74,27 @@ def build_ops_digest(
         lines.append(f"\n⚠️ 异常告警 ({len(alerts)} 项):")
         for a in alerts[:6]:
             lines.append(f"- {a.get('name')} ({a.get('id')}): fails={a.get('consecutive_failures', 0)}, sla={a.get('freshness')}")
+    def _fmt_val(v: Any) -> str:
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return str(v)
+        if abs(f) >= 1000:
+            s = f"{f:,.2f}"
+        else:
+            s = f"{f:.2f}"
+        if "." in s:
+            s = s.rstrip("0").rstrip(".")
+        return s
+
     if top_highs:
         lines.append("\n🔺 近 5 年极高位异动 (≥95% 分位):")
         for x in top_highs:
-            lines.append(f"- {x['name']}: {x['latest_value']} {x['unit']} ({x['percentile_5y']}%)")
+            lines.append(f"- {x['name']}: {_fmt_val(x['latest_value'])} {x['unit']} ({x['percentile_5y']:.1f}%)")
     if top_lows:
         lines.append("\n🔻 近 5 年极低位异动 (≤5% 分位):")
         for x in top_lows:
-            lines.append(f"- {x['name']}: {x['latest_value']} {x['unit']} ({x['percentile_5y']}%)")
+            lines.append(f"- {x['name']}: {_fmt_val(x['latest_value'])} {x['unit']} ({x['percentile_5y']:.1f}%)")
 
     return {
         "generated_at": ts,

@@ -1,0 +1,17 @@
+{
+  "name": "MacroView Next — 机构级宏观经济数据工作台",
+  "short_name": "MacroView",
+  "description": "零后端、零外链 CDN 的现代宏观经济研究终端：100 项官方指标、13 大机构模型、80 国主权风险与 PK 对比、31 省瓦片地图与宏观学院。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f3ee",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./web/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

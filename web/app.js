@@ -243,8 +243,10 @@ async function openEncyclopediaModal() {
   setTimeout(() => searchEl.focus(), 30);
 }
 
+let lastCmdClosedAt = 0;
+
 async function openCommandPalette() {
-  if (!commandDialog) return;
+  if (!commandDialog || Date.now() - lastCmdClosedAt < 250) return;
   const [manifest, globalData, provData] = await Promise.all([
     store.loadManifest().catch(() => ({ indicators: [] })),
     store.loadGlobalEconomy().catch(() => null),
@@ -382,7 +384,7 @@ async function openCommandPalette() {
     </div>
     <div id="cmdList" class="mv-cmd-list" role="listbox"></div>
     <div class="mv-cmd-foot">
-      <span class="mv-muted num">共索引 ${allItems.length} 条全域对象（指标/模型/课程/经济体/省市/指令）</span>
+      <span class="mv-muted num">共索引 ${allItems.length} 条全域对象 · 1-6 切视图 · / 搜指标 · ? 百科 · 画布拖拽缩放/双击还原</span>
       <span class="mv-muted">↑↓ 选择 · Enter 直达 · Esc 关闭</span>
     </div>
   `;
@@ -392,6 +394,7 @@ async function openCommandPalette() {
 
   const executeItem = (item) => {
     if (!item) return;
+    lastCmdClosedAt = Date.now();
     inputEl.blur();
     if (commandDialog.open) commandDialog.close();
     setTimeout(() => item.run(), 0);
@@ -461,7 +464,7 @@ async function openCommandPalette() {
       }
     } else if (e.key === "Enter") {
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       executeItem(filtered[activeIdx]);
     }
   };
@@ -875,7 +878,10 @@ function initShell() {
   document.querySelectorAll(".mv-theme-btn").forEach((btn) => {
     btn.addEventListener("click", () => applyTheme(btn.dataset.themeTarget));
   });
-  document.getElementById("btnOpenCmdPalette")?.addEventListener("click", () => openCommandPalette());
+  document.getElementById("btnOpenCmdPalette")?.addEventListener("click", (e) => {
+    e.currentTarget?.blur?.();
+    openCommandPalette();
+  });
   document.getElementById("btnOpenEncyclopedia")?.addEventListener("click", () => openEncyclopediaModal());
   document.getElementById("btnOpenReport")?.addEventListener("click", () => openReportModal());
   document.getElementById("btnHealthMonitor")?.addEventListener("click", () => openHealthModal());

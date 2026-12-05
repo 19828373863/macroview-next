@@ -2,8 +2,8 @@
  * View 3: Global Top-80 Regional Treemap Atlas + Heat Matrix + 60fps GDP Bar Chart Race
  *       + China 31-Province Pure SVG Geographic Tile Cartogram (9x8) & Bubble Scatter
  */
-import { formatNum } from "../analytics.js";
-import { cssVar, setupHiDpiCanvas } from "../charts.js";
+import { formatNum, parseIsoDate } from "../analytics.js";
+import { cssVar, renderTimeSeriesChart, setupHiDpiCanvas } from "../charts.js";
 import { store } from "../store.js";
 
 const GLOBAL_GROUPS = [
@@ -152,6 +152,7 @@ export async function mountGlobalView(container, ctx) {
     <div class="mv-subtabs-bar">
       <div class="mv-seg" id="globalSubSeg">
         <button type="button" class="mv-seg-btn active" data-sub="matrix">🌍 全球树图与百国矩阵</button>
+        <button type="button" class="mv-seg-btn" data-sub="sovereign">🌐 全球主权风险与多国 PK</button>
         <button type="button" class="mv-seg-btn" data-sub="race">🏁 1980–最新 GDP 动态排位赛</button>
         <button type="button" class="mv-seg-btn" data-sub="provinces">🗺 中国 31 省市瓦片地图 (2025)</button>
       </div>
@@ -1187,10 +1188,453 @@ export async function mountGlobalView(container, ctx) {
     drawProvTable();
   };
 
+  // ==================== SUBVIEW 3.4: SOVEREIGN DEBT x MISERY RADAR + 2-4 COUNTRY PK ====================
+  const renderSovereignPkSub = () => {
+    cleanupSub();
+    if (!globalData?.countries?.length) {
+      subRoot.innerHTML = `<div class="mv-card mv-stage-card"><h2>全球主权数据暂未就绪</h2></div>`;
+      return;
+    }
+
+    const countries = globalData.countries;
+    const byIso = new Map(countries.map((c) => [c.iso3, c]));
+    const latestYear = globalData.latest_year || 2025;
+    subMeta.textContent = `来源：${globalData.source} · 80 国主权风险象限与多维 PK (${latestYear})`;
+
+    const PK_PRESETS = [
+      { key: "ch_us_jp_in", label: "中 / 美 / 日 / 印", list: ["CHN", "USA", "JPN", "IND"] },
+      { key: "g7", label: "G7 四强", list: ["USA", "DEU", "JPN", "GBR"] },
+      { key: "brics", label: "金砖四国", list: ["CHN", "IND", "BRA", "ZAF"] },
+      { key: "east_asia", label: "东亚三强", list: ["CHN", "JPN", "KOR"] },
+      { key: "eu4", label: "欧洲四强", list: ["DEU", "GBR", "FRA", "ITA"] },
+    ];
+    const PK_COLORS = ["#c2410c", "#1d4ed8", "#0f766e", "#7c3aed"];
+    const PK_COLOR_VARS = ["--mv-series-1", "--mv-series-2", "--mv-series-3", "--mv-series-4"];
+
+    let pkList = ["CHN", "USA", "JPN", "IND"].filter((iso) => byIso.has(iso));
+
+    // Pre-compute plotted sovereign risk points (countries with finite debt_gdp, cpi, unemp)
+    const riskPoints = countries
+      .map((c) => {
+        const l = c.latest || {};
+        const misery = Number.isFinite(l.cpi) && Number.isFinite(l.unemp) ? Number((l.cpi + l.unemp).toFixed(2)) : null;
+        return {
+          c,
+          debt: Number.isFinite(l.debt_gdp) ? l.debt_gdp : null,
+          misery,
+          gdp: Number.isFinite(l.gdp_usd_bn) ? l.gdp_usd_bn : 0,
+        };
+      })
+      .filter((p) => p.debt !== null && p.misery !== null);
+
+    const top12RiskIsos = new Set(
+      [...riskPoints].sort((a, b) => b.gdp - a.gdp).slice(0, 12).map((p) => p.c.iso3)
+    );
+    const missingDebtTop = countries
+      .filter((c) => !Number.isFinite(c.latest?.debt_gdp))
+      .slice(0, 6)
+      .map((c) => c.name_zh);
+
+    subRoot.innerHTML = `
+      <section class="mv-card" style="margin-bottom:16px">
+        <div class="mv-clock-head">
+          <div>
+            <h2>全球 80 国「主权债务/GDP × 经济痛苦指数」四象限风险雷达</h2>
+            <span class="mv-muted">痛苦指数 = CPI 通胀 + 失业率 · 气泡面积 = 名义 GDP · 虚线锚点：债务 80% / 痛苦指数 10% · 点击气泡直接加入下方 PK</span>
+          </div>
+          <div class="mv-race-legend">
+            ${["亚洲", "欧洲", "美洲", "非洲", "大洋洲"].map((r) => `<span><i class="mv-legend-dot" style="background:${REGION_COLORS[r]}"></i>${r}</span>`).join("")}
+          </div>
+        </div>
+        <div class="mv-chart-wrap" id="sovWrap" style="height:375px">
+          <canvas id="sovCanvas"></canvas>
+          <div id="sovTip" class="mv-tooltip hidden"></div>
+        </div>
+        <p class="mv-muted" style="margin:8px 0 0;font-size:11.5px">
+          当前气泡图覆盖 ${riskPoints.length} 个披露中央政府债务率的经济体（横轴截断上限 180%、纵轴截断上限 35% 以防极端高通胀国压缩主体分布）；World Bank 暂未披露中央政府债务口径的国家（如 ${missingDebtTop.join("、")} 等）可直接在下方 PK 对比台选中对比其余维度。
+        </p>
+      </section>
+
+      <section class="mv-card">
+        <div class="mv-clock-head">
+          <div>
+            <h2>⚖️ 多国横向 PK 对比台（2–4 国同屏 7 维画像）</h2>
+            <span class="mv-muted">选择经典组合或从 80 国下拉自由增删，同屏对比 7 维标准化雷达、15 年实际 GDP 增速与全指标优劣高亮</span>
+          </div>
+          <div class="mv-btn-group">
+            <select id="selAddPk" class="mv-select" style="min-width:165px">
+              <option value="">＋ 添加经济体到 PK…</option>
+              ${countries.map((c) => `<option value="${c.iso3}">${c.name_zh} (${c.iso3})</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="mv-preset-bar" id="pkPresetBar" style="margin-bottom:10px">
+          <span class="mv-muted" style="font-weight:600">经典组合：</span>
+          ${PK_PRESETS.map((p) => `<button type="button" class="mv-preset-chip" data-pkp="${p.key}">${p.label}</button>`).join("")}
+        </div>
+
+        <div id="pkActiveChips" class="mv-btn-group" style="margin-bottom:12px"></div>
+
+        <div class="mv-pk-grid">
+          <div class="mv-pk-radar-wrap">
+            <strong style="font-size:13px;margin-bottom:4px">7 维综合宏观竞争力雷达（标准化 0–100）</strong>
+            <div id="pkRadarHost" style="width:100%;display:flex;justify-content:center"></div>
+            <div id="pkRadarLegend" class="mv-inline-legend" style="justify-content:center;margin-top:6px"></div>
+          </div>
+          <div class="mv-quad-box" style="padding:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+              <strong style="margin:0;font-size:13.5px">近 15 年实际 GDP 增速轨迹对比 (${latestYear - 14}–${latestYear})</strong>
+              <span class="mv-muted" style="font-size:11.5px">年度不变价同比 (%)</span>
+            </div>
+            <div class="mv-chart-wrap" id="pkGrowthWrap" style="height:290px">
+              <canvas id="pkGrowthCanvas"></canvas>
+              <div id="pkGrowthTip" class="mv-tooltip hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mv-table-scroll">
+          <table class="mv-table" id="pkTable"></table>
+        </div>
+      </section>
+    `;
+
+    const sovCanvas = subRoot.querySelector("#sovCanvas");
+    const sovTip = subRoot.querySelector("#sovTip");
+    const pkGrowthCanvas = subRoot.querySelector("#pkGrowthCanvas");
+    const pkGrowthTip = subRoot.querySelector("#pkGrowthTip");
+
+    const drawSovereignScatter = () => {
+      const { ctx: c, w, h } = setupHiDpiCanvas(sovCanvas);
+      const textCol = cssVar("--mv-text", "#0f172a");
+      const textMuted = cssVar("--mv-text-muted", "#64748b");
+      const gridCol = cssVar("--mv-grid", "rgba(148,163,184,0.22)");
+      const surfaceCol = cssVar("--mv-surface", "#ffffff");
+      const warnCol = cssVar("--mv-warn", "#b45309");
+      c.clearRect(0, 0, w, h);
+
+      const padL = 50, padR = 24, padT = 24, padB = 38;
+      const plotW = Math.max(80, w - padL - padR);
+      const plotH = Math.max(80, h - padT - padB);
+      const xMin = 0, xMax = 180;
+      const yMin = 0, yMax = 35;
+
+      const toX = (v) => padL + (Math.max(xMin, Math.min(xMax, v)) / xMax) * plotW;
+      const toY = (v) => padT + plotH - (Math.max(yMin, Math.min(yMax, v)) / yMax) * plotH;
+
+      // Subtle quadrant tints
+      const qx = toX(80);
+      const qy = toY(10);
+      c.fillStyle = "rgba(194, 65, 12, 0.055)";
+      c.fillRect(qx, padT, padL + plotW - qx, qy - padT);
+      c.fillStyle = "rgba(15, 118, 110, 0.055)";
+      c.fillRect(padL, qy, qx - padL, padT + plotH - qy);
+      c.fillStyle = "rgba(29, 78, 216, 0.045)";
+      c.fillRect(qx, qy, padL + plotW - qx, padT + plotH - qy);
+      c.fillStyle = "rgba(180, 83, 9, 0.045)";
+      c.fillRect(padL, padT, qx - padL, qy - padT);
+
+      // Grid & axes
+      c.strokeStyle = gridCol;
+      c.fillStyle = textMuted;
+      c.font = "11px sans-serif";
+      for (const yv of [0, 5, 10, 15, 20, 25, 30, 35]) {
+        const py = toY(yv);
+        c.beginPath(); c.moveTo(padL, py); c.lineTo(padL + plotW, py); c.stroke();
+        c.textAlign = "right"; c.textBaseline = "middle";
+        c.fillText(`${yv}%`, padL - 6, py);
+      }
+      for (const xv of [0, 40, 80, 120, 160]) {
+        const px = toX(xv);
+        c.beginPath(); c.moveTo(px, padT); c.lineTo(px, padT + plotH); c.stroke();
+        c.textAlign = "center"; c.textBaseline = "top";
+        c.fillText(`${xv}%`, px, padT + plotH + 8);
+      }
+
+      // Quadrant dashed reference lines (Debt 80%, Misery 10%)
+      c.save();
+      c.strokeStyle = warnCol;
+      c.setLineDash([5, 4]);
+      c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(qx, padT); c.lineTo(qx, padT + plotH); c.stroke();
+      c.beginPath(); c.moveTo(padL, qy); c.lineTo(padL + plotW, qy); c.stroke();
+      c.restore();
+
+      // Quadrant titles
+      c.font = "600 11px sans-serif";
+      c.fillStyle = textMuted;
+      c.textAlign = "right"; c.textBaseline = "top";
+      c.fillText("高债高通胀脆弱区", padL + plotW - 6, padT + 6);
+      c.textAlign = "left";
+      c.fillText("新兴高通胀承压区", padL + 6, padT + 6);
+      c.textBaseline = "bottom";
+      c.fillText("低债稳健增长区", padL + 6, padT + plotH - 6);
+      c.textAlign = "right";
+      c.fillText("高债低通胀成熟区", padL + plotW - 6, padT + plotH - 6);
+
+      // Axis labels
+      c.fillStyle = textMuted;
+      c.font = "11px sans-serif";
+      c.textAlign = "center"; c.textBaseline = "bottom";
+      c.fillText("政府债务 / GDP (%) →", padL + plotW / 2, h - 2);
+
+      const hitNodes = [];
+      const placedLabels = [];
+      const sortedPts = [...riskPoints].sort((a, b) => b.gdp - a.gdp);
+
+      for (const pt of sortedPts) {
+        const px = toX(pt.debt);
+        const py = toY(pt.misery);
+        const r = Math.max(4.5, Math.min(22, Math.sqrt(pt.gdp / 65)));
+        const col = REGION_COLORS[pt.c.region] || "#64748b";
+        const inPk = pkList.includes(pt.c.iso3);
+
+        if (inPk) {
+          c.beginPath();
+          c.arc(px, py, r + 5, 0, Math.PI * 2);
+          c.strokeStyle = "#f59e0b";
+          c.lineWidth = 2.4;
+          c.stroke();
+        }
+
+        c.beginPath();
+        c.arc(px, py, r, 0, Math.PI * 2);
+        c.fillStyle = col;
+        c.globalAlpha = inPk ? 0.94 : 0.72;
+        c.fill();
+        c.globalAlpha = 1;
+        c.strokeStyle = surfaceCol;
+        c.lineWidth = 1.4;
+        c.stroke();
+
+        hitNodes.push({ pt, px, py, r, col });
+
+        if (inPk || top12RiskIsos.has(pt.c.iso3)) {
+          const lx = px;
+          const ly = py - r - 4;
+          const lw = pt.c.name_zh.length * 11 + 6;
+          const lh = 13;
+          const collides = placedLabels.some((b) => Math.abs(b.x - lx) < (b.w + lw) / 2 && Math.abs(b.y - ly) < lh);
+          if (!collides && ly > padT + 10) {
+            placedLabels.push({ x: lx, y: ly, w: lw });
+            c.fillStyle = textCol;
+            c.font = `${inPk ? "800" : "600"} 10.5px sans-serif`;
+            c.textAlign = "center";
+            c.textBaseline = "bottom";
+            c.fillText(pt.c.name_zh, lx, ly);
+          }
+        }
+      }
+
+      sovCanvas.onmousemove = (e) => {
+        const rect = sovCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        let best = null, bestD = 26;
+        for (const n of hitNodes) {
+          const d = Math.hypot(n.px - mx, n.py - my);
+          if (d < Math.max(n.r + 6, bestD)) { bestD = d; best = n; }
+        }
+        if (!best) { sovTip.classList.add("hidden"); return; }
+        const cObj = best.pt.c;
+        const l = cObj.latest || {};
+        sovTip.innerHTML =
+          `<div class="mv-tooltip-date"><i class="mv-legend-dot" style="background:${best.col}"></i>${cObj.name_zh} (${cObj.iso3} · ${cObj.region})</div>` +
+          `<div class="mv-tooltip-row"><span>痛苦指数 (CPI+失业率)</span><strong class="num">${formatNum(best.pt.misery, 1)}%</strong></div>` +
+          `<div class="mv-tooltip-row"><span>政府债务 / GDP</span><strong class="num">${formatNum(best.pt.debt, 1)}%</strong></div>` +
+          `<div class="mv-tooltip-row"><span>名义 GDP / 增速</span><strong class="num">$${formatNum(l.gdp_usd_bn, 0)}B / ${formatNum(l.gdp_growth, 1)}%</strong></div>` +
+          `<div class="mv-tooltip-row"><span>CPI / 失业率</span><strong class="num">${formatNum(l.cpi, 1)}% / ${formatNum(l.unemp, 1)}%</strong></div>` +
+          `<div class="mv-muted" style="margin-top:3px">点击气泡加入/切换下方多国 PK 对比</div>`;
+        sovTip.classList.remove("hidden");
+        let left = best.px + 14;
+        if (left + 235 > w) left = Math.max(8, best.px - 235);
+        sovTip.style.left = `${left}px`;
+        sovTip.style.top = `${Math.max(8, Math.min(best.py - 20, h - 140))}px`;
+      };
+      sovCanvas.onmouseleave = () => sovTip.classList.add("hidden");
+      sovCanvas.onclick = (e) => {
+        const rect = sovCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const hit = hitNodes.find((n) => Math.hypot(n.px - mx, n.py - my) < n.r + 8);
+        if (!hit) return;
+        const iso = hit.pt.c.iso3;
+        if (pkList.includes(iso)) {
+          if (pkList.length > 2) pkList = pkList.filter((x) => x !== iso);
+        } else {
+          if (pkList.length >= 4) pkList = [...pkList.slice(0, 3), iso];
+          else pkList = [...pkList, iso];
+        }
+        renderPkAll();
+        drawSovereignScatter();
+      };
+    };
+
+    const drawRadarSvg = (selected) => {
+      const axes = [
+        { key: "gdp_usd_bn", label: "GDP规模", norm: (l) => (Number.isFinite(l.gdp_usd_bn) ? Math.min(1, Math.log10(Math.max(10, l.gdp_usd_bn)) / Math.log10(35000)) : 0.25) },
+        { key: "gdp_growth", label: "实际增速", norm: (l) => (Number.isFinite(l.gdp_growth) ? Math.max(0.1, Math.min(1, (l.gdp_growth + 2) / 10)) : 0.25) },
+        { key: "gdp_per_capita", label: "人均GDP", norm: (l) => (Number.isFinite(l.gdp_per_capita) ? Math.max(0.1, Math.min(1, l.gdp_per_capita / 95000)) : 0.25) },
+        { key: "cpi", label: "低通胀稳健", norm: (l) => (Number.isFinite(l.cpi) ? Math.max(0.1, Math.min(1, 1 - Math.abs(l.cpi - 2) / 15)) : 0.25) },
+        { key: "unemp", label: "低失业稳健", norm: (l) => (Number.isFinite(l.unemp) ? Math.max(0.1, Math.min(1, 1 - l.unemp / 18)) : 0.25) },
+        { key: "trade_gdp", label: "外贸开放度", norm: (l) => (Number.isFinite(l.trade_gdp) ? Math.max(0.1, Math.min(1, l.trade_gdp / 160)) : 0.25) },
+        { key: "debt_gdp", label: "财政低杠杆", norm: (l) => (Number.isFinite(l.debt_gdp) ? Math.max(0.1, Math.min(1, 1 - l.debt_gdp / 160)) : 0.35) },
+      ];
+      const cx = 180, cy = 158, R = 104, N = axes.length;
+      const ptAt = (i, rFrac) => {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+        return [cx + Math.cos(ang) * R * rFrac, cy + Math.sin(ang) * R * rFrac];
+      };
+
+      const rings = [0.25, 0.5, 0.75, 1.0].map((rf) => {
+        const pts = axes.map((_, i) => ptAt(i, rf).map((n) => n.toFixed(1)).join(",")).join(" ");
+        return `<polygon points="${pts}" fill="none" stroke="var(--mv-border-strong)" stroke-width="1" stroke-dasharray="${rf < 1 ? "3,3" : "none"}" />`;
+      }).join("");
+
+      const spokes = axes.map((ax, i) => {
+        const [x, y] = ptAt(i, 1);
+        const [lx, ly] = ptAt(i, 1.22);
+        const anchor = Math.abs(lx - cx) < 12 ? "middle" : lx > cx ? "start" : "end";
+        return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--mv-border)" stroke-width="1" />` +
+          `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" fill="var(--mv-text-2)" font-size="11" font-weight="600">${ax.label}</text>`;
+      }).join("");
+
+      const polys = selected.map((c, idx) => {
+        const col = PK_COLORS[idx % PK_COLORS.length];
+        const pts = axes.map((ax, i) => ptAt(i, ax.norm(c.latest || {})).map((n) => n.toFixed(1)).join(",")).join(" ");
+        return `<polygon points="${pts}" fill="${col}" fill-opacity="0.16" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" />`;
+      }).join("");
+
+      subRoot.querySelector("#pkRadarHost").innerHTML = `<svg class="mv-pk-radar-svg" viewBox="0 0 360 316" aria-label="7维多国宏观对比雷达图">${rings}${spokes}${polys}</svg>`;
+      subRoot.querySelector("#pkRadarLegend").innerHTML = selected
+        .map((c, idx) => `<span><i class="mv-legend-dot" style="background:${PK_COLORS[idx % PK_COLORS.length]}"></i>${c.name_zh}</span>`)
+        .join("");
+    };
+
+    const drawPkGrowthChart = (selected) => {
+      const len = 15;
+      const startYr = latestYear - len + 1;
+      const dates = Array.from({ length: len }, (_, i) => `${startYr + i}-01-01`);
+      const timestamps = dates.map(parseIsoDate);
+      const series = selected.map((c, idx) => {
+        const arr = (c.growth_sparkline || []).slice(-len);
+        const padded = Array(Math.max(0, len - arr.length)).fill(null).concat(arr);
+        return {
+          name: c.name_zh,
+          values: padded,
+          unit: "%",
+          colorVar: PK_COLOR_VARS[idx % PK_COLOR_VARS.length],
+          axis: "left",
+          type: "line",
+          fill: false,
+        };
+      });
+      renderTimeSeriesChart(pkGrowthCanvas, pkGrowthTip, {
+        dates,
+        timestamps,
+        series,
+        refLines: [{ value: 0, label: "零增长线 (0%)", colorVar: "--mv-text-muted" }],
+      });
+    };
+
+    const drawPkTable = (selected) => {
+      const rows = [
+        { label: "名义 GDP (十亿美元)", get: (l) => l.gdp_usd_bn, fmt: (v) => `$${formatNum(v, 1)}B`, highGood: true },
+        { label: "实际 GDP 增速 (%)", get: (l) => l.gdp_growth, fmt: (v) => `${formatNum(v, 2)}%`, highGood: true },
+        { label: "人均 GDP ($)", get: (l) => l.gdp_per_capita, fmt: (v) => `$${formatNum(v, 0)}`, highGood: true },
+        { label: "CPI 通胀率 (%)", get: (l) => l.cpi, fmt: (v) => `${formatNum(v, 2)}%`, highGood: false },
+        { label: "失业率 (%)", get: (l) => l.unemp, fmt: (v) => `${formatNum(v, 2)}%`, highGood: false },
+        { label: "痛苦指数 (CPI+失业率)", get: (l) => (Number.isFinite(l.cpi) && Number.isFinite(l.unemp) ? l.cpi + l.unemp : null), fmt: (v) => `${formatNum(v, 2)}%`, highGood: false },
+        { label: "外贸依存度 (贸易/GDP)", get: (l) => l.trade_gdp, fmt: (v) => `${formatNum(v, 1)}%`, highGood: true },
+        { label: "政府债务 / GDP (%)", get: (l) => l.debt_gdp, fmt: (v) => `${formatNum(v, 1)}%`, highGood: false },
+      ];
+
+      const head = `<thead><tr><th style="text-align:left">宏观对比维度</th>${selected.map((c, i) => `<th><i class="mv-legend-dot" style="background:${PK_COLORS[i % PK_COLORS.length]}"></i>${c.name_zh} (${c.iso3})</th>`).join("")}</tr></thead>`;
+      const body = `<tbody>${rows.map((r) => {
+        const vals = selected.map((c) => r.get(c.latest || {}));
+        const valid = vals.filter((v) => v !== null && v !== undefined && Number.isFinite(v));
+        const bestV = valid.length >= 2 ? (r.highGood ? Math.max(...valid) : Math.min(...valid)) : null;
+        const worstV = valid.length >= 2 ? (r.highGood ? Math.min(...valid) : Math.max(...valid)) : null;
+        const tds = vals.map((v) => {
+          if (v === null || v === undefined || !Number.isFinite(v)) return `<td class="mv-muted">—</td>`;
+          const isBest = bestV !== null && v === bestV;
+          const isWorst = worstV !== null && v === worstV && worstV !== bestV;
+          const cls = isBest ? "mv-cell-pos" : isWorst ? "mv-cell-neg" : "";
+          const badge = isBest ? " ★" : "";
+          return `<td class="num ${cls}">${r.fmt(v)}${badge}</td>`;
+        }).join("");
+        return `<tr><td style="text-align:left"><strong>${r.label}</strong></td>${tds}</tr>`;
+      }).join("")}</tbody>`;
+      subRoot.querySelector("#pkTable").innerHTML = head + body;
+    };
+
+    const renderPkAll = () => {
+      const selected = pkList.map((iso) => byIso.get(iso)).filter(Boolean);
+      subRoot.querySelector("#pkActiveChips").innerHTML = selected
+        .map(
+          (c, idx) =>
+            `<span class="mv-badge" style="border-color:${PK_COLORS[idx % PK_COLORS.length]};padding:4px 10px">` +
+            `<i class="mv-legend-dot" style="background:${PK_COLORS[idx % PK_COLORS.length]}"></i>${c.name_zh}` +
+            (selected.length > 2 ? ` <button type="button" data-pkrm="${c.iso3}" style="border:0;background:transparent;color:inherit;cursor:pointer;padding:0 0 0 4px;font-weight:700" aria-label="移除${c.name_zh}">×</button>` : "") +
+            `</span>`
+        )
+        .join("");
+
+      subRoot.querySelectorAll("#pkPresetBar .mv-preset-chip").forEach((b) => {
+        const p = PK_PRESETS.find((x) => x.key === b.dataset.pkp);
+        b.classList.toggle("active", Boolean(p && p.list.join(",") === pkList.join(",")));
+      });
+
+      drawRadarSvg(selected);
+      drawPkGrowthChart(selected);
+      drawPkTable(selected);
+    };
+
+    subRoot.querySelector("#pkPresetBar").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pkp]");
+      if (!b) return;
+      const p = PK_PRESETS.find((x) => x.key === b.dataset.pkp);
+      if (!p) return;
+      pkList = p.list.filter((iso) => byIso.has(iso));
+      renderPkAll();
+      drawSovereignScatter();
+    });
+    subRoot.querySelector("#pkActiveChips").addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-pkrm]");
+      if (!rm || pkList.length <= 2) return;
+      pkList = pkList.filter((iso) => iso !== rm.dataset.pkrm);
+      renderPkAll();
+      drawSovereignScatter();
+    });
+    subRoot.querySelector("#selAddPk").addEventListener("change", (e) => {
+      const iso = e.target.value;
+      e.target.value = "";
+      if (!iso || pkList.includes(iso)) return;
+      if (pkList.length >= 4) {
+        pkList = [...pkList.slice(0, 3), iso];
+        ctx.toast("最多同屏对比 4 国，已替换第 4 槽位");
+      } else {
+        pkList = [...pkList, iso];
+      }
+      renderPkAll();
+      drawSovereignScatter();
+    });
+
+    drawSovereignScatter();
+    renderPkAll();
+    activeResizeObs = new ResizeObserver(() => {
+      drawSovereignScatter();
+      drawPkGrowthChart(pkList.map((iso) => byIso.get(iso)).filter(Boolean));
+    });
+    activeResizeObs.observe(subRoot.querySelector("#sovWrap"));
+  };
+
   const renderActiveSub = () => {
     container.querySelectorAll("#globalSubSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.sub === subTab));
     if (subTab === "matrix") renderMatrixSub();
     else if (subTab === "race") renderRaceSub();
+    else if (subTab === "sovereign") renderSovereignPkSub();
     else renderProvincesSub();
   };
 
@@ -1202,7 +1646,7 @@ export async function mountGlobalView(container, ctx) {
   });
 
   const onTheme = () => {
-    if (subTab === "provinces" || subTab === "race" || subTab === "matrix") renderActiveSub();
+    if (subTab === "provinces" || subTab === "race" || subTab === "matrix" || subTab === "sovereign") renderActiveSub();
   };
   container.querySelector("#btnGlobalBasics")?.addEventListener("click", () => ctx.openKnowledge("global_basics"));
   window.addEventListener("mv-theme-change", onTheme);

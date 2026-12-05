@@ -1,42 +1,49 @@
-# MacroView Next — 现代宏观经济数据平台规划包
+# MacroView Next (v2.0) — 机构级现代宏观经济数据工作台
 
-> 本目录是跨会话开发交接包，完整保留了前期对 `macroview.club` 的竞品实测、现代响应式 + 暗黑模式视觉原型、免费数据源实测结论与分阶段研发规划。**新开会话并将本目录设为工作区后，即可直接进入 Phase 1 开发。**
+MacroView Next 是一款**零后端、零外链 CDN、纯静态分片 JSON + 高清 Canvas/SVG** 的现代宏观经济数据与跨资产投研终端。所有数据均由官方公开数据源直连拉取并经严格熔断与 SLA 校验后静态落盘，可在本地或任意静态托管平台（GitHub Pages / Cloudflare Pages）实现 `$0/月` 无人值守运行。
 
-## 目录结构
+## 核心规模一览（v2.0 生产实盘）
 
-```text
-/Volumes/新加卷/宏观经济/
-├── index.html                         # 生产级零外链主入口（5 大视图 + 知识百科弹窗 + 一键研报弹窗）
-├── DEPLOY.md                          # 本地预览、GitHub Pages 与 Cloudflare Pages 上线指南
-├── README.md                          # 本文件：项目入口与快速启动说明
-├── .github/workflows/update-data.yml  # GitHub Actions 每日双时段自动抓取与提交工作流
-├── web/                               # 原生 ES Module 前端（50 指标+9 模型百科、7 大分析模型、一键研报生成器与 Canvas 引擎）
-├── config/
-│   └── indicators.yaml                # 声明式指标注册表（50 项全球核心宏观、利率、汇率与金融风险指标）
-├── scripts/                           # Python 数据抓取管线、质量校验闸门、全球宽表与 31 省市构建器
-├── tests/                             # Python 标准库 unittest 单元测试套件（14/14 PASS）
-├── data/                              # 静态分片真实 JSON（manifest、50 序列、80 国全球宽表、31 省市）
-├── docs/
-│   ├── 01-architecture-plan.md        # 产品拆解、技术架构、数据契约与分期路线图
-│   ├── 02-data-sources-verified.md    # 2026-12-05 实测数据源清单、接口参数与避坑指南
-│   └── 03-next-development-plan.md    # 分阶段研发规划与已勾选验收核对表
-└── prototype/
-    └── macroview-demo.html            # 早期单页视觉原型（已添加跳转至生产版 index.html）
+- **100 项官方实盘宏观指标**（累计 **331,331+** 条真实历史观测点，时间纵深跨越 **1919–2026**）：覆盖中国宏观（22 项，含北上广深一线四城二手房、进出口与贸易差额）、欧美日宏观（28 项，含美联储 WALCL/TGA/ON RRP/银行准备金、核心 PCE、JOLTS、营建许可与企业利润）、利率与债券（21 项，含美中德英日主权曲线、TIPS 实际利率、5Y5Y 远期通胀、SOFR 与 73 年 Baa 利差）、大宗商品与全球外汇（20 项，覆盖 10 大 G10+EM 货币与 8 大工业/能源/粮食商品）及金融风险（9 项，含 VIX、GVZ、HY/IG OAS、NFCI 与信用卡违约率）。
+- **全球 80 经济体 + 中国 31 省市空间数据集**：World Bank 80 国 7 维宽表与 1980–2025（46 年）名义 GDP 竞赛轨迹 + 国家统计局 2025 年 31 省市官方公报数据。
+- **6 大主视图 + 13 大机构级分析模型 + 115 条全站百科**：
+  1. **宏观脉搏（Editorial 宏观头版）**：深墨黑编辑头版定调 + 4 枚 SVG 半圆/仪表指挥卡 + 中美宏观周期时钟 2.0（轨迹播放）+ 5 年分位极值异动雷达。
+  2. **数据浏览器 Pro**：跨频率 LOCF 双轴对齐、差值（A−B）/ 比值（A/B）公式工坊、MA 均线与 ±1σ/2σ 均值回归通道、Base=100 归一化、画布拖拽框选放大 / 双击还原、**🕰 6 大历史危机一键复盘器**、UTF-8 BOM CSV 导出与实数注入 AI 研报提示词。
+  3. **分析模型（四大机构研报台 · 13 大模型）**：
+     - 🧭 **周期与脉冲**：中国 12M 信贷脉冲、中美三支柱景气合成、20 年实证美林时钟胜率矩阵、**全球汇市与大宗商品雷达（10 币种对美元统一强弱 + 8 大宗 Base=100 + 3 组跨资产联动）**；
+     - 🏛 **央行与流动性**：**华尔街美联储净流动性（`WALCL − TGA − ON RRP`）与银行准备金 `$3.0T` 缓冲 / SOFR−EFFR / 透明泰勒规则**、五大央行政策利率与实际利率、美中收益率曲线与 TIPS 拆解；
+     - 🛡️ **衰退与压力**：萨姆规则与衰退雷达、6 因子全球金融压力指数、中国三大剪刀差、**中国北上广深一线房价周期与外贸双循环面板**；
+     - 🔬 **量化与情景**：交互式 OLS 宏观冲击传导模拟器（24 路径动态 SVG 因果图）、历史相似周期匹配引擎、−12M~+12M 领先-滞后交叉相关扫描、12×12 跨国相关性矩阵。
+  4. **全球与省市**：80 国区域比例矩形树图（纯 SVG）、**全球主权债务 × 痛苦指数四象限风险雷达与 2–4 国 7 维横向 PK 对比台**、60fps GDP 动态排位赛、中国 31 省市 9×8 地理拓扑瓦片地图与质量-增速气泡散点。
+  5. **制图工坊 Pro**：最多 4 序列自由叠图 + 政策事件垂直标注 + **3 套出版级 2× 海报主题（FT 暖米白 / Bloomberg 黑曜石 / 纯白研报打印）** + `?view=studio&cfg=...` 一键链接分享。
+  6. **宏观学院**：6 门结合实时数据的机构实战课程 + 18 道随堂测验与学习进度持久化。
+- **终端级交互与设计系统**：
+  - Editorial Financial Design System v2.0（浅色 FT/经济学人暖米白 ↔ 暗黑 Bloomberg 黑曜石终端，390px 移动端零横向溢出）；
+  - **`⌘K / Ctrl+K` 全域终端指令面板**（模糊检索 100 指标 / 15 模型 / 6 课程 / 80 国 / 31 省 / 快捷指令）、**115 条宏观百科全书**（100 指标 + 15 模型）、一键 A4 打印/Markdown 宏观投研简报 v2.0、PWA 本地清单（`manifest.webmanifest` + `web/icon.svg`）。
+- **零依赖无人值守自愈运维架构**：
+  - Python 标准库零第三方依赖抓取管线，支持主备上游自动降级（`fallback_upstreams`）、跨轮 `consecutive_failures` 熔断、新鲜度 SLA 监控（`data/health.json`）、多通道 Webhook 告警与晨报引擎（`scripts/notify_ops.py` → `data/ops_digest.json`，支持飞书 / 钉钉 / Slack / 通用 JSON），并在前台 `#healthDialog` 血缘监控台实时呈现。
+
+## 快速开始
+
+```bash
+# 1. 启动本地静态服务（切勿使用 file:// 直接打开）
+python3 -m http.server 8080
+
+# 2. 运行全量单元测试与发布门禁校验
+python3 -m unittest discover -s tests -v
+python3 scripts/verify_release.py
+
+# 3. 刷新实盘官方数据并生成运维晨报（支持 --dry-run 离线验证）
+python3 scripts/fetch_all.py && python3 scripts/verify_release.py && python3 scripts/notify_ops.py
 ```
 
-## 已确认的核心决策
+## 键盘快捷键
 
-1. **视觉与交互基准**：完全延续 [prototype/macroview-demo.html](prototype/macroview-demo.html) 的现代金融工作台风格（流体响应式、原生 `<dialog>` 移动端抽屉、浅色/暗黑模式一键切换、双 Y 轴叠加对比、美国衰退阴影带、历史明细排序表、CSV 导出与 AI 解读提示词）。
-2. **数据架构路线（路径 B）**：采用「**声明式配置 `indicators.yaml` + Python 定时抓取 + 静态分片 JSON**」，前端只读本地/CDN 静态 JSON，零常驻数据库维护成本，上游故障自动保留旧版数据不白屏。
-3. **数据源策略（\$0/月 起步）**：
-   - 中国宏观与中美国债/利率：东方财富公开数据中心（已实测 14/14 秒通，更新至 `2026-11/12`）；
-   - 全球官方宏观与债务/GDP：DBnomics（94 家官方机构免 Key 直连）+ 美国财政部/欧央行官方 API；
-   - 美国高频序列与全球 200 国横向对比：FRED API + World Bank API（通过 **GitHub Actions** 海外节点每日自动拉取，避开本机代理 TLS 抖动）。
-4. **本机环境备注**：当前 Mac 默认 PATH 有 `/usr/bin/python3`，尚未安装 `node`/`npx`。Phase 1 可先用「Python 数据管线 + 零构建现代前端（或安装 Node LTS 后启用 Next.js + ECharts + `modern-web-guidance`）」。
+- `1` – `6`：快速切换 6 大主视图
+- `⌘K` / `Ctrl+K`（或 `K`）：打开全域终端指令面板（`↑↓` 选择 · `Enter` 直达 · `Esc` 关闭）
+- `/`：聚焦当前视图指标搜索框
+- `?`：打开当前视图/指标对应宏观知识百科
+- `T`：一键切换浅色（FT 暖米白）与暗黑（Bloomberg 黑曜石）主题
+- 图表画布：鼠标拖拽框选局部放大，双击还原时间窗口
 
-## 新会话直接复制的开场指令
-
-将 `/Volumes/新加卷/宏观经济` 设为工作区后，直接发送：
-
-> 请先阅读本项目的 `README.md` 与 `docs/03-next-development-plan.md`（辅以 `docs/01-architecture-plan.md`、`docs/02-data-sources-verified.md`、`config/indicators.yaml` 及 `scripts/`）。
-> 按规划启动 **Phase 1A 与 Phase 1B 开发**：先加固 `scripts/fetch_all.py` 补齐完整的 `data/manifest.json` 并扩充核心指标，再将前端升级为动态读取真实 JSON、支持跨频率双轴 LOCF 对齐与区间筛选的可运行版本并在浏览器实测验收。
+更多部署与无人值守定时运维配置请参见 [DEPLOY.md](./DEPLOY.md) 与 [docs/04-unattended-ops.md](./docs/04-unattended-ops.md)。
