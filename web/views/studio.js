@@ -1,11 +1,48 @@
 /**
- * View 4: Multi-Series Chart Studio (up to 4 real macro series + policy event markers + 2x PNG export)
+ * View 4: Chart Studio Pro — Publication-Grade Poster Exporter (3 Editorial Themes + Shareable URL Hash)
+ * Supports up to 4 real macro series + policy event markers + 2x Retina themed poster PNG export
  */
 import { computeRangeCutoff, formatNum, parseIsoDate } from "../analytics.js";
-import { cssVar, exportCanvasPng, renderTimeSeriesChart } from "../charts.js";
+import { renderTimeSeriesChart } from "../charts.js";
 import { store } from "../store.js";
 
-const STUDIO_COLORS = ["#e4583e", "#1677ff", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899"];
+const STUDIO_COLORS = ["#c2410c", "#1d4ed8", "#0f766e", "#7c3aed", "#b45309", "#db2777"];
+
+const POSTER_THEMES = {
+  ft: {
+    key: "ft",
+    label: "FT 暖米白编辑版",
+    bg: "#f5f3ee",
+    cardBg: "#ffffff",
+    titleCol: "#0f172a",
+    subCol: "#475569",
+    accentCol: "#c2410c",
+    borderCol: "#d6d3cb",
+    kicker: "MACROVIEW NEXT · EDITORIAL BRIEF",
+  },
+  bloomberg: {
+    key: "bloomberg",
+    label: "Bloomberg 黑曜石终端版",
+    bg: "#070b12",
+    cardBg: "#0e1525",
+    titleCol: "#f8fafc",
+    subCol: "#94a3b8",
+    accentCol: "#38bdf8",
+    borderCol: "#1e293b",
+    kicker: "MACROVIEW NEXT · TERMINAL EDITION",
+  },
+  print: {
+    key: "print",
+    label: "纯白研报打印版",
+    bg: "#ffffff",
+    cardBg: "#ffffff",
+    titleCol: "#0f172a",
+    subCol: "#64748b",
+    accentCol: "#0f172a",
+    borderCol: "#cbd5e1",
+    kicker: "MACROVIEW NEXT · RESEARCH REPORT",
+  },
+};
 
 const STUDIO_TEMPLATES = [
   {
@@ -15,9 +52,9 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：中美国债收益率 (%) · 右轴：美元兑人民币即期汇率",
     range: "5Y",
     items: [
-      { id: "cn_10y_yield", axis: "left", type: "line", color: "#e4583e", visible: true },
-      { id: "us_10y_yield", axis: "left", type: "line", color: "#1677ff", visible: true },
-      { id: "us_usdcny", axis: "right", type: "area", color: "#10b981", visible: true },
+      { id: "cn_10y_yield", axis: "left", type: "line", color: "#c2410c", visible: true },
+      { id: "us_10y_yield", axis: "left", type: "line", color: "#1d4ed8", visible: true },
+      { id: "us_usdcny", axis: "right", type: "area", color: "#0f766e", visible: true },
     ],
   },
   {
@@ -27,9 +64,9 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：CPI / PPI 同比 (%) · 右轴：官方制造业 PMI (点)",
     range: "5Y",
     items: [
-      { id: "cn_cpi_yoy", axis: "left", type: "line", color: "#e4583e", visible: true },
-      { id: "cn_ppi_yoy", axis: "left", type: "area", color: "#1677ff", visible: true },
-      { id: "cn_pmi_mfg", axis: "right", type: "line", color: "#8b5cf6", visible: true },
+      { id: "cn_cpi_yoy", axis: "left", type: "line", color: "#c2410c", visible: true },
+      { id: "cn_ppi_yoy", axis: "left", type: "area", color: "#1d4ed8", visible: true },
+      { id: "cn_pmi_mfg", axis: "right", type: "line", color: "#7c3aed", visible: true },
     ],
   },
   {
@@ -39,9 +76,9 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：美国 CPI 与联邦基金利率 (%) · 右轴：WTI 原油 (美元/桶)",
     range: "10Y",
     items: [
-      { id: "us_cpi_yoy", axis: "left", type: "line", color: "#e4583e", visible: true },
-      { id: "us_fed_funds", axis: "left", type: "line", color: "#1677ff", visible: true },
-      { id: "us_wti_crude", axis: "right", type: "area", color: "#f59e0b", visible: true },
+      { id: "us_cpi_yoy", axis: "left", type: "line", color: "#c2410c", visible: true },
+      { id: "us_fed_funds", axis: "left", type: "line", color: "#1d4ed8", visible: true },
+      { id: "us_wti_crude", axis: "right", type: "area", color: "#b45309", visible: true },
     ],
   },
   {
@@ -51,8 +88,8 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：中国 M2 同比 (%) · 右轴：美国 M2 同比 (%)",
     range: "10Y",
     items: [
-      { id: "cn_m2_yoy", axis: "left", type: "line", color: "#e4583e", visible: true },
-      { id: "us_m2_yoy", axis: "right", type: "area", color: "#1677ff", visible: true },
+      { id: "cn_m2_yoy", axis: "left", type: "line", color: "#c2410c", visible: true },
+      { id: "us_m2_yoy", axis: "right", type: "area", color: "#1d4ed8", visible: true },
     ],
   },
   {
@@ -62,8 +99,8 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：10Y TIPS 实际利率 (%) · 右轴：标普 500 指数 (点)",
     range: "5Y",
     items: [
-      { id: "us_real_10y_tips", axis: "left", type: "line", color: "#e4583e", visible: true },
-      { id: "us_sp500", axis: "right", type: "area", color: "#10b981", visible: true },
+      { id: "us_real_10y_tips", axis: "left", type: "line", color: "#c2410c", visible: true },
+      { id: "us_sp500", axis: "right", type: "area", color: "#0f766e", visible: true },
     ],
   },
 ];
@@ -76,7 +113,7 @@ const BUILTIN_EVENTS = [
   { id: "ev_924", date: "2024-09-24", label: "924政策组合拳", enabled: true },
 ];
 
-const FREQ_STALE_MS = { D: 12 * 86400000, M: 46 * 86400000, Q: 125 * 86400000 };
+const FREQ_STALE_MS = { D: 12 * 86400000, W: 21 * 86400000, M: 46 * 86400000, Q: 125 * 86400000, Y: 400 * 86400000 };
 
 function alignMultiSeries(loadedList, range) {
   const validList = loadedList.filter((x) => x.series?.points?.length);
@@ -118,17 +155,154 @@ function alignMultiSeries(loadedList, range) {
   return { dates, timestamps, alignedValues };
 }
 
+function encodeStudioConfig(state) {
+  const payload = {
+    t: state.title,
+    s: state.subtitle,
+    r: state.range,
+    p: state.posterTheme,
+    rec: state.showRecessions ? 1 : 0,
+    it: state.items.map((x) => [x.id, x.axis, x.type, x.color, x.visible ? 1 : 0]),
+  };
+  const json = JSON.stringify(payload);
+  return btoa(unescape(encodeURIComponent(json)));
+}
+
+function decodeStudioConfig() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("cfg");
+    if (!raw) return null;
+    const json = decodeURIComponent(escape(atob(raw)));
+    const p = JSON.parse(json);
+    if (!Array.isArray(p.it) || !p.it.length) return null;
+    return {
+      title: String(p.t || ""),
+      subtitle: String(p.s || ""),
+      range: ["1Y", "3Y", "5Y", "10Y", "MAX"].includes(p.r) ? p.r : "5Y",
+      posterTheme: POSTER_THEMES[p.p] ? p.p : "ft",
+      showRecessions: p.rec !== 0,
+      items: p.it.slice(0, 4).map(([id, axis, type, color, vis]) => ({
+        id,
+        axis: axis === "right" ? "right" : "left",
+        type: ["line", "area", "bar"].includes(type) ? type : "line",
+        color: color || "#c2410c",
+        visible: vis !== 0,
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function exportPublicationPoster(canvas, filename, opts) {
+  const th = POSTER_THEMES[opts.posterTheme] || POSTER_THEMES.ft;
+  const padX = 48;
+  const topBarH = 10;
+  const kickerH = 34;
+  const titleH = opts.title ? 46 : 12;
+  const subH = opts.subtitle ? 30 : 0;
+  const legendH = opts.legendItems?.length ? 40 : 0;
+  const topH = topBarH + kickerH + titleH + subH + legendH + 22;
+  const footH = 56;
+
+  const out = document.createElement("canvas");
+  out.width = canvas.width + padX * 2;
+  out.height = canvas.height + topH + footH;
+  const ctx = out.getContext("2d");
+
+  // Full poster background
+  ctx.fillStyle = th.bg;
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  // Editorial top accent rule
+  ctx.fillStyle = th.accentCol;
+  ctx.fillRect(0, 0, out.width, topBarH);
+
+  // Kicker
+  ctx.fillStyle = th.accentCol;
+  ctx.font = "700 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textBaseline = "top";
+  ctx.fillText(th.kicker, padX, topBarH + 18);
+
+  let curY = topBarH + kickerH + 14;
+  if (opts.title) {
+    ctx.fillStyle = th.titleCol;
+    ctx.font = "700 34px Georgia, 'Songti SC', serif";
+    ctx.fillText(opts.title, padX, curY);
+    curY += titleH;
+  }
+  if (opts.subtitle) {
+    ctx.fillStyle = th.subCol;
+    ctx.font = "500 20px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(opts.subtitle, padX, curY);
+    curY += subH;
+  }
+  if (opts.legendItems?.length) {
+    let lx = padX;
+    const ly = curY + 18;
+    ctx.font = "600 18px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textBaseline = "middle";
+    for (const item of opts.legendItems) {
+      ctx.fillStyle = item.color || th.accentCol;
+      ctx.fillRect(lx, ly - 7, 14, 14);
+      lx += 20;
+      ctx.fillStyle = th.titleCol;
+      ctx.fillText(item.label, lx, ly);
+      lx += ctx.measureText(item.label).width + 26;
+    }
+  }
+
+  // Subtle chart frame
+  ctx.fillStyle = th.cardBg;
+  ctx.strokeStyle = th.borderCol;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(padX - 10, topH - 10, canvas.width + 20, canvas.height + 20, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.drawImage(canvas, padX, topH);
+
+  // Editorial Footer & Stamp
+  const footY = out.height - footH;
+  ctx.strokeStyle = th.borderCol;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(padX, footY);
+  ctx.lineTo(out.width - padX, footY);
+  ctx.stroke();
+
+  ctx.fillStyle = th.subCol;
+  ctx.font = "500 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(opts.watermark || "MacroView Next", padX, footY + footH / 2);
+
+  ctx.fillStyle = th.accentCol;
+  ctx.font = "700 18px Georgia, serif";
+  ctx.textAlign = "right";
+  ctx.fillText("MacroView Next · v2.0", out.width - padX, footY + footH / 2);
+
+  const link = document.createElement("a");
+  link.download = filename;
+  link.href = out.toDataURL("image/png");
+  link.click();
+}
+
 export async function mountStudioView(container, ctx) {
   const manifest = await store.loadManifest();
   const indicators = manifest.indicators || [];
 
   const firstTpl = STUDIO_TEMPLATES[0];
+  const decoded = decodeStudioConfig();
   const state = {
-    title: firstTpl.title,
-    subtitle: firstTpl.subtitle,
-    range: firstTpl.range,
-    showRecessions: true,
-    items: firstTpl.items.map((x) => ({ ...x })),
+    title: decoded ? decoded.title : firstTpl.title,
+    subtitle: decoded ? decoded.subtitle : firstTpl.subtitle,
+    range: decoded ? decoded.range : firstTpl.range,
+    posterTheme: decoded ? decoded.posterTheme : "ft",
+    showRecessions: decoded ? decoded.showRecessions : true,
+    items: decoded ? decoded.items : firstTpl.items.map((x) => ({ ...x })),
     events: BUILTIN_EVENTS.map((e) => ({ ...e })),
   };
 
@@ -141,7 +315,7 @@ export async function mountStudioView(container, ctx) {
       ${STUDIO_TEMPLATES.map((t) => `<button type="button" class="mv-preset-chip" data-tpl="${t.key}">${t.label}</button>`).join("")}
     </div>
 
-    <div class="mv-studio-layout">
+    <div class="mv-studio-layout mv-fade-in">
       <!-- Left Config Panel -->
       <aside class="mv-card mv-studio-panel">
         <div class="mv-studio-block">
@@ -156,9 +330,17 @@ export async function mountStudioView(container, ctx) {
         </div>
 
         <div class="mv-studio-block">
-          <h3 class="mv-studio-heading">2. 研报图卡标题与副标题</h3>
-          <input id="inpStudioTitle" type="text" class="mv-input" style="width:100%" value="${state.title}" placeholder="主标题" />
-          <input id="inpStudioSub" type="text" class="mv-input" style="width:100%;margin-top:6px" value="${state.subtitle}" placeholder="副标题 / 轴说明" />
+          <h3 class="mv-studio-heading">2. 出版级海报标题与风格</h3>
+          <input id="inpStudioTitle" type="text" class="mv-input" style="width:100%" value="${state.title.replace(/"/g, "&quot;")}" placeholder="主标题" />
+          <input id="inpStudioSub" type="text" class="mv-input" style="width:100%;margin-top:6px" value="${state.subtitle.replace(/"/g, "&quot;")}" placeholder="副标题 / 轴说明" />
+          <div class="mv-seg" id="posterThemeSeg" style="margin-top:6px;width:100%">
+            ${Object.values(POSTER_THEMES)
+              .map(
+                (pt) =>
+                  `<button type="button" class="mv-seg-btn ${pt.key === state.posterTheme ? "active" : ""}" data-ptheme="${pt.key}" style="flex:1;font-size:11px;padding:5px 4px">${pt.label.split(" ")[0]}</button>`
+              )
+              .join("")}
+          </div>
         </div>
 
         <div class="mv-studio-block">
@@ -176,7 +358,7 @@ export async function mountStudioView(container, ctx) {
       <section class="mv-card mv-studio-preview">
         <div class="mv-kpi-header" style="margin-bottom:10px">
           <div>
-            <h1 id="previewTitle" style="margin:0;font-size:19px">${state.title}</h1>
+            <h1 id="previewTitle" style="margin:0;font-size:20px;font-family:var(--mv-font-serif)">${state.title}</h1>
             <p id="previewSub" class="mv-muted" style="margin:4px 0 0">${state.subtitle}</p>
           </div>
           <div class="mv-btn-group">
@@ -184,9 +366,10 @@ export async function mountStudioView(container, ctx) {
               ${["1Y", "3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === state.range ? "active" : ""}" data-srange="${r}">${r}</button>`).join("")}
             </div>
             <label class="mv-btn mv-btn-sm" style="cursor:pointer">
-              <input id="chkStudioRec" type="checkbox" checked style="margin:0" /> 衰退带
+              <input id="chkStudioRec" type="checkbox" ${state.showRecessions ? "checked" : ""} style="margin:0" /> 衰退带
             </label>
-            <button type="button" id="btnExportStudioPng" class="mv-btn mv-btn-primary">🖼 导出 2x 研报图卡 PNG</button>
+            <button type="button" id="btnShareStudio" class="mv-btn mv-btn-sm">🔗 复制分享链接</button>
+            <button type="button" id="btnExportStudioPng" class="mv-btn mv-btn-primary">🖼 导出 2x 出版级海报</button>
           </div>
         </div>
 
@@ -197,7 +380,7 @@ export async function mountStudioView(container, ctx) {
         </div>
         <div class="mv-muted" style="margin-top:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
           <span>MacroView Next · 数据来源：国家统计局、人民银行、美联储 (FRED)、欧洲央行、美国财政部</span>
-          <span class="num">支持悬停精准十字光标读取与 2x Retina 无损导出</span>
+          <span id="posterThemeHint" class="num">当前导出风格：${POSTER_THEMES[state.posterTheme].label}</span>
         </div>
       </section>
     </div>
@@ -318,6 +501,14 @@ export async function mountStudioView(container, ctx) {
     renderChart();
   });
 
+  container.querySelector("#posterThemeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ptheme]");
+    if (!b) return;
+    state.posterTheme = b.dataset.ptheme;
+    container.querySelectorAll("#posterThemeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    container.querySelector("#posterThemeHint").textContent = `当前导出风格：${POSTER_THEMES[state.posterTheme].label}`;
+  });
+
   container.querySelector("#btnAddSeries").addEventListener("click", () => {
     if (state.items.length >= 4) {
       ctx.toast("最多支持同时叠加 4 条宏观序列");
@@ -400,6 +591,18 @@ export async function mountStudioView(container, ctx) {
     renderChart();
   });
 
+  container.querySelector("#btnShareStudio").addEventListener("click", async () => {
+    const encoded = encodeStudioConfig(state);
+    const shareUrl = `${window.location.origin}${window.location.pathname}?view=studio&cfg=${encodeURIComponent(encoded)}#studio`;
+    window.history.replaceState(null, "", `?view=studio&cfg=${encodeURIComponent(encoded)}#studio`);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      ctx.toast("已复制制图工坊分享链接（打开自动还原配置）");
+    } catch {
+      ctx.toast("已将配置编码至地址栏，可直接复制链接");
+    }
+  });
+
   container.querySelector("#btnExportStudioPng").addEventListener("click", () => {
     if (!lastRendered) return;
     const legendItems = lastRendered.seriesCfg.map((s) => ({
@@ -407,13 +610,14 @@ export async function mountStudioView(container, ctx) {
       label: `${s.name} (${formatNum(s.latest)} ${s.unit})`,
     }));
     const today = new Date().toISOString().slice(0, 10);
-    exportCanvasPng(studioCanvas, `macroview-studio-${today}.png`, {
+    exportPublicationPoster(studioCanvas, `macroview-poster-${state.posterTheme}-${today}.png`, {
       title: state.title || "MacroView Next 多序列宏观研报图卡",
       subtitle: state.subtitle,
+      posterTheme: state.posterTheme,
       legendItems,
-      watermark: `MacroView Next · 数据来源：国家统计局/美联储/世界银行等官方机构 · 制图日期 ${today}`,
+      watermark: `数据来源：国家统计局 / 人民银行 / 美联储 (FRED) / 欧央行 / World Bank · ${today}`,
     });
-    ctx.toast("已导出 2x 高清研报图卡 PNG");
+    ctx.toast(`已导出 2x 出版级海报（${POSTER_THEMES[state.posterTheme].label}）`);
   });
 
   renderControls();

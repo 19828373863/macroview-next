@@ -798,6 +798,296 @@ export const INDICATOR_GUIDES = {
     pitfalls: "在数据浏览器中用“比值 A/B”模式把 `us_nasdaq` 除以 `us_sp500`，可一键观察全球科技成长风格相对大盘的周期位置。",
     related: ["us_sp500", "us_real_10y_tips", "us_fed_assets"],
   },
+
+  // ==================== Milestone 10 新增 28 项机构级指标百科 (100/100) ====================
+  cn_import_yoy: {
+    summary: "衡量中国当月进口货物（美元计价）的同比增速，是观测国内内需复苏与工业大宗/半导体补库强度的硬核标尺。",
+    formula: "海关总署每月 7 日左右与出口同步发布（%），反映进口金额同比变化。",
+    thresholds: [
+      { label: "0% 荣枯界", desc: "进口转正且走强代表国内制造业采购与消费内需回暖，打破“衰退型顺差”" },
+    ],
+    transmission: "进口增速回升直接提振全球铁矿石、铜价与澳元/韩元等亚太贸易伙伴资产；若出口强而进口持续疲弱，则提示内需仍待政策加码。",
+    pitfalls: "美元计价进口金额受国际原油与铁矿石涨跌影响大，判断真实内需量能需结合 PPI 与大宗价格剔除价格因素。",
+    related: ["cn_export_yoy", "cn_trade_balance", "global_iron_ore"],
+  },
+  cn_house_sz: {
+    summary: "国家统计局深圳二手住宅价格同比指数（100=持平），是大湾区科创中心与高弹性一线楼市的灵敏风向标。",
+    formula: "国家统计局每月 15 日左右发布 70 城二手住宅销售价格同比指数（深圳，上年同月=100）。",
+    thresholds: [
+      { label: "100.0 荣枯线", desc: "站上 100 表示同比止跌回正，深圳房价弹性历来高于全国平均，常领先反映一线楼市拐点" },
+    ],
+    transmission: "深圳二手房企稳回暖直接改善大湾区居民财富效应、科技与金融从业者消费意愿及地产链估值。",
+    pitfalls: "70 城网签指数滞后于高频中介挂牌与成交量约 1–2 个月，建议与北上广（`cn_house_bj`/`cn_house_sh`/`cn_house_gz`）四城合看。",
+    related: ["cn_house_sh", "cn_house_gz", "cn_lpr_5y"],
+  },
+  cn_house_gz: {
+    summary: "国家统计局广州二手住宅价格同比指数（100=持平），与北上深共同完成中国一线四城楼市全景覆盖。",
+    formula: "国家统计局每月 15 日左右发布 70 城二手住宅销售价格同比指数（广州，上年同月=100）。",
+    thresholds: [
+      { label: "100.0 企稳线", desc: "站上 100 代表同比转涨，配合 5Y LPR 下调观察限购放松后的真实需求承接力" },
+    ],
+    transmission: "一线四城二手房同步止跌是验证居民部门信用修复与消费信心回暖的关键宏观锚。",
+    pitfalls: "单城结构性成交变化可能扰动月度指数，应结合四城共振方向与新增居民中长期贷款综合研判。",
+    related: ["cn_house_sz", "cn_house_sh", "cn_lpr_5y"],
+  },
+  us_tga: {
+    summary: "美国财政部在美联储开设的“活期现金总账户”（Treasury General Account），是华尔街净流动性公式中的核心抽水/放水阀门。",
+    formula: "美联储每周 H.4.1 报告披露（FRED: WTREGEN，已换算为万亿美元，周频）。",
+    thresholds: [
+      { label: "TGA 上升 = 抽水", desc: "财政部大规模发债或 4 月报税季吸纳现金存入 TGA，会直接抽离银行体系准备金" },
+      { label: "TGA 下降 = 放水", desc: "财政部花钱支出或债务上限期间消耗 TGA 余额，等效于向市场注入等额流动性" },
+    ],
+    transmission: "在华尔街净流动性公式 `Net Liquidity = WALCL − TGA − ON RRP` 中，TGA 是减项：TGA 快速回补常伴随美股短期震荡，释放则助推风险资产。",
+    pitfalls: "新手容易以为“政府账户钱越多流动性越好”，恰恰相反——钱锁在美联储 TGA 账户里时，商业银行体系可用的准备金就等额减少！",
+    related: ["us_fed_assets", "us_on_rrp", "us_bank_reserves"],
+  },
+  us_on_rrp: {
+    summary: "美联储隔夜逆回购协议余额（ON RRP），衡量货币市场基金存放在美联储的“超额流动性蓄水池”厚度。",
+    formula: "纽约联储每个交易日公布（FRED: RRPONTSYD，已换算为万亿美元，日频）。",
+    thresholds: [
+      { label: "2.0 万亿美元峰值 → 趋近于 0", desc: "ON RRP 余额下降代表闲置资金回流购买短债与市场，有效缓冲了 QT 缩表对银行准备金的冲击" },
+      { label: "耗尽逼近零轴", desc: "一旦 ON RRP 见底，后续每一美元 QT 缩表都将直接扣减银行准备金，回购市场波动风险上升" },
+    ],
+    transmission: "作为 `Fed Net Liquidity = WALCL − TGA − ON RRP` 的减项，ON RRP 持续释放是 2023–2024 年美股在 QT 期间依然走牛的核心流动性密码。",
+    pitfalls: "月末与季末欧洲银行缩表套利会导致 ON RRP 短暂脉冲跳升，节后立刻回落，分析趋势应剔除季末时点毛刺。",
+    related: ["us_fed_assets", "us_tga", "us_sofr"],
+  },
+  us_bank_reserves: {
+    summary: "商业银行存放在美联储的准备金总余额（万亿美元），是维系美元回购市场平稳运转的最终“安全水位”。",
+    formula: "美联储每周 H.4.1 报告公布（FRED: WRBWFRBL，已换算为万亿美元，周频）。",
+    thresholds: [
+      { label: "3.0 万亿美元充足红线", desc: "华尔街普遍将约占名义 GDP 10%–11%（约 $3.0T）视为充足准备金下限，跌破易引发类似 2019 年 9 月的回购钱荒" },
+    ],
+    transmission: "准备金高企保障银行体系与货币市场顺畅融资；一旦逼近 $3.0T 警戒线，美联储通常被迫放缓甚至彻底停止 QT 缩表。",
+    pitfalls: "银行准备金同时受 WALCL、TGA 与 ON RRP 三者共同决定，需在“央行与流动性台”四者联动查看。",
+    related: ["us_fed_assets", "us_tga", "us_sofr"],
+  },
+  us_pce_yoy: {
+    summary: "美国个人消费支出总体物价指数同比（含食品与能源），与核心 PCE 共同构成美联储评估物价稳定的完整标尺。",
+    formula: "美国经济分析局（BEA）每月末公布（FRED: PCEPI），本平台计算 12 个月同比（%）。",
+    thresholds: [
+      { label: "2.0% 目标锚", desc: "总体 PCE 更贴近美国家庭真实加油与买菜体感，与核心 PCE 的差值反映能源食品脉冲" },
+    ],
+    transmission: "油价大跌时总体 PCE 会率先跌破 2%，缓解居民生活成本压力并提振密歇根消费信心。",
+    pitfalls: "总体 PCE 受能源波动影响高于核心 PCE，美联储制定利率路径时仍以核心 PCE 为主、总体 PCE 为辅。",
+    related: ["us_core_pce_yoy", "us_cpi_yoy", "us_wti_crude"],
+  },
+  us_jolts_openings: {
+    summary: "美国劳工统计局 JOLTS 调查公布的全国企业未填补职位空缺数（千人），是鲍威尔最看重的劳动力供需紧张度指标。",
+    formula: "美国劳工统计局每月月初发布（滞后 1 个月，FRED: JTSJOL，千人）。",
+    thresholds: [
+      { label: "700–800 万个", desc: "接近疫情前健康均衡水平，薪资通胀压力温和" },
+      { label: "突破 1,000 万 / 跌破 650 万", desc: "分别对应极端用工荒（薪资螺旋）与招聘冻结（衰退前兆）" },
+    ],
+    transmission: "职位空缺温和回落而不伴随失业率飙升，是美联储梦寐以求的“贝弗里奇曲线软着陆”路径，极度利好美股与美债。",
+    pitfalls: "JOLTS 数据滞后于非农就业 1 个月且调查回复率下降带来一定噪音，宜结合周频初请失业金人数（`us_initial_claims`）交叉验证。",
+    related: ["us_unrate", "us_payems_chg", "us_initial_claims"],
+  },
+  us_case_shiller_yoy: {
+    summary: "标普凯斯-席勒全美房价指数同比增速，是美国房地产周期的权威标尺，且领先 CPI 房租通胀约 12–15 个月。",
+    formula: "标普道琼斯指数公司每月发布重复交易法房价指数（FRED: CSUSHPINSA），本平台计算 12 个月同比（%）。",
+    thresholds: [
+      { label: "3%–5% 常态", desc: "温和上涨支撑居民房屋净值财富效应" },
+      { label: "跌破 0%", desc: "全美房价同比转跌，历史上常伴随深度信贷收缩" },
+    ],
+    transmission: "房价增速通过 12–15 个月时滞直接传导至美国核心 CPI 中的业主等价租金（OER），是预判美国服务通胀能否真正回落的领先指标。",
+    pitfalls: "该指数滞后 2 个月公布，追踪美国地产最新高频拐点需结合周频 30 年期房贷利率（`us_mortgage_30y`）与营建许可（`us_permits`）。",
+    related: ["us_mortgage_30y", "us_permits", "us_core_cpi_yoy"],
+  },
+  us_permits: {
+    summary: "美国私人新建住宅获批营建许可折年数（千套），比新屋开工更早一环且不受暴风雪等施工天气扰动。",
+    formula: "美国人口普查局每月发布季调折年数（FRED: PERMIT，千套）。",
+    thresholds: [
+      { label: "150 万套以上", desc: "开发商拿地建房意愿强劲，预示未来 2–3 个季度建筑就业与家装消费景气" },
+    ],
+    transmission: "营建许可对 30Y 房贷利率极为敏感，是领先美国整体商业周期的经典“早周期哨兵”。",
+    pitfalls: "单月多户住宅（公寓）集中审批可能造成脉冲，观察趋势建议结合单户开工与 3 个月均线。",
+    related: ["us_houst", "us_mortgage_30y", "us_case_shiller_yoy"],
+  },
+  us_cap_util: {
+    summary: "美国工业产能利用率（%），衡量制造业、采矿业与公用事业实际产出占全部潜在产能的比例。",
+    formula: "美联储每月与工业产出同步发布（FRED: TCU，月频 %）。",
+    thresholds: [
+      { label: "79.5% 长期均值", desc: "高于 80% 表示产能趋紧、企业具备提价权与扩产动力；跌破 75% 通常对应衰退去产能" },
+    ],
+    transmission: "产能利用率高位上行往往激发企业新一轮资本开支（CapEx）周期，利好工业设备、原材料与通胀预期。",
+    pitfalls: "随着美国经济向轻资产软件与服务业转型，传统工业产能利用率的绝对峰值中枢较 1970 年代略有下移。",
+    related: ["us_indpro_yoy", "us_corp_profits_yoy", "global_copper"],
+  },
+  us_corp_profits_yoy: {
+    summary: "美国国民经济核算（NIPA）口径全社会企业税后利润同比增速，为标普 500 盈利周期提供最底层的宏观验证。",
+    formula: "美国经济分析局（BEA）每季度发布（FRED: CP），本平台计算 4 季度同比（%）。",
+    thresholds: [
+      { label: "0.0% 盈利衰退线", desc: "企业利润同比连续转负往往滞后引发裁员潮与资本开支削减" },
+    ],
+    transmission: "宏观企业利润与股市中长期 EPS 高度共振：利润稳健扩张是美股抵御高利率的核心基本面护城河。",
+    pitfalls: "季频发布存在 1–2 个月滞后，且包含非上市中小企业利润，与头部科技股占主导的标普 500 盈利节奏可能存在阶段性温差。",
+    related: ["us_sp500", "us_nasdaq", "us_cap_util"],
+  },
+  us_sofr: {
+    summary: "美国有担保隔夜融资利率（SOFR），基于每日超万亿美元国债回购交易生成，已全面取代 LIBOR 成为全球美元利率基石。",
+    formula: "纽约联储每个工作日公布（FRED: SOFR，日频 %）。",
+    thresholds: [
+      { label: "SOFR − EFFR 摩擦利差", desc: "常态仅 ±2bp；若 SOFR 突然跳升超过 EFFR 10bp 以上，警示华尔街回购市场出现短期抵押品或准备金紧张" },
+    ],
+    transmission: "SOFR 直接锚定数百万亿美元美元贷款与利率互换合约；SOFR 异常飙升往往倒逼美联储启用常备回购便利（SRF）或放缓缩表。",
+    pitfalls: "季末与国债巨额交割日 SOFR 常出现 5–15bp 的技术性跳涨，需区分“季末正常摩擦”与“持续性准备金短缺”。",
+    related: ["us_fed_funds", "us_bank_reserves", "us_on_rrp"],
+  },
+  us_5y5y_infl: {
+    summary: "美国 5 年期远期 5 年通胀预期（5Y5Y Forward Inflation Expectation），反映债市预期“5 年之后再往后 5 年”的年均通胀率。",
+    formula: "圣路易斯联储每日由 5Y 与 10Y TIPS 隐含通胀推算（FRED: T5YIFR，日频 %）。",
+    thresholds: [
+      { label: "2.0%–2.4% 稳固锚定", desc: "证明市场信任美联储长期抗通胀公信力" },
+      { label: "突破 2.6%–2.8%", desc: "长期通胀预期脱锚警报，美联储将不惜引发衰退也要维持高利率" },
+    ],
+    transmission: "相比 10Y 盈亏平衡通胀，5Y5Y 剥离了前 5 年油价与短期冲击噪音，是衡量央行长期信誉与超长美债期限溢价的核心温度计。",
+    pitfalls: "在极端流动性危机（如 2020 年 3 月）中，TIPS 流动性折价会导致 5Y5Y 读数短期失真暴跌，不能简单解读为通缩预期。",
+    related: ["us_breakeven_10y", "us_real_10y_tips", "us_core_pce_yoy"],
+  },
+  global_natgas: {
+    summary: "美国路易斯安那州亨利港（Henry Hub）天然气日度现货价，是全球 LNG 出口、北美电力与化肥化工成本核心基准。",
+    formula: "美国能源信息署（EIA）每日公布（FRED: DHHNGSP，美元/百万英热单位）。",
+    thresholds: [
+      { label: "2.0–4.0 美元", desc: "北美页岩气充沛供给下的常态均衡带；极端寒潮或 LNG 出口激增易引发翻倍脉冲" },
+    ],
+    transmission: "天然气涨价推高化肥与化工品成本、间接影响食品价格，同时通过美国 LNG 出口与欧洲/亚洲气价形成跨洋联动。",
+    pitfalls: "天然气被称为“寡妇制造者”，受北美冬季寒潮、夏季热浪与库存报告影响极大，日内波动率远高于原油。",
+    related: ["us_wti_crude", "global_brent", "global_wheat"],
+  },
+  global_iron_ore: {
+    summary: "国际基准铁矿石现货价（美元/干吨），全球海运铁矿石逾七成流向中国钢厂，是观察中国基建与地产实物工作量的“黑色黄金”。",
+    formula: "IMF 全球初级商品价格库月度基准铁矿石均价（FRED: PIORECRUSDM，美元/干吨）。",
+    thresholds: [
+      { label: "90–120 美元/干吨", desc: "高成本矿山边际支撑与钢厂盈利平衡的核心区间" },
+    ],
+    transmission: "中国宽信用、基建发力或地产政策超预期时，铁矿石往往与澳元（`fx_audusd`）、巴西雷亚尔同步走强，并向上推升国内 PPI。",
+    pitfalls: "巴西淡水河谷与澳大利亚四大矿山的季节性飓风/发货节奏也会引发阶段性涨跌，需结合中国制造业 PMI 与粗钢需求印证。",
+    related: ["fx_audusd", "cn_ppi_yoy", "global_copper"],
+  },
+  global_wheat: {
+    summary: "国际基准小麦现货价（美元/吨），是全球基础口粮定价与新兴市场食品通胀的核心晴雨表。",
+    formula: "IMF 全球初级商品价格库月度硬红冬麦均价（FRED: PWHEAMTUSDM，美元/吨）。",
+    thresholds: [
+      { label: "黑海/极端气候脉冲", desc: "地缘冲突或厄尔尼诺干旱引发粮价飙升，会迅速推高新兴市场 CPI 并制约降息" },
+    ],
+    transmission: "粮食价格上涨直接抬升全球食品通胀权重，加剧依赖粮食进口的新兴经济体（如中东、北非、南亚）汇率与财政压力。",
+    pitfalls: "农产品周期受南北半球播种收获季节与 USDA 报告主导，与金融流动性周期的同步性弱于铜、油。",
+    related: ["us_cpi_yoy", "global_natgas", "fx_usdinr"],
+  },
+  global_nickel: {
+    summary: "LME 全球基准精炼镍现货价（美元/吨），横跨传统不锈钢制造与新能源高镍三元动力电池两大核心赛道的工业金属。",
+    formula: "IMF 全球初级商品价格库月度精炼镍均价（FRED: PNICKUSDM，美元/吨）。",
+    thresholds: [
+      { label: "15,000–20,000 美元/吨", desc: "印尼镍铁/湿法产能大规模投放后的新成本博弈中枢" },
+    ],
+    transmission: "镍价同时反映全球制造业周期（不锈钢）与新能源车产业链需求，但近年来受印尼供给放量压制显著。",
+    pitfalls: "纯看新能源需求容易误判镍价——近年来印尼镍矿供给扩张是决定价格中枢下移的主导变量。",
+    related: ["global_copper", "global_aluminum", "cn_ppi_yoy"],
+  },
+  fx_gbpusd: {
+    summary: "1 英镑可兑换的美元金额（数值上升=英镑升值、美元走弱），全球历史最悠久的主要储备货币汇率（俗称“镑美 / Cable”）。",
+    formula: "美联储 H.10 每日公布（FRED: DEXUSUK，美元/英镑）。",
+    thresholds: [
+      { label: "1.20–1.35 波动带", desc: "反映英国央行与美联储利率路径差以及英国财政稳健度" },
+    ],
+    transmission: "英镑走强对应弱美元与风险偏好回暖；若英国出现财政赤字担忧引发金边国债抛售，英镑会迅速承压。",
+    pitfalls: "报价方向与 EUR/USD 相同（向上=英镑升值），与 USD/CNY、USD/JPY 相反。",
+    related: ["uk_boe_rate", "uk_10y_yield", "eu_eurusd"],
+  },
+  fx_usdkrw: {
+    summary: "1 美元可兑换的韩元金额（数值上升=韩元贬值），因韩国深度嵌入全球半导体与出口链，堪称亚洲贸易与风险偏好的“金丝雀”。",
+    formula: "美联储 H.10 每日公布（FRED: DEXKOUS，韩元/美元）。",
+    thresholds: [
+      { label: "1,350–1,450 高压带", desc: "突破 1,400 往往标志强美元叠加亚太资本外流压力升温" },
+    ],
+    transmission: "韩元与人民币汇率、全球芯片出口及亚太股市高度同频：韩元企稳升值通常是外资回流亚洲新兴市场的领先风向标。",
+    pitfalls: "曲线向上走代表韩元贬值而非升值，且韩国资本账户高度开放，波动弹性通常大于人民币。",
+    related: ["us_usdcny", "us_usdjpy", "us_dxy_broad"],
+  },
+  fx_usdinr: {
+    summary: "1 美元可兑换的印度卢比金额（数值上升=卢比贬值），刻画南亚最大新兴经济体的跨境资本流向与原油输入成本压力。",
+    formula: "美联储 H.10 每日公布（FRED: DEXINUS，卢比/美元）。",
+    thresholds: [
+      { label: "印度央行平滑干预", desc: "印度央行常动用庞大外储熨平波动，卢比多呈缓慢阶梯式走势" },
+    ],
+    transmission: "印度高度依赖原油进口，油价大涨叠加美联储鹰派往往令卢比承压；全球供应链外移与外资流入则支撑卢比。",
+    pitfalls: "曲线向上走代表卢比贬值，分析时需结合布伦特原油与美元指数。",
+    related: ["global_brent", "us_dxy_broad", "fx_usdkrw"],
+  },
+  fx_usdmxn: {
+    summary: "1 美元可兑换的墨西哥比索金额（数值上升=比索贬值），是北美近岸外包（Nearshoring）与高息套息交易的旗舰新兴市场货币。",
+    formula: "美联储 H.10 每日公布（FRED: DEXMXUS，比索/美元）。",
+    thresholds: [
+      { label: "套息交易晴雨表", desc: "墨西哥高政策利率吸引全球套息资金，一旦全球 VIX 飙升或北美关税风险升温，比索极易急贬" },
+    ],
+    transmission: "比索走强反映美国经济稳健与全球 Risk-On 套息活跃；急贬则往往是新兴市场风险厌恶与去杠杆的先行信号。",
+    pitfalls: "由于墨西哥比索 24 小时流动性极佳，常被华尔街当作对冲新兴市场与关税风险的“代理做空工具”。",
+    related: ["us_vix", "us_usdjpy", "us_dxy_broad"],
+  },
+  fx_usdbrl: {
+    summary: "1 美元可兑换的巴西雷亚尔金额（数值上升=雷亚尔贬值），由铁矿石/大豆大宗出口周期与巴西财政纪律双重定价。",
+    formula: "美联储 H.10 每日公布（FRED: DEXBZUS，雷亚尔/美元）。",
+    thresholds: [
+      { label: "高息资源货币", desc: "兼具高实际利率与大宗商品出口属性，对财政赤字新闻高度敏感" },
+    ],
+    transmission: "中国基建与资源需求回暖往往提振铁矿石与雷亚尔；美国长债飙升叠加巴西财政担忧则会压制雷亚尔。",
+    pitfalls: "巴西国内通胀与财政博弈带来的内生波动很大，不可简单等同于纯大宗商品指数。",
+    related: ["global_iron_ore", "fx_usdmxn", "us_dxy_broad"],
+  },
+  fx_usdcad: {
+    summary: "1 美元可兑换的加元金额（数值上升=加元贬值），是与北美能源出口及美加利差紧密绑定的经典石油商品货币。",
+    formula: "美联储 H.10 每日公布（FRED: DEXCAUS，加元/美元）。",
+    thresholds: [
+      { label: "1.30–1.42 区间", desc: "WTI 原油走强与加拿大央行偏鹰通常推动 USD/CAD 下行（加元升值）" },
+    ],
+    transmission: "作为美国最大贸易伙伴之一，加元同时反映北美能源价格与美加经济/货币政策分化。",
+    pitfalls: "曲线向上走表示加元贬值，与 AUD/USD、GBP/USD 方向相反。",
+    related: ["us_wti_crude", "us_fed_funds", "us_dxy_broad"],
+  },
+  fx_audusd: {
+    summary: "1 澳元可兑换的美元金额（数值上升=澳元升值），因澳洲深度依赖铁矿石对华出口，被称为“中国宏观周期的离岸代理货币”。",
+    formula: "美联储 H.10 每日公布（FRED: DEXUSAL，美元/澳元）。",
+    thresholds: [
+      { label: "0.62–0.72 波动带", desc: "中国宽信用脉冲或铁矿石反弹时，澳元往往率先走强" },
+    ],
+    transmission: "澳元兼具商品货币与高贝塔风险货币属性：澳元走强常伴随铜/铁矿石上涨、港股/A股顺周期修复与弱美元。",
+    pitfalls: "澳元走势受中美两国共同牵引：即使中国刺激超预期，若美联储突发鹰派加息仍会压制 AUD/USD。",
+    related: ["global_iron_ore", "global_copper", "cn_pmi_mfg"],
+  },
+  us_ig_oas: {
+    summary: "美国投资级（高评级大企业）公司债相对同期美债的信用利差（%），与高收益债 HY OAS 共同构成华尔街完整信用谱系。",
+    formula: "ICE BofA 美国投资级企业债指数每日发布（FRED: BAMLC0A0CM，日频 %）。",
+    thresholds: [
+      { label: "0.8%–1.1% 极度宽松", desc: "蓝筹大企业融资成本极低，信用市场风平浪静" },
+      { label: "突破 1.6%–2.0%", desc: "连优质大企业发债溢价都明显抬升，警示系统性信用风险扩散" },
+    ],
+    transmission: "IG OAS 是比 HY OAS 更稳健的底层信用锚；当 HY OAS 与 IG OAS 同步急剧走阔时，代表全面信用紧缩降临。",
+    pitfalls: "投资级企业债绝对利差远低于垃圾债，切勿把 IG OAS 的 1.5% 与 HY OAS 的 4.5% 直接混比。",
+    related: ["us_hy_oas", "us_baa_spread", "us_vix"],
+  },
+  us_cc_delinq: {
+    summary: "美国商业银行信用卡贷款逾期 30 天以上违约率（%），直击占美国 GDP 近七成的居民消费底层资产质量。",
+    formula: "美联储每季度汇总全美商业银行财报发布（FRED: DRCCLACBS，季调 %）。",
+    thresholds: [
+      { label: "2.0%–2.5% 健康低位", desc: "居民现金流充裕、偿债无忧" },
+      { label: "突破 3.0%–3.5%", desc: "中低收入群体超额储蓄耗尽、高利率挤压偿付能力的硬核警示" },
+    ],
+    transmission: "信用卡违约率持续攀升最终会迫使银行收紧消费信贷标准，滞后拖累美国零售销售与可选消费板块盈利。",
+    pitfalls: "该指标为季频数据，存在约 1–2 个月滞后，适合用来验证美国居民储蓄率（`us_saving_rate`）与零售（`us_retail_yoy`）的中期拐点。",
+    related: ["us_saving_rate", "us_retail_yoy", "us_unrate"],
+  },
+  us_gvz: {
+    summary: "芝加哥期权交易所（CBOE）黄金 ETF 隐含波动率指数，俗称“黄金恐慌/情绪指数”，衡量市场对未来 30 天金价剧震的预期。",
+    formula: "CBOE 每个交易日发布（FRED: GVZCLS，年化波动率点位）。",
+    thresholds: [
+      { label: "12–16 低波盘整", desc: "黄金处于平稳趋势或窄幅整理期" },
+      { label: "突破 22–28 剧震区", desc: "地缘战争爆发、央行抢金潮或美债巨震引发黄金期权隐含波动率飙升" },
+    ],
+    transmission: "与股市 VIX（跌时飙升）不同，黄金 GVZ 在金价“暴涨避险挤仓”与“流动性恐慌抛售”两种极端情景下均会飙升，是研判避险情绪过热的重要标尺。",
+    pitfalls: "GVZ 飙升只代表波动放大而不直接等同于看跌黄金，务必结合 10Y TIPS 实际利率与 VIX 共同定性。",
+    related: ["us_vix", "us_real_10y_tips", "cn_gold_reserve"],
+  },
 };
 
 export const MODEL_GUIDES = {

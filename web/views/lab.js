@@ -614,49 +614,63 @@ export async function mountLabView(container, ctx, routeState) {
     renderTable();
   };
 
-  // ==================== DESK 2.1: FED WALCL LIQUIDITY & TAYLOR RULE ENGINE ====================
+  // ==================== DESK 2.1: FED NET LIQUIDITY (WALCL - TGA - RRP) & TAYLOR RULE ====================
   const renderFedLiquidityModel = async () => {
     clearObservers();
-    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载美联储资产负债表 (WALCL)、核心 PCE 与泰勒规则引擎…</p></div>`;
-    const ids = [
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载美联储资产负债表 (WALCL)、TGA、ON RRP 与泰勒规则引擎…</p></div>`;
+    const coreIds = [
       "us_fed_assets", "us_core_pce_yoy", "us_unrate", "us_fed_funds",
       "us_initial_claims", "us_mortgage_30y", "us_nfci", "us_baa_spread",
       "us_10y3m_spread", "us_sp500", "us_nasdaq",
     ];
-    const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
-    const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
+    const extraIds = ["us_tga", "us_on_rrp", "us_bank_reserves", "us_sofr", "us_5y5y_infl", "us_jolts_openings", "us_cc_delinq"];
+    const [coreLoaded, extraLoaded] = await Promise.all([
+      Promise.all(coreIds.map((id) => store.loadSeries(id))),
+      Promise.all(extraIds.map((id) => store.loadSeries(id).catch(() => null))),
+    ]);
+    const sMap = new Map([
+      ...coreIds.map((id, i) => [id, coreLoaded[i]]),
+      ...extraIds.map((id, i) => [id, extraLoaded[i]]),
+    ]);
     const eng = computeFedLiquidityEngine(sMap);
 
+    let liqMode = eng.netLiquidity.available ? "netliq" : "walcl"; // netliq | walcl | reserves
     let eqTarget = "us_nasdaq";
     let range = "5Y";
+
+    const nl = eng.netLiquidity;
+    const rv = eng.reserves;
 
     labRoot.innerHTML = `
       <div class="mv-lab-kpi-grid mv-lab-kpi-4">
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="mv-muted" style="font-weight:600">美联储总资产 (WALCL)</span>
-            <span class="mv-badge ${eng.walcl.regime.cls}">${eng.walcl.regime.label}</span>
+            <span class="mv-muted" style="font-weight:600">华尔街净流动性 (WALCL−TGA−RRP)</span>
+            <span class="mv-badge ${eng.walcl.regime.cls}">${nl.available ? "实时合成" : eng.walcl.regime.label}</span>
           </div>
-          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.walcl.latestTrillion, 2)}<span class="mv-card-unit">万亿美元</span></div>
-          <div class="mv-muted num">13周 ${eng.walcl.chg13w > 0 ? "+" : ""}${formatNum(eng.walcl.chg13w, 3)}T · 52周 ${eng.walcl.chg52w > 0 ? "+" : ""}${formatNum(eng.walcl.chg52w, 2)}T</div>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${nl.available ? formatNum(nl.latestTrillion, 2) : formatNum(eng.walcl.latestTrillion, 2)}<span class="mv-card-unit">万亿美元</span></div>
+          <div class="mv-muted num">${nl.available ? `13周 ${nl.chg13w > 0 ? "+" : ""}${formatNum(nl.chg13w, 3)}T · TGA ${formatNum(nl.tgaLatest, 2)}T · RRP ${formatNum(nl.rrpLatest, 2)}T` : `WALCL 13周 ${eng.walcl.chg13w > 0 ? "+" : ""}${formatNum(eng.walcl.chg13w, 3)}T`}</div>
         </article>
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="mv-muted" style="font-weight:600">透明泰勒规则基准</span>
+            <span class="mv-muted" style="font-weight:600">银行准备金 vs $3.0T 红线</span>
+            <span class="mv-badge ${rv.status.cls}">${rv.status.label}</span>
+          </div>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${rv.available ? formatNum(rv.latestTrillion, 2) : "—"}<span class="mv-card-unit">万亿美元</span></div>
+          <div class="mv-muted num">${rv.available ? `缓冲垫 ${rv.bufferTrillion >= 0 ? "+" : ""}${formatNum(rv.bufferTrillion, 2)}T · SOFR−EFFR ${eng.gauges.sofrEffrBp !== null ? `${eng.gauges.sofrEffrBp > 0 ? "+" : ""}${eng.gauges.sofrEffrBp}bp` : "—"}` : "同步 28 项新指标后自动激活"}</div>
+        </article>
+        <article class="mv-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="mv-muted" style="font-weight:600">透明泰勒规则 & 5Y5Y 通胀锚</span>
             <span class="mv-badge mv-badge-brand num">${eng.taylor.stance}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.taylor.latestTaylor, 2)}<span class="mv-card-unit">%</span></div>
-          <div class="mv-muted num">实际 EFFR ${formatNum(eng.taylor.latestFed, 2)}% · Core PCE ${formatNum(eng.taylor.latestCorePce, 2)}%</div>
+          <div class="mv-muted num">EFFR ${formatNum(eng.taylor.latestFed, 2)}% · 5Y5Y 预期 ${eng.gauges.infl5y5y.value !== null ? `${formatNum(eng.gauges.infl5y5y.value, 2)}%` : "—"}</div>
         </article>
         <article class="mv-card">
-          <span class="mv-muted" style="font-weight:600">30Y 固定房贷 & 10Y-3M</span>
-          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.gauges.mortgage30y.value, 2)}<span class="mv-card-unit">%</span></div>
-          <div class="mv-muted num">美债 10Y-3M 利差 ${formatNum(eng.gauges.spread10y3m.value, 2)}%</div>
-        </article>
-        <article class="mv-card">
-          <span class="mv-muted" style="font-weight:600">初请失业金 (4周均) & NFCI</span>
-          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.gauges.initialClaims.avg4w, 1)}<span class="mv-card-unit">千人</span></div>
-          <div class="mv-muted num">NFCI ${formatNum(eng.gauges.nfci.value, 2)} · Baa 利差 ${formatNum(eng.gauges.baaSpread.value, 2)}%</div>
+          <span class="mv-muted" style="font-weight:600">房贷 / JOLTS / 信用卡违约</span>
+          <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.gauges.mortgage30y.value, 2)}<span class="mv-card-unit">% 房贷</span></div>
+          <div class="mv-muted num">初请 ${formatNum(eng.gauges.initialClaims.avg4w, 1)}k · JOLTS ${eng.gauges.jolts.value !== null ? `${formatNum(eng.gauges.jolts.value / 1000, 2)}M` : "—"} · 违约 ${eng.gauges.ccDelinq.value !== null ? `${formatNum(eng.gauges.ccDelinq.value, 2)}%` : "—"}</div>
         </article>
       </div>
 
@@ -664,12 +678,17 @@ export async function mountLabView(container, ctx, routeState) {
         <div class="mv-clock-head">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <h2>美联储扩缩表 (WALCL) vs 风险资产流动性验证</h2>
+              <h2>美联储真实净流动性 vs 风险资产（标普 500 / 纳指）</h2>
               <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_fed_liquidity">📖 原理</button>
             </div>
             <div id="fedEqLegend"></div>
           </div>
           <div class="mv-btn-group">
+            <div class="mv-seg" id="fedLiqSeg">
+              <button type="button" class="mv-seg-btn ${liqMode === "netliq" ? "active" : ""}" data-fliq="netliq" ${nl.available ? "" : "disabled"}>真实净流动性</button>
+              <button type="button" class="mv-seg-btn ${liqMode === "walcl" ? "active" : ""}" data-fliq="walcl">WALCL 总资产</button>
+              <button type="button" class="mv-seg-btn ${liqMode === "reserves" ? "active" : ""}" data-fliq="reserves" ${rv.available ? "" : "disabled"}>银行准备金</button>
+            </div>
             <div class="mv-seg" id="fedEqSeg">
               <button type="button" class="mv-seg-btn active" data-feq="us_nasdaq">纳斯达克</button>
               <button type="button" class="mv-seg-btn" data-feq="us_sp500">标普 500</button>
@@ -679,7 +698,7 @@ export async function mountLabView(container, ctx, routeState) {
             </div>
           </div>
         </div>
-        <div class="mv-chart-wrap" id="fedWalclWrap" style="height:290px">
+        <div class="mv-chart-wrap" id="fedWalclWrap" style="height:295px">
           <canvas id="fedWalclCanvas"></canvas>
           <div id="fedWalclTip" class="mv-tooltip hidden"></div>
         </div>
@@ -707,20 +726,33 @@ export async function mountLabView(container, ctx, routeState) {
 
     const drawAll = () => {
       const eqName = eqTarget === "us_nasdaq" ? "纳斯达克综合指数" : "标普 500 指数";
-      const aligned = alignSeriesWindow(sMap.get("us_fed_assets"), sMap.get(eqTarget), range);
+      let leftSeries = sMap.get("us_fed_assets");
+      let leftLabel = "美联储总资产 WALCL";
+      let refLines = [];
+      if (liqMode === "netliq" && nl.available) {
+        leftSeries = nl.series;
+        leftLabel = "美联储净流动性 (WALCL−TGA−RRP)";
+      } else if (liqMode === "reserves" && rv.available) {
+        leftSeries = sMap.get("us_bank_reserves");
+        leftLabel = "商业银行准备金 (WRBWFRBL)";
+        refLines = [{ value: 3.0, label: "充足准备金警戒线 ($3.0T)", colorVar: "--mv-warn" }];
+      }
+
+      const aligned = alignSeriesWindow(leftSeries, sMap.get(eqTarget), range);
       labRoot.querySelector("#fedEqLegend").innerHTML = inlineLegendHtml([
-        { color: "--mv-series-2", label: "美联储总资产 WALCL (左轴 万亿美元)" },
+        { color: "--mv-series-2", label: `${leftLabel} (左轴 万亿美元)` },
         { color: "--mv-series-1", label: `${eqName} (右轴 点)` },
       ]);
       renderTimeSeriesChart(labRoot.querySelector("#fedWalclCanvas"), labRoot.querySelector("#fedWalclTip"), {
         dates: aligned.dates,
         timestamps: aligned.timestamps,
         series: [
-          { name: "美联储总资产 WALCL", values: aligned.primary, unit: "万亿美元", colorVar: "--mv-series-2", axis: "left", type: "area" },
+          { name: leftLabel, values: aligned.primary, unit: "万亿美元", colorVar: "--mv-series-2", axis: "left", type: "area" },
           { name: eqName, values: aligned.compare, unit: "点", colorVar: "--mv-series-1", axis: "right", type: "line" },
         ],
         recessions: manifest.recessions_us || [],
         showRecessions: true,
+        refLines,
       });
 
       const cut = computeRangeCutoff(eng.taylor.latestDate, range === "3Y" ? "5Y" : range);
@@ -743,6 +775,13 @@ export async function mountLabView(container, ctx, routeState) {
       });
     };
 
+    labRoot.querySelector("#fedLiqSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-fliq]");
+      if (!b || b.disabled) return;
+      liqMode = b.dataset.fliq;
+      labRoot.querySelectorAll("#fedLiqSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      drawAll();
+    });
     labRoot.querySelector("#fedEqSeg").addEventListener("click", (e) => {
       const b = e.target.closest("[data-feq]");
       if (!b) return;

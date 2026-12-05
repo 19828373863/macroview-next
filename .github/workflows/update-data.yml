@@ -58,11 +58,16 @@ jobs:
       - name: Gate 2 — Release contract verification
         run: python3 scripts/verify_release.py
 
+      - name: Generate daily ops digest & optional multi-channel webhook push
+        env:
+          OPS_WEBHOOK_URL: ${{ secrets.OPS_WEBHOOK_URL }}
+        run: python3 scripts/notify_ops.py
+
       - name: Commit and push updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/health.json data/series/*.json data/global_economy.json data/cn_provinces.json
+          git add data/manifest.json data/health.json data/ops_digest.json data/series/*.json data/global_economy.json data/cn_provinces.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

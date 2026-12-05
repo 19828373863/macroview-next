@@ -1134,3 +1134,427 @@ indicators:
       adapter: fred
       series_id: NASDAQCOM
     desc: 全球科技成长股与 AI 产业核心权益晴雨表，对美债实际利率与流动性高度敏感。
+
+  # ================= Milestone 10 新增 28 项机构级指标（总计 100 项官方指标） =================
+  # --- 中国宏观 (+3 -> 22) ---
+  - id: cn_import_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国进口金额同比
+    freq: M
+    unit: "%"
+    source: 海关总署
+    important: true
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CUSTOMS
+      date_col: REPORT_DATE
+      value_col: IMPORT_BASE_SAME
+    desc: 当月货物进口金额（美元计价）同比增速，直接反映国内内需景气与大宗商品及半导体补库力度。
+
+  - id: cn_house_sz
+    group: 中国宏观
+    region: 中国
+    name: 深圳二手住宅价格同比
+    freq: M
+    unit: 上年同月=100
+    source: 中国国家统计局 (70城)
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_HOUSE_PRICE
+      date_col: REPORT_DATE
+      value_col: SECOND_HOUSE_SAME
+      filter: '(CITY="深圳")'
+    desc: 国家统计局 70 城深圳二手住宅价格同比指数（上年同月=100），反映大湾区核心楼市温度。
+
+  - id: cn_house_gz
+    group: 中国宏观
+    region: 中国
+    name: 广州二手住宅价格同比
+    freq: M
+    unit: 上年同月=100
+    source: 中国国家统计局 (70城)
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_HOUSE_PRICE
+      date_col: REPORT_DATE
+      value_col: SECOND_HOUSE_SAME
+      filter: '(CITY="广州")'
+    desc: 国家统计局 70 城广州二手住宅价格同比指数（上年同月=100），与北上深构成一线四城楼市全覆盖。
+
+  # --- 欧美宏观 (+9 -> 28) ---
+  - id: us_tga
+    group: 欧美宏观
+    region: 美国
+    name: 美国财政部一般账户 TGA
+    freq: W
+    unit: 万亿美元
+    source: 美国财政部 / 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: WTREGEN
+      scale: 0.000001
+    desc: 美国财政部在美联储的现金活期账户余额（万亿美元），TGA 上升抽水市场流动性、下降释放流动性。
+
+  - id: us_on_rrp
+    group: 欧美宏观
+    region: 美国
+    name: 美联储隔夜逆回购 ON RRP
+    freq: D
+    unit: 万亿美元
+    source: 纽约联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: RRPONTSYD
+      scale: 0.001
+    desc: 货币市场基金存放在美联储的隔夜逆回购余额（万亿美元），是观察美元超额流动性蓄水池耗尽的核心指标。
+
+  - id: us_bank_reserves
+    group: 欧美宏观
+    region: 美国
+    name: 商业银行在联储准备金余额
+    freq: W
+    unit: 万亿美元
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 3.0
+    upstream:
+      adapter: fred
+      series_id: WRBWFRBL
+      scale: 0.000001
+    desc: 美国存款机构在美联储的准备金余额（万亿美元），3.0 万亿美元附近被华尔街视为充足准备金警戒下限。
+
+  - id: us_pce_yoy
+    group: 欧美宏观
+    region: 美国
+    name: 美国总体 PCE 物价同比
+    freq: M
+    unit: "%"
+    source: 美国经济分析局 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 2.0
+    upstream:
+      adapter: fred
+      series_id: PCEPI
+      transform: yoy_pct
+    desc: 美国个人消费支出总体物价指数同比增速，包含食品能源，与核心 PCE 共同刻画美国通胀全貌。
+
+  - id: us_jolts_openings
+    group: 欧美宏观
+    region: 美国
+    name: 美国 JOLTS 非农职位空缺
+    freq: M
+    unit: 千人
+    source: 美国劳工统计局 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: JTSJOL
+    desc: 美国企业当月末未填补职位空缺总数（千人），鲍威尔重点盯防的劳动力市场供需失衡温度计。
+
+  - id: us_case_shiller_yoy
+    group: 欧美宏观
+    region: 美国
+    name: 美国 Case-Shiller 房价同比
+    freq: M
+    unit: "%"
+    source: S&P CoreLogic (FRED)
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CSUSHPINSA
+      transform: yoy_pct
+    desc: 标普凯斯-席勒全美房价指数同比增速，领先美国 CPI 房租分项（OER）约 12–15 个月。
+
+  - id: us_permits
+    group: 欧美宏观
+    region: 美国
+    name: 美国新屋营建许可
+    freq: M
+    unit: 千套
+    source: 美国普查局 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: PERMIT
+    desc: 美国私人新建住宅获批营建许可折年数（千套），比新屋开工更早一环且受天气扰动更小。
+
+  - id: us_cap_util
+    group: 欧美宏观
+    region: 美国
+    name: 美国工业产能利用率
+    freq: M
+    unit: "%"
+    source: 美联储 (FRED)
+    important: false
+    default_chart: line
+    ref_line: 79.5
+    upstream:
+      adapter: fred
+      series_id: TCU
+    desc: 美国制造业、采矿业与公用事业实际产出占潜在产能比重，突破 80% 往往预示产能瓶颈与通胀压力。
+
+  - id: us_corp_profits_yoy
+    group: 欧美宏观
+    region: 美国
+    name: 美国企业税后利润同比
+    freq: Q
+    unit: "%"
+    source: 美国经济分析局 (FRED)
+    important: true
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CP
+      transform: yoy_pct
+    desc: 美国国民经济核算口径企业税后利润同比增速，为标普 500 盈利周期提供宏观顶层验证。
+
+  # --- 利率与债券 (+2 -> 21) ---
+  - id: us_sofr
+    group: 利率与债券
+    region: 美国
+    name: 美国有担保隔夜融资利率 SOFR
+    freq: D
+    unit: "%"
+    source: 纽约联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: SOFR
+    desc: 以美国国债为抵押的回购市场隔夜利率，取代 LIBOR 成为美元衍生品基准；SOFR−EFFR 飙升警示回购资金紧张。
+
+  - id: us_5y5y_infl
+    group: 利率与债券
+    region: 美国
+    name: 美国 5Y5Y 远期通胀预期
+    freq: D
+    unit: "%"
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 2.0
+    upstream:
+      adapter: fred
+      series_id: T5YIFR
+    desc: 债券市场隐含的“未来第 5 年至第 10 年”年均通胀预期，剔除短期油价噪音，是美联储最看重的长期通胀锚。
+
+  # --- 大宗与汇率 (+11 -> 20) ---
+  - id: global_natgas
+    group: 大宗与汇率
+    region: 全球
+    name: Henry Hub 天然气现货价
+    freq: D
+    unit: 美元/百万英热
+    source: EIA (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DHHNGSP
+    desc: 北美亨利港天然气日度现货价，牵动全球 LNG 贸易、化肥化工成本与北美发电电价。
+
+  - id: global_iron_ore
+    group: 大宗与汇率
+    region: 全球
+    name: 全球铁矿石价格
+    freq: M
+    unit: 美元/干吨
+    source: IMF (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: PIORECRUSDM
+    desc: 国际基准铁矿石月度均价，与中国地产开工、基建实物工作量及钢铁产量高度绑定。
+
+  - id: global_wheat
+    group: 大宗与汇率
+    region: 全球
+    name: 全球小麦价格
+    freq: M
+    unit: 美元/吨
+    source: IMF (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: PWHEAMTUSDM
+    desc: 国际基准小麦月度现货价，监测全球粮食安全、极端气候与新兴市场食品通胀压力。
+
+  - id: global_nickel
+    group: 大宗与汇率
+    region: 全球
+    name: 全球精炼镍价格
+    freq: M
+    unit: 美元/吨
+    source: IMF (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: PNICKUSDM
+    desc: LME 全球基准精炼镍价，紧密关联不锈钢制造与新能源汽车三元锂电池产业链。
+
+  - id: fx_gbpusd
+    group: 大宗与汇率
+    region: 英国
+    name: 英镑兑美元 GBP/USD
+    freq: D
+    unit: 美元/英镑
+    source: 美联储 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXUSUK
+    desc: 1 英镑兑换美元汇率（数值上升=英镑升值），反映英美利差与英国财政信用。
+
+  - id: fx_usdkrw
+    group: 大宗与汇率
+    region: 韩国
+    name: 美元兑韩元 USD/KRW
+    freq: D
+    unit: 韩元/美元
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXKOUS
+    desc: 1 美元兑换韩元汇率，因韩国深度嵌入全球半导体与出口周期，被称为亚洲贸易“金丝雀汇率”。
+
+  - id: fx_usdinr
+    group: 大宗与汇率
+    region: 印度
+    name: 美元兑印度卢比 USD/INR
+    freq: D
+    unit: 卢比/美元
+    source: 美联储 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXINUS
+    desc: 1 美元兑换印度卢比汇率，反映南亚最大新兴市场资本流入、油价输入与经常项目平衡。
+
+  - id: fx_usdmxn
+    group: 大宗与汇率
+    region: 墨西哥
+    name: 美元兑墨西哥比索 USD/MXN
+    freq: D
+    unit: 比索/美元
+    source: 美联储 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXMXUS
+    desc: 1 美元兑换墨西哥比索汇率，是北美近岸外包（Nearshoring）与高息套息交易的旗舰新兴市场货币。
+
+  - id: fx_usdbrl
+    group: 大宗与汇率
+    region: 巴西
+    name: 美元兑巴西雷亚尔 USD/BRL
+    freq: D
+    unit: 雷亚尔/美元
+    source: 美联储 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXBZUS
+    desc: 1 美元兑换巴西雷亚尔汇率，受铁矿石/大豆大宗周期与拉美高利率政策驱动。
+
+  - id: fx_usdcad
+    group: 大宗与汇率
+    region: 加拿大
+    name: 美元兑加元 USD/CAD
+    freq: D
+    unit: 加元/美元
+    source: 美联储 (FRED)
+    important: false
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXCAUS
+    desc: 1 美元兑换加元汇率，经典石油商品货币，与 WTI 原油价格及美加利差高度联动。
+
+  - id: fx_audusd
+    group: 大宗与汇率
+    region: 澳大利亚
+    name: 澳元兑美元 AUD/USD
+    freq: D
+    unit: 美元/澳元
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    upstream:
+      adapter: fred
+      series_id: DEXUSAL
+    desc: 1 澳元兑换美元汇率（数值上升=澳元升值），对中国铁矿石需求与信贷脉冲极为敏感的商品货币。
+
+  # --- 金融与风险 (+3 -> 9) ---
+  - id: us_ig_oas
+    group: 金融与风险
+    region: 美国
+    name: 美国投资级企业债利差 IG OAS
+    freq: D
+    unit: "%"
+    source: ICE BofA (FRED)
+    important: true
+    default_chart: line
+    ref_line: 1.2
+    upstream:
+      adapter: fred
+      series_id: BAMLC0A0CM
+    desc: 美国投资级（优质大企业）债券相对同期美债利差，与高收益债 HY OAS 共同构成完整企业信用谱系。
+
+  - id: us_cc_delinq
+    group: 金融与风险
+    region: 美国
+    name: 美国信用卡违约率
+    freq: Q
+    unit: "%"
+    source: 美联储 (FRED)
+    important: true
+    default_chart: line
+    ref_line: 3.0
+    upstream:
+      adapter: fred
+      series_id: DRCCLACBS
+    desc: 美国商业银行信用卡贷款逾期 30 天以上违约率（季调 %），精准监测中低收入美国家庭现金流压力。
+
+  - id: us_gvz
+    group: 金融与风险
+    region: 全球
+    name: CBOE 黄金波动率指数 GVZ
+    freq: D
+    unit: 点
+    source: CBOE (FRED)
+    important: false
+    default_chart: line
+    ref_line: 18.0
+    upstream:
+      adapter: fred
+      series_id: GVZCLS
+    desc: 衡量黄金 ETF（GLD）未来 30 天隐含波动率，被称为“黄金恐慌/情绪指数”，捕捉避险情绪与金价剧震。

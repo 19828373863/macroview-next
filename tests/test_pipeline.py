@@ -230,10 +230,10 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
             self.assertAlmostEqual(pts_filtered[0][1], 1.255, places=6)
             self.assertEqual(len(calls), 3)
 
-    def test_project_indicators_yaml_has_72_complete_unique_entries(self):
+    def test_project_indicators_yaml_has_100_complete_unique_entries(self):
         cfg_path = ROOT_DIR / "config" / "indicators.yaml"
         specs = load_indicators_config(cfg_path)
-        self.assertEqual(len(specs), 72)
+        self.assertEqual(len(specs), 100)
         ids = [s["id"] for s in specs]
         self.assertEqual(len(ids), len(set(ids)), "Duplicate indicator IDs found")
 
@@ -386,6 +386,41 @@ class TestPipelineFallbackAndHealth(unittest.TestCase):
                 by_h3 = {x["id"]: x for x in h3["indicators"]}
                 self.assertEqual(by_h3["flaky_ind"]["consecutive_failures"], 0)
                 self.assertFalse(by_h3["fb_ind"]["used_fallback"])
+
+
+class TestOpsNotifyDigest(unittest.TestCase):
+    def test_build_ops_digest_and_webhook_formatters(self):
+        from notify_ops import build_ops_digest, format_webhook_payload
+
+        health = {
+            "overall_status": "healthy",
+            "summary": {"total": 100, "fresh": 96, "warn": 4, "stale": 0, "failed": 0, "total_observations": 350000},
+            "alerts": [],
+        }
+        manifest = {
+            "indicators": [
+                {"id": "a", "name": "极高指标", "latest_value": 9.5, "unit": "%", "latest_date": "2026-12-04", "percentile_5y": 98.5},
+                {"id": "b", "name": "极低指标", "latest_value": 0.2, "unit": "%", "latest_date": "2026-12-04", "percentile_5y": 2.1},
+                {"id": "c", "name": "常态指标", "latest_value": 3.0, "unit": "%", "latest_date": "2026-12-04", "percentile_5y": 50.0},
+            ]
+        }
+        digest = build_ops_digest(health, manifest, now_iso="2026-12-05T18:00:00Z")
+        self.assertEqual(digest["overall_status"], "healthy")
+        self.assertEqual(len(digest["extreme_highs"]), 1)
+        self.assertEqual(len(digest["extreme_lows"]), 1)
+        self.assertIn("极高指标", digest["digest_text"])
+
+        ch_f, pl_f = format_webhook_payload(digest, "https://open.feishu.cn/open-apis/bot/v2/hook/test")
+        self.assertEqual(ch_f, "feishu")
+        self.assertEqual(pl_f["msg_type"], "text")
+
+        ch_d, pl_d = format_webhook_payload(digest, "https://oapi.dingtalk.com/robot/send?access_token=test")
+        self.assertEqual(ch_d, "dingtalk")
+        self.assertEqual(pl_d["msgtype"], "text")
+
+        ch_s, pl_s = format_webhook_payload(digest, "https://hooks.slack.com/services/T/B/X")
+        self.assertEqual(ch_s, "slack")
+        self.assertIn("text", pl_s)
 
 
 if __name__ == "__main__":

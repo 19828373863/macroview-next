@@ -872,7 +872,7 @@ export async function mountGlobalView(container, ctx) {
           </div>
         </div>
         <div class="mv-muted" style="font-size:11.5px;line-height:1.5">
-          下方气泡散点图已同步用金色光环高亮「<strong>${p.name}</strong>」所在位置；可点击地图任意瓦片或上方区域卡切换对比。
+          下方气泡散点图已同步用金色光环高亮「<span style="font-weight:700;color:var(--mv-text)">${p.name}</span>」所在位置；可点击地图任意瓦片或上方区域卡切换对比。
         </div>
       `;
     };

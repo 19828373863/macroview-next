@@ -51,3 +51,13 @@
 1. **查看监控台**：点击网站页脚「● 系统健康 / 血缘监控台」弹窗，或直接查阅 `data/health.json`，定位具体出错的 `id` 与 `error`。
 2. **单指标复测**：使用 `python3 scripts/fetch_all.py --only <indicator_id>` 快速复现与验证修复。
 3. **可选本机商业数据源扩展（如 `ifind_local.py`）**：未来如需在本机接入同花顺 iFinD 等桌面终端数据源，可新增 `scripts/adapters/ifind_local.py` 并配置 `optional_local: true`；在云端 GitHub Actions 中通过 `--skip-adapters ifind_local` 自动跳过并保留磁盘已同步序列，确保云端 CI 100% 绿灯。
+
+## 5. 多通道无人值守告警与晨报引擎 v2.0 (`scripts/notify_ops.py`)
+
+- 每次同步完成后自动执行 `python3 scripts/notify_ops.py`，汇总 `data/health.json` 与 `data/manifest.json`（覆盖全部 100 项官方指标），原子生成 `data/ops_digest.json`（含健康总态、异常告警与全站近 5 年 `≥95%` / `≤5%` 极端宏观异动 Top 6）。
+- **多通道 Webhook 自动识别**：在 GitHub Actions Secrets 或本机环境变量中配置 `OPS_WEBHOOK_URL`，脚本自动识别并格式化为：
+  - **飞书（Feishu / Lark）**：`open.feishu.cn` / `larksuite.com`
+  - **钉钉（DingTalk）**：`oapi.dingtalk.com`
+  - **Slack**：`hooks.slack.com`
+  - **通用 JSON Webhook**：其他任意 HTTPS 地址
+- 本地离线演练命令：`python3 scripts/notify_ops.py --dry-run`。

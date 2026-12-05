@@ -321,6 +321,30 @@ export function computeFedLiquidityEngine(seriesMap) {
     else if (chg13w >= 0.05) qtRegime = { label: "QE / 扩表注水", cls: "mv-lamp-safe" };
   }
 
+  // Wall Street Core Formula: Fed Net Liquidity = WALCL - TGA - ON RRP (weekly trillion USD)
+  const tgaPts = (seriesMap.get("us_tga")?.points || []).filter((p) => Number.isFinite(p[1]));
+  const rrpPts = (seriesMap.get("us_on_rrp")?.points || []).filter((p) => Number.isFinite(p[1]));
+  const netLiqPoints = [];
+  if (walclPts.length && tgaPts.length && rrpPts.length) {
+    let iT = 0;
+    let iR = 0;
+    let curT = null;
+    let curR = null;
+    for (const [d, wVal] of walclPts) {
+      while (iT < tgaPts.length && tgaPts[iT][0] <= d) { curT = tgaPts[iT][1]; iT++; }
+      while (iR < rrpPts.length && rrpPts[iR][0] <= d) { curR = rrpPts[iR][1]; iR++; }
+      if (curT !== null && curR !== null) {
+        const nl = safeRound(wVal - curT - curR, 3);
+        if (nl !== null) netLiqPoints.push([d, nl]);
+      }
+    }
+  }
+  const latestNetLiq = netLiqPoints.length ? netLiqPoints[netLiqPoints.length - 1] : ["—", null];
+  const nl13 = netLiqPoints.length > 13 ? netLiqPoints[netLiqPoints.length - 14][1] : null;
+  const nl52 = netLiqPoints.length > 52 ? netLiqPoints[netLiqPoints.length - 53][1] : null;
+  const netLiqChg13w = latestNetLiq[1] !== null && nl13 !== null ? safeRound(latestNetLiq[1] - nl13, 3) : null;
+  const netLiqChg52w = latestNetLiq[1] !== null && nl52 !== null ? safeRound(latestNetLiq[1] - nl52, 3) : null;
+
   // Monthly Taylor Rule history
   const mPce = new Map(resampleToMonthly(seriesMap.get("us_core_pce_yoy")).map((x) => [x.ym, x.value]));
   const mUnr = new Map(resampleToMonthly(seriesMap.get("us_unrate")).map((x) => [x.ym, x.value]));
@@ -359,6 +383,16 @@ export function computeFedLiquidityEngine(seriesMap) {
     return pts.length ? { date: pts[pts.length - 1][0], value: pts[pts.length - 1][1] } : { date: "—", value: null };
   };
 
+  // Bank Reserves buffer vs $3.0T ample-reserves threshold & SOFR-EFFR friction spread (bp)
+  const reservesLast = lastOf("us_bank_reserves");
+  const reservesBuffer = reservesLast.value !== null ? safeRound(reservesLast.value - 3.0, 2) : null;
+  const sofrLast = lastOf("us_sofr");
+  const effrLast = lastOf("us_fed_funds");
+  const sofrEffrBp =
+    sofrLast.value !== null && effrLast.value !== null
+      ? Math.round((sofrLast.value - effrLast.value) * 100)
+      : null;
+
   return {
     walcl: {
       latestDate: latestWalcl[0],
@@ -366,6 +400,30 @@ export function computeFedLiquidityEngine(seriesMap) {
       chg13w,
       chg52w,
       regime: qtRegime,
+    },
+    netLiquidity: {
+      available: netLiqPoints.length >= 10,
+      series: { freq: "W", unit: "万亿美元", points: netLiqPoints },
+      latestDate: latestNetLiq[0],
+      latestTrillion: safeRound(latestNetLiq[1], 2),
+      chg13w: netLiqChg13w,
+      chg52w: netLiqChg52w,
+      tgaLatest: safeRound(lastOf("us_tga").value, 2),
+      rrpLatest: safeRound(lastOf("us_on_rrp").value, 2),
+    },
+    reserves: {
+      available: reservesLast.value !== null,
+      latestDate: reservesLast.date,
+      latestTrillion: safeRound(reservesLast.value, 2),
+      bufferTrillion: reservesBuffer,
+      status:
+        reservesBuffer === null
+          ? { label: "待同步", cls: "" }
+          : reservesBuffer >= 0.3
+          ? { label: "准备金充裕", cls: "mv-lamp-safe" }
+          : reservesBuffer >= 0
+          ? { label: "逼近 $3T 警戒", cls: "mv-lamp-watch" }
+          : { label: "低于 $3T 红线", cls: "mv-lamp-alert" },
     },
     taylor: {
       dates: taylorDates,
@@ -393,6 +451,10 @@ export function computeFedLiquidityEngine(seriesMap) {
       nfci: lastOf("us_nfci"),
       baaSpread: lastOf("us_baa_spread"),
       spread10y3m: lastOf("us_10y3m_spread"),
+      sofrEffrBp,
+      infl5y5y: lastOf("us_5y5y_infl"),
+      jolts: lastOf("us_jolts_openings"),
+      ccDelinq: lastOf("us_cc_delinq"),
     },
   };
 }

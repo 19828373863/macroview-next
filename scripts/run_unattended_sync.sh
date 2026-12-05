@@ -46,5 +46,6 @@ trap cleanup EXIT INT TERM
 
   python3 scripts/build_cn_provinces.py
   python3 scripts/verify_release.py
+  python3 scripts/notify_ops.py
   echo "[$(date -u +'%Y-%m-%dT%H:%M:%SZ')] Sync completed successfully."
 } >> "${LOG_FILE}" 2>&1

@@ -26,7 +26,17 @@ const knowledgeDialog = document.getElementById("knowledgeDialog");
 const reportDialog = document.getElementById("reportDialog");
 const encyclopediaDialog = document.getElementById("encyclopediaDialog");
 const healthDialog = document.getElementById("healthDialog");
+const commandDialog = document.getElementById("commandDialog");
 const toastEl = document.getElementById("mvToast");
+
+const ACADEMY_COURSES_INDEX = [
+  { id: "cn_credit", title: "第 1 课：中国信用周期与信贷脉冲", desc: "社融增量、M1-M2 剪刀差与信贷脉冲领先股债周期" },
+  { id: "fed_liquidity", title: "第 2 课：美联储双目标与流动性引擎", desc: "WALCL - TGA - ON RRP 净流动性、准备金红线与 SOFR" },
+  { id: "yield_tips", title: "第 3 课：国债收益率曲线与 TIPS 拆解", desc: "10Y-2Y 倒挂、实际利率与 5Y5Y 远期通胀预期" },
+  { id: "fx_carry", title: "第 4 课：汇率、利差与全球套息交易", desc: "中美利差、美日套息平仓与广义美元周期" },
+  { id: "commodities", title: "第 5 课：大宗商品与全球通胀定价", desc: "铜博士、原油、黄金与上游 PPI 向 CPI 传导" },
+  { id: "recession_stress", title: "第 6 课：经济衰退解剖与信用压力雷达", desc: "萨姆规则、HY/IG 信用利差与 6 因子金融压力评分" },
+];
 
 const MODEL_ROUTE_MAP = {
   cycle_clock: { view: "pulse" },
@@ -231,11 +241,257 @@ async function openEncyclopediaModal() {
   setTimeout(() => searchEl.focus(), 30);
 }
 
+async function openCommandPalette() {
+  if (!commandDialog) return;
+  const [manifest, globalData, provData] = await Promise.all([
+    store.loadManifest().catch(() => ({ indicators: [] })),
+    store.loadGlobalEconomy().catch(() => null),
+    store.loadCnProvinces().catch(() => null),
+  ]);
+
+  const indicators = manifest.indicators || [];
+  const countries = globalData?.countries || [];
+  const provinces = provData?.provinces || [];
+
+  const quickActions = [
+    {
+      cat: "快捷指令",
+      icon: "🌓",
+      title: "切换浅色 / 暗黑主题",
+      sub: "Editorial 暖米白 ↔ Bloomberg 黑曜石终端",
+      badge: "T",
+      hay: "切换主题 浅色 暗黑 dark light theme bloomberg ft",
+      run: () => applyTheme(appEl.getAttribute("data-theme") === "dark" ? "light" : "dark"),
+    },
+    {
+      cat: "快捷指令",
+      icon: "📄",
+      title: "生成今日宏观投研简报 v2.0",
+      sub: "实时汇总全部官方指标与机构模型信号，支持打印/PDF",
+      badge: "研报",
+      hay: "研报 简报 report pdf markdown 生成",
+      run: () => openReportModal(),
+    },
+    {
+      cat: "快捷指令",
+      icon: "🛰",
+      title: "打开数据源健康与血缘监控台",
+      sub: "查看全量指标同步状态、新鲜度 SLA 与备源降级明细",
+      badge: "运维",
+      hay: "健康 监控 血缘 health sla ops 运维",
+      run: () => openHealthModal(),
+    },
+    {
+      cat: "快捷指令",
+      icon: "📖",
+      title: `打开完整宏观百科全书（${indicators.length} 指标 + ${Object.keys(MODEL_GUIDES).length} 模型）`,
+      sub: "按分组深度阅读所有指标的经济学原理与阈值区间",
+      badge: "百科",
+      hay: "百科 知识 encyclopedia 指南",
+      run: () => openEncyclopediaModal(),
+    },
+    {
+      cat: "快捷指令",
+      icon: "🎨",
+      title: "进入制图工坊 Pro（出版级海报导出）",
+      sub: "4 序列自由叠图、FT/Bloomberg/打印 3 套主题与 URL 分享",
+      badge: "5",
+      hay: "制图工坊 海报 studio png 导出 分享",
+      run: () => renderRoute({ view: "studio" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: "🎓",
+      title: "进入宏观学院（6 课 18 题实战训练）",
+      sub: "结合实时数据拆解宏观传导链条并完成随堂测验",
+      badge: "6",
+      hay: "宏观学院 课程 测验 academy 学习",
+      run: () => renderRoute({ view: "academy" }, true),
+    },
+  ];
+
+  const modelItems = Object.entries(MODEL_GUIDES).map(([key, m]) => ({
+    cat: "分析模型",
+    icon: "🔬",
+    title: m.title,
+    sub: m.tagline,
+    badge: "模型",
+    hay: `${m.title} ${m.tagline} ${key} 分析模型`,
+    run: () => renderRoute(MODEL_ROUTE_MAP[key] || { view: "lab" }, true),
+  }));
+
+  const courseItems = ACADEMY_COURSES_INDEX.map((c) => ({
+    cat: "宏观学院",
+    icon: "🎓",
+    title: c.title,
+    sub: c.desc,
+    badge: "课程",
+    hay: `${c.title} ${c.desc} ${c.id} 宏观学院 课程`,
+    run: () => renderRoute({ view: "academy" }, true),
+  }));
+
+  const indicatorItems = indicators.map((ind) => ({
+    cat: "官方指标",
+    icon: "📊",
+    title: ind.name,
+    sub: `${ind.group} · ${ind.region} · ${ind.source}`,
+    badge: `${formatNum(ind.latest_value)} ${ind.unit}`,
+    hay: `${ind.name} ${ind.id} ${ind.group} ${ind.region} ${ind.source} ${INDICATOR_GUIDES[ind.id]?.summary || ""}`,
+    run: () => renderRoute({ view: "explorer", id: ind.id }, true),
+  }));
+
+  const countryItems = countries.map((c) => ({
+    cat: "全球经济体",
+    icon: "🌍",
+    title: `${c.name_zh} (${c.iso3})`,
+    sub: `${c.name_en} · ${c.region} · GDP $${formatNum(c.latest?.gdp_usd_bn, 0)}B`,
+    badge: c.latest?.gdp_growth != null ? `增速 ${formatNum(c.latest.gdp_growth, 1)}%` : c.region,
+    hay: `${c.name_zh} ${c.name_en} ${c.iso3} ${c.region} ${(c.groups || []).join(" ")} 全球 国家`,
+    run: () => renderRoute({ view: "global" }, true),
+  }));
+
+  const provinceItems = provinces.map((p) => ({
+    cat: "中国省市",
+    icon: "🗺",
+    title: `${p.name}（全国第 ${p.rank}）`,
+    sub: `${p.region} · GDP ${formatNum(p.gdp_cny_100m, 0)} 亿元 · 人均 ¥${formatNum(p.gdp_per_capita_cny, 0)}`,
+    badge: `增速 ${formatNum(p.gdp_yoy, 1)}%`,
+    hay: `${p.name} ${p.region} 省市 省份 gdp 中国`,
+    run: () => renderRoute({ view: "global" }, true),
+  }));
+
+  const allItems = [
+    ...quickActions,
+    ...modelItems,
+    ...courseItems,
+    ...indicatorItems,
+    ...countryItems,
+    ...provinceItems,
+  ];
+
+  let activeIdx = 0;
+  let filtered = [];
+
+  commandDialog.innerHTML = `
+    <div class="mv-cmd-head">
+      <span class="mv-cmd-prompt" aria-hidden="true">⌘K</span>
+      <input id="cmdInput" type="search" class="mv-cmd-input" placeholder="搜索 ${indicators.length} 指标 · ${modelItems.length} 模型 · ${courseItems.length} 课程 · ${countryItems.length} 国家 · ${provinceItems.length} 省市 或输入指令…" autocomplete="off" />
+      <button type="button" class="mv-icon-btn" id="btnCloseCmd" aria-label="关闭指令面板">✕</button>
+    </div>
+    <div id="cmdList" class="mv-cmd-list" role="listbox"></div>
+    <div class="mv-cmd-foot">
+      <span class="mv-muted num">共索引 ${allItems.length} 条全域对象（指标/模型/课程/经济体/省市/指令）</span>
+      <span class="mv-muted">↑↓ 选择 · Enter 直达 · Esc 关闭</span>
+    </div>
+  `;
+
+  const inputEl = commandDialog.querySelector("#cmdInput");
+  const listEl = commandDialog.querySelector("#cmdList");
+
+  const executeItem = (item) => {
+    if (!item) return;
+    commandDialog.close();
+    item.run();
+  };
+
+  const renderCmdList = () => {
+    const tokens = inputEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length) {
+      filtered = [...quickActions, ...modelItems.slice(0, 6), ...courseItems.slice(0, 3), ...indicatorItems.slice(0, 8)];
+    } else {
+      filtered = allItems
+        .filter((it) => {
+          const h = it.hay.toLowerCase();
+          return tokens.every((tk) => h.includes(tk));
+        })
+        .slice(0, 40);
+    }
+    if (activeIdx >= filtered.length) activeIdx = 0;
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="mv-muted" style="text-align:center;padding:28px 12px">未匹配到结果，请尝试输入：净流动性、萨姆、SOFR、广东、日本、研报、暗黑</div>`;
+      return;
+    }
+
+    let lastCat = "";
+    listEl.innerHTML = filtered
+      .map((it, idx) => {
+        const catHeader = it.cat !== lastCat ? `<div class="mv-cmd-cat">${it.cat}</div>` : "";
+        lastCat = it.cat;
+        return `${catHeader}<button type="button" class="mv-cmd-item ${idx === activeIdx ? "active" : ""}" data-cmd-idx="${idx}" role="option" aria-selected="${idx === activeIdx}">
+          <span class="mv-cmd-icon">${it.icon}</span>
+          <span class="mv-cmd-text">
+            <strong>${it.title}</strong>
+            <span class="mv-muted">${it.sub}</span>
+          </span>
+          <span class="mv-badge num">${it.badge}</span>
+        </button>`;
+      })
+      .join("");
+  };
+
+  const syncActiveHighlight = () => {
+    listEl.querySelectorAll(".mv-cmd-item").forEach((el) => {
+      const on = Number(el.dataset.cmdIdx) === activeIdx;
+      el.classList.toggle("active", on);
+      el.setAttribute("aria-selected", String(on));
+      if (on) el.scrollIntoView({ block: "nearest" });
+    });
+  };
+
+  inputEl.addEventListener("input", () => {
+    activeIdx = 0;
+    renderCmdList();
+  });
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (filtered.length) {
+        activeIdx = (activeIdx + 1) % filtered.length;
+        syncActiveHighlight();
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (filtered.length) {
+        activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+        syncActiveHighlight();
+      }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      executeItem(filtered[activeIdx]);
+    }
+  });
+  listEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cmd-idx]");
+    if (!btn) return;
+    executeItem(filtered[Number(btn.dataset.cmdIdx)]);
+  });
+  listEl.addEventListener("mousemove", (e) => {
+    const btn = e.target.closest("[data-cmd-idx]");
+    if (!btn) return;
+    const idx = Number(btn.dataset.cmdIdx);
+    if (idx !== activeIdx) {
+      activeIdx = idx;
+      syncActiveHighlight();
+    }
+  });
+  commandDialog.querySelector("#btnCloseCmd").onclick = () => commandDialog.close();
+  commandDialog.onclick = (e) => {
+    if (e.target === commandDialog) commandDialog.close();
+  };
+
+  renderCmdList();
+  if (!commandDialog.open && typeof commandDialog.showModal === "function") {
+    commandDialog.showModal();
+  }
+  setTimeout(() => inputEl.focus(), 20);
+}
+
 async function openReportModal() {
   if (!reportDialog) return;
   reportDialog.innerHTML = `
     <div class="mv-modal-head">
-      <div><h3>📄 正在生成今日宏观投研简报…</h3><p class="mv-muted">正在汇总 50 项官方真实数据与 7 大模型信号</p></div>
+      <div><h3>📄 正在生成今日宏观投研简报…</h3><p class="mv-muted">正在汇总全站官方真实数据与机构模型信号</p></div>
       <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭">✕</button>
     </div>
     <div class="mv-modal-body"><div class="mv-loading-screen" style="min-height:180px"><div class="mv-spinner"></div></div></div>
@@ -570,6 +826,7 @@ function initShell() {
   document.querySelectorAll(".mv-theme-btn").forEach((btn) => {
     btn.addEventListener("click", () => applyTheme(btn.dataset.themeTarget));
   });
+  document.getElementById("btnOpenCmdPalette")?.addEventListener("click", () => openCommandPalette());
   document.getElementById("btnOpenEncyclopedia")?.addEventListener("click", () => openEncyclopediaModal());
   document.getElementById("btnOpenReport")?.addEventListener("click", () => openReportModal());
   document.getElementById("btnHealthMonitor")?.addEventListener("click", () => openHealthModal());
@@ -611,7 +868,7 @@ function initShell() {
   window.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
       e.preventDefault();
-      openEncyclopediaModal();
+      openCommandPalette();
       return;
     }
 
@@ -633,7 +890,7 @@ function initShell() {
 
     if (e.key === "k" || e.key === "K") {
       e.preventDefault();
-      openEncyclopediaModal();
+      openCommandPalette();
     } else if (e.key === "t" || e.key === "T") {
       applyTheme(appEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
     } else if (e.key === "1") {
