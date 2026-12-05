@@ -18,15 +18,15 @@ const GLOBAL_GROUPS = [
 ];
 
 const REGION_COLORS = {
-  "亚洲": "#c2410c",
-  "欧洲": "#1d4ed8",
-  "美洲": "#0f766e",
-  "非洲": "#b45309",
-  "大洋洲": "#7c3aed",
-  "东部": "#c2410c",
-  "中部": "#1d4ed8",
-  "西部": "#0f766e",
-  "东北": "#7c3aed",
+  "亚洲": "#2563eb",
+  "欧洲": "#6366f1",
+  "美洲": "#0d9488",
+  "非洲": "#ca8a04",
+  "大洋洲": "#64748b",
+  "东部": "#2563eb",
+  "中部": "#6366f1",
+  "西部": "#0d9488",
+  "东北": "#64748b",
 };
 
 // Standard 9x8 China 31-Province Geographic Topology Tile Grid
@@ -83,13 +83,13 @@ function colorForScale(val, min, max, palette) {
   if (val === null || val === undefined || !Number.isFinite(val)) return "#94a3b8";
   if (palette === "diverging") {
     const absMax = Math.max(Math.abs(min), Math.abs(max), 1);
-    if (val >= 0) return lerpRgb([226, 232, 240], [194, 65, 12], Math.min(1, val / absMax));
-    return lerpRgb([226, 232, 240], [15, 118, 110], Math.min(1, Math.abs(val) / absMax));
+    if (val >= 0) return lerpRgb([241, 245, 249], [37, 99, 235], Math.min(1, val / absMax));
+    return lerpRgb([241, 245, 249], [217, 72, 72], Math.min(1, Math.abs(val) / absMax));
   }
   const t = (val - min) / Math.max(1e-6, max - min);
-  if (palette === "warm") return lerpRgb([254, 243, 199], [194, 65, 12], t);
-  if (palette === "teal") return lerpRgb([204, 251, 241], [15, 118, 110], t);
-  return lerpRgb([219, 234, 254], [29, 78, 216], t);
+  if (palette === "warm") return lerpRgb([239, 246, 255], [29, 78, 216], t);
+  if (palette === "teal") return lerpRgb([240, 253, 250], [15, 118, 110], t);
+  return lerpRgb([238, 242, 255], [67, 56, 202], t);
 }
 
 /**
@@ -368,7 +368,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
           const isSel = selectedIso3 === box.iso3;
           cellsHtml.push(
             `<g class="mv-tm-cell" data-tm-iso="${box.iso3}">` +
-              `<rect x="${box.x + 0.8}" y="${box.y + 0.8}" width="${Math.max(1, box.w - 1.6)}" height="${Math.max(1, box.h - 1.6)}" rx="3" fill="${fill}" stroke="${isSel ? "#f59e0b" : "var(--mv-surface)"}" stroke-width="${isSel ? 2.4 : 1}" />` +
+              `<rect x="${box.x + 0.8}" y="${box.y + 0.8}" width="${Math.max(1, box.w - 1.6)}" height="${Math.max(1, box.h - 1.6)}" rx="3" fill="${fill}" stroke="${isSel ? "var(--mv-brand)" : "var(--mv-surface)"}" stroke-width="${isSel ? 2.4 : 1}" />` +
               (showLabel
                 ? `<text x="${box.x + 5}" y="${box.y + 15}" fill="${fg}" font-size="${box.w > 95 ? 12 : 10}" font-weight="700">${box.name_zh}</text>`
                 : "") +
@@ -383,8 +383,8 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       tmSvgHost.innerHTML = `<svg class="mv-treemap-svg" viewBox="0 0 ${W} ${H}" aria-label="全球80经济体区域比例矩形树图">${cellsHtml.join("")}</svg>`;
 
       const barGrad = tmColorBy === "gdp_growth"
-        ? "linear-gradient(90deg, rgb(204,251,241), rgb(15,118,110))"
-        : "linear-gradient(90deg, rgb(219,234,254), rgb(29,78,216))";
+        ? "linear-gradient(90deg, rgb(240,253,250), rgb(15,118,110))"
+        : "linear-gradient(90deg, rgb(238,242,255), rgb(67,56,202))";
       subRoot.querySelector("#tmLegend").innerHTML =
         `<span>${tmColorBy === "gdp_growth" ? "实际增速色标" : "人均 GDP 色标"}：</span>` +
         `<span class="num">${tmColorBy === "gdp_growth" ? "≤ -2%" : "$0"}</span>` +
@@ -938,10 +938,10 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       cartoHost.innerHTML = `<svg class="mv-cartogram-svg" viewBox="0 0 ${W} ${H}" aria-label="中国31省市地理拓扑瓦片图">${tiles}</svg>`;
 
       const gradMap = {
-        warm: "linear-gradient(90deg, rgb(254,243,199), rgb(194,65,12))",
-        teal: "linear-gradient(90deg, rgb(204,251,241), rgb(15,118,110))",
-        blue: "linear-gradient(90deg, rgb(219,234,254), rgb(29,78,216))",
-        diverging: "linear-gradient(90deg, rgb(15,118,110), rgb(226,232,240), rgb(194,65,12))",
+        warm: "linear-gradient(90deg, rgb(239,246,255), rgb(29,78,216))",
+        teal: "linear-gradient(90deg, rgb(240,253,250), rgb(15,118,110))",
+        blue: "linear-gradient(90deg, rgb(238,242,255), rgb(67,56,202))",
+        diverging: "linear-gradient(90deg, rgb(217,72,72), rgb(241,245,249), rgb(37,99,235))",
       };
       subRoot.querySelector("#cartogramLegend").innerHTML =
         `<span>${mInfo.label}：</span>` +
@@ -1014,8 +1014,8 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
         if (isSel) {
           c.beginPath();
           c.arc(px, py, r + 6, 0, Math.PI * 2);
-          c.strokeStyle = "#f59e0b";
-          c.lineWidth = 2.6;
+          c.strokeStyle = cssVar("--mv-brand", "#2563eb");
+          c.lineWidth = 2.4;
           c.stroke();
         }
 
@@ -1222,7 +1222,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       { key: "east_asia", label: "东亚三强", list: ["CHN", "JPN", "KOR"] },
       { key: "eu4", label: "欧洲四强", list: ["DEU", "GBR", "FRA", "ITA"] },
     ];
-    const PK_COLORS = ["#c2410c", "#1d4ed8", "#0f766e", "#7c3aed"];
+    const PK_COLORS = ["#2563eb", "#d94848", "#0d9488", "#6366f1"];
     const PK_COLOR_VARS = ["--mv-series-1", "--mv-series-2", "--mv-series-3", "--mv-series-4"];
 
     let pkList = ["CHN", "USA", "JPN", "IND"].filter((iso) => byIso.has(iso));
@@ -1337,16 +1337,16 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       const toX = (v) => padL + (Math.max(xMin, Math.min(xMax, v)) / xMax) * plotW;
       const toY = (v) => padT + plotH - (Math.max(yMin, Math.min(yMax, v)) / yMax) * plotH;
 
-      // Subtle quadrant tints
+      // Subtle cool-neutral quadrant tints
       const qx = toX(80);
       const qy = toY(10);
-      c.fillStyle = "rgba(194, 65, 12, 0.055)";
+      c.fillStyle = "rgba(217, 72, 72, 0.042)";
       c.fillRect(qx, padT, padL + plotW - qx, qy - padT);
-      c.fillStyle = "rgba(15, 118, 110, 0.055)";
+      c.fillStyle = "rgba(13, 148, 136, 0.038)";
       c.fillRect(padL, qy, qx - padL, padT + plotH - qy);
-      c.fillStyle = "rgba(29, 78, 216, 0.045)";
+      c.fillStyle = "rgba(37, 99, 235, 0.032)";
       c.fillRect(qx, qy, padL + plotW - qx, padT + plotH - qy);
-      c.fillStyle = "rgba(180, 83, 9, 0.045)";
+      c.fillStyle = "rgba(202, 138, 4, 0.032)";
       c.fillRect(padL, padT, qx - padL, qy - padT);
 
       // Grid & axes
@@ -1406,8 +1406,8 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
         if (inPk) {
           c.beginPath();
           c.arc(px, py, r + 5, 0, Math.PI * 2);
-          c.strokeStyle = "#f59e0b";
-          c.lineWidth = 2.4;
+          c.strokeStyle = cssVar("--mv-brand", "#2563eb");
+          c.lineWidth = 2.2;
           c.stroke();
         }
 

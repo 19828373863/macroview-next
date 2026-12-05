@@ -930,7 +930,7 @@ export async function mountLabView(container, ctx, routeState) {
           { color: "--mv-series-1", label: "中国 1Y LPR" },
           { color: "--mv-series-4", label: "欧元区 ECB" },
           { color: "--mv-series-3", label: "英国 BOE" },
-          { color: "#f59e0b", label: "日本 BOJ" },
+          { color: "#64748b", label: "日本 BOJ" },
         ]);
         const mUs = new Map(resampleToMonthly(effrS, { ffill: true }).map((x) => [x.ym, x.value]));
         const mCn = new Map(resampleToMonthly(cnLprS, { ffill: true }).map((x) => [x.ym, x.value]));
@@ -948,7 +948,7 @@ export async function mountLabView(container, ctx, routeState) {
             { name: "中国 1Y LPR", values: fYms.map((y) => mCn.get(y) ?? null), unit: "%", colorVar: "--mv-series-1", axis: "left", type: "line" },
             { name: "欧元区 ECB", values: fYms.map((y) => mEu.get(y) ?? null), unit: "%", colorVar: "--mv-series-4", axis: "left", type: "line" },
             { name: "英国 BOE", values: fYms.map((y) => mUk.get(y) ?? null), unit: "%", colorVar: "--mv-series-3", axis: "left", type: "line" },
-            { name: "日本 BOJ", values: fYms.map((y) => mJp.get(y) ?? null), unit: "%", color: "#f59e0b", axis: "left", type: "line" },
+            { name: "日本 BOJ", values: fYms.map((y) => mJp.get(y) ?? null), unit: "%", color: "#64748b", axis: "left", type: "line" },
           ],
           refLines: [{ value: 0, label: "零利率线 (0%)", colorVar: "--mv-text-muted" }],
         });
@@ -1780,7 +1780,7 @@ export async function mountLabView(container, ctx, routeState) {
       ${renderModelGuideCard("historical_analog")}
     `;
 
-    const ANALOG_COLORS = ["#c2410c", "#1d4ed8", "#0f766e"];
+    const ANALOG_COLORS = ["#2563eb", "#d94848", "#0d9488"];
 
     const drawReplay = () => {
       if (!analogRes) return;
@@ -2070,8 +2070,8 @@ export async function mountLabView(container, ctx, routeState) {
 
     const cellBg = (r) => {
       if (r === null) return "transparent";
-      const a = Math.min(0.85, Math.abs(r) * 0.78 + 0.06);
-      return r >= 0 ? `rgba(194, 65, 12, ${a.toFixed(2)})` : `rgba(29, 78, 216, ${a.toFixed(2)})`;
+      const a = Math.min(0.82, Math.abs(r) * 0.72 + 0.06);
+      return r >= 0 ? `rgba(37, 99, 235, ${a.toFixed(2)})` : `rgba(217, 72, 72, ${a.toFixed(2)})`;
     };
 
     const renderPairBar = (pair) => {

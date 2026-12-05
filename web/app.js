@@ -262,7 +262,7 @@ async function openCommandPalette() {
       cat: "快捷指令",
       icon: "🌓",
       title: "切换浅色 / 暗黑主题",
-      sub: "Editorial 暖米白 ↔ Bloomberg 黑曜石终端",
+      sub: "极简冷白机构版 ↔ 纯碳黑终端版",
       badge: "T",
       hay: "切换主题 浅色 暗黑 dark light theme bloomberg ft",
       run: () => applyTheme(appEl.getAttribute("data-theme") === "dark" ? "light" : "dark"),

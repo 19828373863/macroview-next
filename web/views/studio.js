@@ -6,30 +6,30 @@ import { computeRangeCutoff, formatNum, parseIsoDate } from "../analytics.js";
 import { renderTimeSeriesChart } from "../charts.js";
 import { store } from "../store.js";
 
-const STUDIO_COLORS = ["#c2410c", "#1d4ed8", "#0f766e", "#7c3aed", "#b45309", "#db2777"];
+const STUDIO_COLORS = ["#2563eb", "#d94848", "#0d9488", "#6366f1", "#ca8a04", "#64748b"];
 
 const POSTER_THEMES = {
   ft: {
     key: "ft",
-    label: "FT 暖米白编辑版",
-    bg: "#f5f3ee",
+    label: "极简冷白机构版",
+    bg: "#f6f8fb",
     cardBg: "#ffffff",
     titleCol: "#0f172a",
     subCol: "#475569",
-    accentCol: "#c2410c",
-    borderCol: "#d6d3cb",
-    kicker: "MACROVIEW NEXT · EDITORIAL BRIEF",
+    accentCol: "#2563eb",
+    borderCol: "#e2e8f0",
+    kicker: "MACROVIEW NEXT · INSTITUTIONAL BRIEF",
   },
   bloomberg: {
     key: "bloomberg",
-    label: "Bloomberg 黑曜石终端版",
-    bg: "#070b12",
-    cardBg: "#0e1525",
-    titleCol: "#f8fafc",
-    subCol: "#94a3b8",
-    accentCol: "#38bdf8",
-    borderCol: "#1e293b",
-    kicker: "MACROVIEW NEXT · TERMINAL EDITION",
+    label: "纯碳黑终端版",
+    bg: "#09090b",
+    cardBg: "#111114",
+    titleCol: "#f4f4f5",
+    subCol: "#a1a1aa",
+    accentCol: "#60a5fa",
+    borderCol: "#27272a",
+    kicker: "MACROVIEW NEXT · CARBON TERMINAL",
   },
   print: {
     key: "print",
@@ -38,7 +38,7 @@ const POSTER_THEMES = {
     cardBg: "#ffffff",
     titleCol: "#0f172a",
     subCol: "#64748b",
-    accentCol: "#0f172a",
+    accentCol: "#2563eb",
     borderCol: "#cbd5e1",
     kicker: "MACROVIEW NEXT · RESEARCH REPORT",
   },
@@ -52,9 +52,9 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：中美国债收益率 (%) · 右轴：美元兑人民币即期汇率",
     range: "5Y",
     items: [
-      { id: "cn_10y_yield", axis: "left", type: "line", color: "#c2410c", visible: true },
-      { id: "us_10y_yield", axis: "left", type: "line", color: "#1d4ed8", visible: true },
-      { id: "us_usdcny", axis: "right", type: "area", color: "#0f766e", visible: true },
+      { id: "cn_10y_yield", axis: "left", type: "line", color: "#d94848", visible: true },
+      { id: "us_10y_yield", axis: "left", type: "line", color: "#2563eb", visible: true },
+      { id: "us_usdcny", axis: "right", type: "area", color: "#0d9488", visible: true },
     ],
   },
   {
@@ -64,9 +64,9 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：CPI / PPI 同比 (%) · 右轴：官方制造业 PMI (点)",
     range: "5Y",
     items: [
-      { id: "cn_cpi_yoy", axis: "left", type: "line", color: "#c2410c", visible: true },
-      { id: "cn_ppi_yoy", axis: "left", type: "area", color: "#1d4ed8", visible: true },
-      { id: "cn_pmi_mfg", axis: "right", type: "line", color: "#7c3aed", visible: true },
+      { id: "cn_cpi_yoy", axis: "left", type: "line", color: "#d94848", visible: true },
+      { id: "cn_ppi_yoy", axis: "left", type: "area", color: "#2563eb", visible: true },
+      { id: "cn_pmi_mfg", axis: "right", type: "line", color: "#6366f1", visible: true },
     ],
   },
   {
@@ -76,9 +76,9 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：美国 CPI 与联邦基金利率 (%) · 右轴：WTI 原油 (美元/桶)",
     range: "10Y",
     items: [
-      { id: "us_cpi_yoy", axis: "left", type: "line", color: "#c2410c", visible: true },
-      { id: "us_fed_funds", axis: "left", type: "line", color: "#1d4ed8", visible: true },
-      { id: "us_wti_crude", axis: "right", type: "area", color: "#b45309", visible: true },
+      { id: "us_cpi_yoy", axis: "left", type: "line", color: "#d94848", visible: true },
+      { id: "us_fed_funds", axis: "left", type: "line", color: "#2563eb", visible: true },
+      { id: "us_wti_crude", axis: "right", type: "area", color: "#ca8a04", visible: true },
     ],
   },
   {
@@ -88,8 +88,8 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：中国 M2 同比 (%) · 右轴：美国 M2 同比 (%)",
     range: "10Y",
     items: [
-      { id: "cn_m2_yoy", axis: "left", type: "line", color: "#c2410c", visible: true },
-      { id: "us_m2_yoy", axis: "right", type: "area", color: "#1d4ed8", visible: true },
+      { id: "cn_m2_yoy", axis: "left", type: "line", color: "#d94848", visible: true },
+      { id: "us_m2_yoy", axis: "right", type: "area", color: "#2563eb", visible: true },
     ],
   },
   {
@@ -99,8 +99,8 @@ const STUDIO_TEMPLATES = [
     subtitle: "左轴：10Y TIPS 实际利率 (%) · 右轴：标普 500 指数 (点)",
     range: "5Y",
     items: [
-      { id: "us_real_10y_tips", axis: "left", type: "line", color: "#c2410c", visible: true },
-      { id: "us_sp500", axis: "right", type: "area", color: "#0f766e", visible: true },
+      { id: "us_real_10y_tips", axis: "left", type: "line", color: "#2563eb", visible: true },
+      { id: "us_sp500", axis: "right", type: "area", color: "#0d9488", visible: true },
     ],
   },
 ];
