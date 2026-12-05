@@ -6,7 +6,7 @@
  */
 import { alignSeriesWindow, formatDelta, formatNum, freqLabel } from "../analytics.js";
 import { renderTimeSeriesChart } from "../charts.js";
-import { store } from "../store.js";
+import { store, syncUrlState } from "../store.js";
 
 const PROGRESS_KEY = "mv_academy_progress_v1";
 
@@ -339,10 +339,11 @@ function saveProgress(prog) {
   }
 }
 
-export async function mountAcademyView(container, ctx) {
-  await store.loadManifest();
+export async function mountAcademyView(container, ctx, routeState = {}) {
+  const manifest = await store.loadManifest();
+  const indCount = (manifest.indicators || []).length;
   let progress = loadProgress(); // { [courseId]: { answers: { [qIdx]: selectedOptIdx } } }
-  let activeCourseId = COURSES[0].id;
+  let activeCourseId = COURSES.some((c) => c.id === routeState?.course) ? routeState.course : COURSES[0].id;
   let resizeObs = null;
 
   const getCourseStats = (course) => {
@@ -376,7 +377,7 @@ export async function mountAcademyView(container, ctx) {
     <section class="mv-academy-hero mv-fade-in">
       <div>
         <div class="mv-masthead-kicker"><span>🎓 MACROVIEW ACADEMY · 实时数据实战教材</span></div>
-        <h1 class="mv-masthead-headline" style="font-size:clamp(18px,2vw,23px)">边看 72 项实盘数据，边掌握华尔街与央行机构级宏观分析框架</h1>
+        <h1 class="mv-masthead-headline" style="font-size:clamp(18px,2vw,23px)">边看 ${indCount} 项实盘数据，边掌握华尔街与央行机构级宏观分析框架</h1>
         <p class="mv-masthead-sub">6 门专题课 · 真实指标实时注入 · 18 道概念实战自测题（进度自动保存于本地）</p>
       </div>
       <div class="mv-masthead-right">
@@ -599,6 +600,7 @@ export async function mountAcademyView(container, ctx) {
     const b = e.target.closest("[data-cid]");
     if (!b) return;
     activeCourseId = b.dataset.cid;
+    syncUrlState({ view: "academy", course: activeCourseId }, true);
     renderProgressAndTabs();
     renderActiveLesson();
   });

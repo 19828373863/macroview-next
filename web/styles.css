@@ -2285,16 +2285,42 @@ dialog::backdrop {
   .mv-pk-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Dedicated A4 White-Paper Print / Save-as-PDF Layout */
+/* Dedicated Multi-Page A4 White-Paper Print / Save-as-PDF Layout */
+@page {
+  size: A4;
+  margin: 14mm;
+}
 @media print {
-  body * { visibility: hidden !important; }
-  #reportDialog, #reportDialog * { visibility: visible !important; }
-  #reportDialog {
-    position: fixed !important;
-    inset: 0 !important;
+  :root,
+  [data-theme="dark"],
+  #app[data-theme="dark"] {
+    --mv-bg: #ffffff !important;
+    --mv-surface: #ffffff !important;
+    --mv-surface-2: #f8fafc !important;
+    --mv-text: #0f172a !important;
+    --mv-text-2: #334155 !important;
+    --mv-text-muted: #475569 !important;
+    --mv-border: #cbd5e1 !important;
+    --mv-border-strong: #94a3b8 !important;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  #app:has(#reportDialog[open]) > *:not(#reportDialog) {
+    display: none !important;
+  }
+  #reportDialog[open] {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
     width: 100% !important;
     max-width: none !important;
     max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
     border: 0 !important;
     box-shadow: none !important;
     background: #ffffff !important;
@@ -2302,9 +2328,26 @@ dialog::backdrop {
     padding: 0 !important;
     margin: 0 !important;
   }
-  .mv-report-scroll { max-height: none !important; overflow: visible !important; }
-  .mv-no-print { display: none !important; }
-  .mv-quad-box, .mv-table th, .mv-table td {
+  #reportDialog::backdrop {
+    display: none !important;
+  }
+  .mv-report-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .mv-report-sec,
+  .mv-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .mv-no-print {
+    display: none !important;
+  }
+  .mv-quad-box,
+  .mv-table th,
+  .mv-table td,
+  .mv-badge {
     background: #ffffff !important;
     color: #0f172a !important;
     border-color: #cbd5e1 !important;

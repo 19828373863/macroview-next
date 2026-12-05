@@ -186,6 +186,11 @@ export function parseRouteState() {
     tab: params.get("tab") || "",
     a: params.get("a") || "",
     b: params.get("b") || "",
+    course: params.get("course") || "",
+    subtab: params.get("subtab") || "",
+    iso3: params.get("iso3") || "",
+    prov: params.get("prov") || "",
+    cfg: params.get("cfg") || "",
   };
 }
 
@@ -206,6 +211,14 @@ export function syncUrlState(patch, replace = true) {
     if (next.tab) params.set("tab", next.tab);
     if (next.a) params.set("a", next.a);
     if (next.b) params.set("b", next.b);
+  } else if (next.view === "academy") {
+    if (next.course) params.set("course", next.course);
+  } else if (next.view === "global") {
+    if (next.subtab && next.subtab !== "matrix") params.set("subtab", next.subtab);
+    if (next.iso3) params.set("iso3", next.iso3);
+    if (next.prov) params.set("prov", next.prov);
+  } else if (next.view === "studio") {
+    if (next.cfg) params.set("cfg", next.cfg);
   }
   const url = `${window.location.pathname}?${params.toString()}#${next.view}`;
   if (replace) {

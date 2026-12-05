@@ -253,10 +253,11 @@ export async function mountLabView(container, ctx, routeState) {
     clearObservers();
     labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在计算中国 12M 滚动信贷脉冲与领先平移相关…</p></div>`;
     const targets = [
-      { id: "global_copper", label: "全球铜价 (铜博士)" },
-      { id: "cn_ppi_yoy", label: "中国 PPI 同比" },
-      { id: "cn_pmi_mfg", label: "中国制造业 PMI" },
-      { id: "cn_house_sh", label: "上海二手房价" },
+      { id: "global_copper", label: "全球铜价同比 (%)", transform: "yoy", unitOverride: "%" },
+      { id: "cn_ind_yoy", label: "中国工业增加值同比", transform: "raw" },
+      { id: "cn_ppi_yoy", label: "中国 PPI 同比", transform: "raw" },
+      { id: "cn_pmi_mfg", label: "中国制造业 PMI", transform: "raw" },
+      { id: "cn_house_sh", label: "上海二手房价同比", transform: "raw" },
     ];
     const [loanS, ...tgtSeries] = await Promise.all([
       store.loadSeries("cn_rmb_loan"),
@@ -329,8 +330,11 @@ export async function mountLabView(container, ctx, routeState) {
     `;
 
     const draw = () => {
+      const tSpec = targets.find((t) => t.id === targetId) || targets[0];
       const tMeta = store.getIndicatorMeta(targetId);
-      const res = computeChinaCreditImpulse(loanS, tgtMap.get(targetId), leadMonths);
+      const tName = tSpec.transform === "yoy" ? `${tMeta?.name || targetId}同比` : (tMeta?.name || targetId);
+      const tUnit = tSpec.unitOverride || tMeta?.unit || "";
+      const res = computeChinaCreditImpulse(loanS, tgtMap.get(targetId), leadMonths, { targetTransform: tSpec.transform });
       const lat = res.latest;
       if (lat) {
         const b = labRoot.querySelector("#ciStatusBadge");
@@ -356,7 +360,7 @@ export async function mountLabView(container, ctx, routeState) {
       const impName = `中国信贷脉冲 Z (${leadMonths > 0 ? `领先+${leadMonths}M` : "同期"})`;
       labRoot.querySelector("#ciLegend").innerHTML = inlineLegendHtml([
         { color: "--mv-series-1", label: `${impName} (左轴 σ)` },
-        { color: "--mv-series-2", label: `${tMeta?.name || targetId} (右轴 ${tMeta?.unit || ""})` },
+        { color: "--mv-series-2", label: `${tName} (右轴 ${tUnit})` },
       ]);
 
       renderTimeSeriesChart(labRoot.querySelector("#ciCanvas"), labRoot.querySelector("#ciTip"), {
@@ -364,7 +368,7 @@ export async function mountLabView(container, ctx, routeState) {
         timestamps: fT,
         series: [
           { name: impName, values: fImp, unit: "σ", colorVar: "--mv-series-1", axis: "left", type: "area" },
-          { name: tMeta?.name || targetId, values: fTgt, unit: tMeta?.unit || "", colorVar: "--mv-series-2", axis: "right", type: "line" },
+          { name: tName, values: fTgt, unit: tUnit, colorVar: "--mv-series-2", axis: "right", type: "line" },
         ],
         refLines: [{ value: 0, label: "脉冲零轴 (0σ)", colorVar: "--mv-text-muted" }],
       });

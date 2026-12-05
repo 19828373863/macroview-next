@@ -32,7 +32,8 @@ export async function generateMacroBrief(store) {
     "cn_rmb_loan", "cn_ind_yoy", "cn_export_yoy", "cn_retail_yoy",
     "cn_10y_yield", "cn_house_sh", "cn_lpr_1y",
     "us_unrate", "us_cpi_yoy", "us_core_cpi_yoy", "us_core_pce_yoy",
-    "us_fed_funds", "us_fed_assets", "us_initial_claims", "us_mortgage_30y",
+    "us_fed_funds", "us_fed_assets", "us_tga", "us_on_rrp", "us_bank_reserves", "us_sofr",
+    "us_initial_claims", "us_mortgage_30y",
     "us_indpro_yoy", "us_retail_yoy", "us_payems_chg", "us_m2_yoy",
     "us_10y_yield", "us_10y2y_spread", "us_10y3m_spread",
     "us_vix", "us_hy_oas", "us_dxy_broad", "us_real_10y_tips",
@@ -55,8 +56,8 @@ export async function generateMacroBrief(store) {
   const sahm = computeSahmRule(sMap.get("us_unrate"));
   const stress = computeFinancialStressIndex(sMap);
 
-  // 3) Institutional v2.0 Engines
-  const creditImp = computeChinaCreditImpulse(sMap.get("cn_rmb_loan"), sMap.get("global_copper"), 6);
+  // 3) Institutional v2.1 Engines
+  const creditImp = computeChinaCreditImpulse(sMap.get("cn_rmb_loan"), sMap.get("global_copper"), 6, { targetTransform: "yoy" });
   const momentum = computeMacroMomentumComposite(sMap);
   const fedEng = computeFedLiquidityEngine(sMap);
   const empClock = computeEmpiricalClockPlaybook(sMap, "US");
@@ -101,9 +102,16 @@ export async function generateMacroBrief(store) {
   const genDate = (manifest.generated_at || "").replace("T", " ").replace("Z", " UTC");
   const sahmStatusText = { safe: "绿灯安全区", watch: "黄灯警戒观察", alert: "红灯衰退触发" }[sahm.latest?.status || "safe"];
 
-  // Markdown v2.0
+  // Markdown v2.1
+  const nlStr = fedEng.netLiquidity.available
+    ? `${formatNum(fedEng.netLiquidity.latestTrillion, 2)} 万亿美元（TGA ${formatNum(fedEng.netLiquidity.tgaLatest, 2)}T / RRP ${formatNum(fedEng.netLiquidity.rrpLatest, 2)}T，13 周 ${formatNum(fedEng.netLiquidity.chg13w, 3)}T）`
+    : "—";
+  const resStr = fedEng.reserves.available
+    ? `${formatNum(fedEng.reserves.latestTrillion, 2)} 万亿美元（${fedEng.reserves.status.label}，距 $3T 缓冲 ${fedEng.reserves.bufferTrillion >= 0 ? "+" : ""}${formatNum(fedEng.reserves.bufferTrillion, 2)}T）`
+    : "—";
+
   const mdLines = [
-    `# MacroView Next 全球宏观投研简报 (v2.0 机构版)`,
+    `# MacroView Next 全球宏观投研简报 (v2.1 机构版)`,
     `> 数据截止：${genDate} | 覆盖指标：${indicators.length} 项官方真实宏观序列`,
     ``,
     `## 1. 中美周期坐标与三支柱景气合成`,
@@ -112,11 +120,12 @@ export async function generateMacroBrief(store) {
     `- **中美三支柱景气合成（10Y 滚动 Z-Score）**：中国 **${formatNum(momentum.latest.cnZ, 2)}σ**（${momentum.pillars.cn.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}） vs 美国 **${formatNum(momentum.latest.usZ, 2)}σ**（${momentum.pillars.us.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}）`,
     ``,
     `## 2. 中国信贷脉冲与核心剪刀差`,
-    `- **中国 12M 滚动信贷脉冲**：Z-Score **${formatNum(creditImp.latest?.zScore, 2)}σ**（${creditImp.latest?.status?.label || "—"}，12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元，同比 ${formatNum(creditImp.latest?.yoy, 1)}%，领先 +6M 对全球铜价相关 r = ${creditImp.corr.r ?? "—"}）`,
+    `- **中国 12M 滚动信贷脉冲**：Z-Score **${formatNum(creditImp.latest?.zScore, 2)}σ**（${creditImp.latest?.status?.label || "—"}，12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元，同比 ${formatNum(creditImp.latest?.yoy, 1)}%，领先 +6M 对全球铜价同比相关 r = ${creditImp.corr.r !== null ? (creditImp.corr.r > 0 ? `+${creditImp.corr.r}` : creditImp.corr.r) : "—"}）`,
     `- **三大剪刀差**：M1−M2 = ${formatNum(m1m2)}% | CPI−PPI = ${formatNum(cpippi)}% | 中美 10Y 利差 = ${formatNum(cnUs10y)}% | 美元/人民币 = ${formatNum(val("us_usdcny"))} | 上海二手房同比 = ${formatNum(val("cn_house_sh"), 1)}`,
     ``,
-    `## 3. 美联储流动性（WALCL）、泰勒规则与五大央行`,
+    `## 3. 美联储净流动性（WALCL−TGA−RRP）、泰勒规则与五大央行`,
     `- **美联储总资产（WALCL）**：${formatNum(fedEng.walcl.latestTrillion, 2)} 万亿美元（${fedEng.walcl.regime.label}，13 周变动 ${formatNum(fedEng.walcl.chg13w, 3)}T，52 周变动 ${formatNum(fedEng.walcl.chg52w, 2)}T）`,
+    `- **美联储净流动性 / 银行准备金**：净流动性 ${nlStr} | 准备金 ${resStr}`,
     `- **透明泰勒规则缺口**：理论利率 ${formatNum(fedEng.taylor.latestTaylor, 2)}% vs 实际 EFFR ${formatNum(fedEng.taylor.latestFed, 2)}%（**${fedEng.taylor.stance}**，核心 PCE ${formatNum(fedEng.taylor.latestCorePce, 2)}%）`,
     `- **实体敏感锚**：30Y 固定房贷 ${formatNum(fedEng.gauges.mortgage30y.value, 2)}% | 初请失业金 4 周均 ${formatNum(fedEng.gauges.initialClaims.avg4w, 1)} 千人 | 10Y-3M 利差 ${formatNum(fedEng.gauges.spread10y3m.value, 2)}%`,
     `- **五大央行名义利率**：美联储 ${formatNum(val("us_fed_funds"))}%（实际 ${formatNum(usRealRate)}%）| 中国 1Y LPR ${formatNum(val("cn_lpr_1y"))}%（实际 ${formatNum(cnRealRate)}%）| 欧央行 ${formatNum(val("eu_ecb_rate"))}% | 英央行 ${formatNum(val("uk_boe_rate"))}% | 日央行 ${formatNum(val("jp_policy_rate"))}%`,
@@ -139,14 +148,14 @@ export async function generateMacroBrief(store) {
     ...lowTop5.map((i) => `- ${i.name}：${formatNum(i.latest_value)} ${i.unit}（${i.latest_date}，5年分位 ${i.percentile_5y}%）`),
     ``,
     `---`,
-    `*由 MacroView Next v2.0 静态宏观工作台基于官方一手数据自动生成，仅供宏观研究参考，不构成投资建议。*`,
+    `*由 MacroView Next v2.1 静态宏观工作台基于官方一手数据自动生成，仅供宏观研究参考，不构成投资建议。*`,
   ];
 
   const html = `
     <article class="mv-report-doc">
       <header class="mv-report-head">
-        <h1>MacroView Next 全球宏观投研简报 (v2.0 机构版)</h1>
-        <p class="mv-muted num">生成基线：${genDate} · 覆盖 ${indicators.length} 项官方真实宏观指标 · 11 大机构模型实时合成</p>
+        <h1>MacroView Next 全球宏观投研简报 (v2.1 机构版)</h1>
+        <p class="mv-muted num">生成基线：${genDate} · 覆盖 ${indicators.length} 项官方真实宏观指标 · 13 大机构模型实时合成</p>
       </header>
 
       <section class="mv-report-sec">
@@ -168,15 +177,16 @@ export async function generateMacroBrief(store) {
       <section class="mv-report-sec">
         <h3>2. 中国信贷脉冲与核心剪刀差</h3>
         <ul class="mv-guide-list num">
-          <li><strong>中国信贷脉冲（12M 滚动加速度）</strong>：<strong>${formatNum(creditImp.latest?.zScore, 2)}σ</strong>（${creditImp.latest?.status?.label || "—"}），12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元（同比 ${formatNum(creditImp.latest?.yoy, 1)}%），领先 +6M 对全球铜价实时相关 r = ${creditImp.corr.r ?? "—"}</li>
+          <li><strong>中国信贷脉冲（12M 滚动加速度）</strong>：<strong>${formatNum(creditImp.latest?.zScore, 2)}σ</strong>（${creditImp.latest?.status?.label || "—"}），12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元（同比 ${formatNum(creditImp.latest?.yoy, 1)}%），领先 +6M 对全球铜价同比实时相关 r = ${creditImp.corr.r !== null ? (creditImp.corr.r > 0 ? `+${creditImp.corr.r}` : creditImp.corr.r) : "—"}</li>
           <li><strong>三大剪刀差与楼市</strong>：M1−M2 = ${formatNum(m1m2)}% · CPI−PPI = ${formatNum(cpippi)}% · 中美 10Y 利差 = ${formatNum(cnUs10y)}% · USD/CNY = ${formatNum(val("us_usdcny"))} · 上海二手房同比 = ${formatNum(val("cn_house_sh"), 1)}</li>
         </ul>
       </section>
 
       <section class="mv-report-sec">
-        <h3>3. 美联储流动性（WALCL）、泰勒规则与五大央行</h3>
+        <h3>3. 美联储净流动性（WALCL−TGA−RRP）、泰勒规则与五大央行</h3>
         <ul class="mv-guide-list num" style="margin-bottom:8px">
           <li><strong>美联储总资产（WALCL）</strong>：${formatNum(fedEng.walcl.latestTrillion, 2)} 万亿美元（<strong>${fedEng.walcl.regime.label}</strong>，13 周 ${formatNum(fedEng.walcl.chg13w, 3)}T / 52 周 ${formatNum(fedEng.walcl.chg52w, 2)}T）</li>
+          <li><strong>美联储净流动性与准备金缓冲</strong>：净流动性 <strong>${nlStr}</strong> · 准备金 ${resStr}</li>
           <li><strong>透明泰勒规则缺口</strong>：理论利率 ${formatNum(fedEng.taylor.latestTaylor, 2)}% vs 实际 EFFR ${formatNum(fedEng.taylor.latestFed, 2)}%（<strong>${fedEng.taylor.stance}</strong>，Core PCE ${formatNum(fedEng.taylor.latestCorePce, 2)}%）</li>
           <li><strong>美国实体敏感锚</strong>：30Y 房贷 ${formatNum(fedEng.gauges.mortgage30y.value, 2)}% · 初请失业金 4 周均 ${formatNum(fedEng.gauges.initialClaims.avg4w, 1)} 千人 · 10Y-3M 利差 ${formatNum(fedEng.gauges.spread10y3m.value, 2)}%</li>
         </ul>

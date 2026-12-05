@@ -4,7 +4,7 @@
  */
 import { formatNum, parseIsoDate } from "../analytics.js";
 import { cssVar, renderTimeSeriesChart, setupHiDpiCanvas } from "../charts.js";
-import { store } from "../store.js";
+import { store, syncUrlState } from "../store.js";
 
 const GLOBAL_GROUPS = [
   { key: "ALL", label: "全部 (Top 80)" },
@@ -141,8 +141,11 @@ function renderMiniSpark(values, color = "var(--mv-brand)") {
   return `<svg width="80" height="24" viewBox="0 0 80 24" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
 }
 
-export async function mountGlobalView(container, ctx) {
-  let subTab = "matrix"; // matrix | race | provinces
+export async function mountGlobalView(container, ctx, routeState = {}) {
+  const validSubs = new Set(["matrix", "sovereign", "race", "provinces"]);
+  let subTab = validSubs.has(routeState?.subtab) ? routeState.subtab : "matrix";
+  let pendingIso3 = routeState?.iso3 || "";
+  let pendingProv = routeState?.prov || "";
   let globalData = null;
   let provData = null;
   let raceRaf = null;
@@ -506,6 +509,16 @@ export async function mountGlobalView(container, ctx) {
 
     drawTreemap();
     drawTable();
+    if (pendingIso3) {
+      const target = countries.find((c) => c.iso3 === pendingIso3);
+      pendingIso3 = "";
+      if (target) {
+        selectedIso3 = target.iso3;
+        drawTreemap();
+        drawTable();
+        openCountryProfile(target);
+      }
+    }
   };
 
   // ==================== SUBVIEW 3.2: 60FPS BAR CHART RACE ====================
@@ -736,7 +749,8 @@ export async function mountGlobalView(container, ctx) {
 
     let filterRegion = "全部";
     let mapMetric = "gdp_cny_100m";
-    let selectedProv = provinces[0]?.name || "广东";
+    let selectedProv = (pendingProv && byName.has(pendingProv)) ? pendingProv : (provinces[0]?.name || "广东");
+    pendingProv = "";
     let xAxisMode = "per_capita";
     let sortKey = "gdp_cny_100m";
     let sortDesc = true;
@@ -1380,7 +1394,6 @@ export async function mountGlobalView(container, ctx) {
       c.fillText("政府债务 / GDP (%) →", padL + plotW / 2, h - 2);
 
       const hitNodes = [];
-      const placedLabels = [];
       const sortedPts = [...riskPoints].sort((a, b) => b.gdp - a.gdp);
 
       for (const pt of sortedPts) {
@@ -1408,22 +1421,50 @@ export async function mountGlobalView(container, ctx) {
         c.lineWidth = 1.4;
         c.stroke();
 
-        hitNodes.push({ pt, px, py, r, col });
+        hitNodes.push({ pt, px, py, r, er: r + (inPk ? 6.5 : 1.5), col, inPk });
+      }
 
-        if (inPk || top12RiskIsos.has(pt.c.iso3)) {
-          const lx = px;
-          const ly = py - r - 4;
-          const lw = pt.c.name_zh.length * 11 + 6;
-          const lh = 13;
-          const collides = placedLabels.some((b) => Math.abs(b.x - lx) < (b.w + lw) / 2 && Math.abs(b.y - ly) < lh);
-          if (!collides && ly > padT + 10) {
-            placedLabels.push({ x: lx, y: ly, w: lw });
-            c.fillStyle = textCol;
-            c.font = `${inPk ? "800" : "600"} 10.5px sans-serif`;
-            c.textAlign = "center";
-            c.textBaseline = "bottom";
-            c.fillText(pt.c.name_zh, lx, ly);
-          }
+      // Pass 2: 4-direction collision-free label placement avoiding both labels & neighboring bubble rings
+      const placedBoxes = [];
+      const labelTargets = hitNodes
+        .filter((n) => n.inPk || top12RiskIsos.has(n.pt.c.iso3))
+        .sort((a, b) => Number(b.inPk) - Number(a.inPk) || b.pt.gdp - a.pt.gdp);
+
+      const hitsBubble = (box, selfNode) =>
+        hitNodes.some((n) => {
+          if (n === selfNode) return false;
+          const cx = Math.max(box.x1, Math.min(n.px, box.x2));
+          const cy = Math.max(box.y1, Math.min(n.py, box.y2));
+          return Math.hypot(n.px - cx, n.py - cy) < n.er + 2;
+        });
+
+      for (const node of labelTargets) {
+        const name = node.pt.c.name_zh;
+        c.font = `${node.inPk ? "800" : "600"} 10.5px sans-serif`;
+        const tw = c.measureText(name).width + 4;
+        const th = 12;
+        const gap = node.er + 4;
+        const candidates = [
+          { tx: node.px, ty: node.py - gap, align: "center", base: "bottom", x1: node.px - tw / 2, x2: node.px + tw / 2, y1: node.py - gap - th, y2: node.py - gap },
+          { tx: node.px, ty: node.py + gap, align: "center", base: "top", x1: node.px - tw / 2, x2: node.px + tw / 2, y1: node.py + gap, y2: node.py + gap + th },
+          { tx: node.px + gap, ty: node.py, align: "left", base: "middle", x1: node.px + gap, x2: node.px + gap + tw, y1: node.py - th / 2, y2: node.py + th / 2 },
+          { tx: node.px - gap, ty: node.py, align: "right", base: "middle", x1: node.px - gap - tw, x2: node.px - gap, y1: node.py - th / 2, y2: node.py + th / 2 },
+        ];
+        const chosen = candidates.find(
+          (cand) =>
+            cand.x1 >= padL + 2 &&
+            cand.x2 <= padL + plotW - 2 &&
+            cand.y1 >= padT + 14 &&
+            cand.y2 <= padT + plotH - 14 &&
+            !placedBoxes.some((b) => !(cand.x2 < b.x1 - 2 || cand.x1 > b.x2 + 2 || cand.y2 < b.y1 - 2 || cand.y1 > b.y2 + 2)) &&
+            !hitsBubble(cand, node)
+        );
+        if (chosen) {
+          placedBoxes.push(chosen);
+          c.fillStyle = textCol;
+          c.textAlign = chosen.align;
+          c.textBaseline = chosen.base;
+          c.fillText(name, chosen.tx, chosen.ty);
         }
       }
 
@@ -1642,6 +1683,7 @@ export async function mountGlobalView(container, ctx) {
     const btn = e.target.closest("[data-sub]");
     if (!btn) return;
     subTab = btn.dataset.sub;
+    syncUrlState({ view: "global", subtab: subTab, iso3: "", prov: "" }, true);
     renderActiveSub();
   });
 

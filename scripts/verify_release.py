@@ -92,7 +92,7 @@ def main() -> int:
         if len(prov.get("provinces") or []) != 31:
             errors.append(f"data/cn_provinces.json expected 31 provinces, got {len(prov.get('provinces') or [])}")
 
-    # 4. data/health.json
+    # 4. data/health.json & data/ops_digest.json
     health_path = ROOT / "data" / "health.json"
     if not health_path.exists():
         errors.append("Missing data/health.json")
@@ -101,6 +101,37 @@ def main() -> int:
         for key in ("generated_at", "overall_status", "summary", "indicators"):
             if key not in health:
                 errors.append(f"data/health.json missing key: {key}")
+
+    digest_path = ROOT / "data" / "ops_digest.json"
+    if not digest_path.exists():
+        errors.append("Missing data/ops_digest.json")
+    else:
+        digest = json.loads(digest_path.read_text(encoding="utf-8"))
+        for key in ("generated_at", "digest_text", "extreme_highs", "extreme_lows"):
+            if key not in digest:
+                errors.append(f"data/ops_digest.json missing key: {key}")
+
+    # 4b. PWA manifest & icon & MODEL_GUIDES / MODEL_ROUTE_MAP parity
+    pwa_path = ROOT / "manifest.webmanifest"
+    icon_path = ROOT / "web" / "icon.svg"
+    if not pwa_path.exists():
+        errors.append("Missing manifest.webmanifest")
+    else:
+        pwa = json.loads(pwa_path.read_text(encoding="utf-8"))
+        if not pwa.get("name") or not pwa.get("icons"):
+            errors.append("manifest.webmanifest missing name or icons")
+    if not icon_path.exists():
+        errors.append("Missing web/icon.svg")
+
+    if know_path.exists() and (ROOT / "web" / "app.js").exists():
+        model_section = know_path.read_text(encoding="utf-8").split("export const MODEL_GUIDES")[1]
+        app_txt = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+        rmap_match = re.search(r"const MODEL_ROUTE_MAP = \{(.*?)\n\};", app_txt, re.S)
+        if rmap_match:
+            route_keys = re.findall(r"^\s*([a-z0-9_]+)\s*:", rmap_match.group(1), re.M)
+            missing_models = [mk for mk in route_keys if not re.search(rf"\b{re.escape(mk)}\s*:\s*\{{", model_section)]
+            if missing_models:
+                errors.append(f"web/knowledge.js MODEL_GUIDES missing route models: {missing_models}")
 
     # 5. Frontend relative path & zero-CDN check
     front_files = [ROOT / "index.html"] + sorted((ROOT / "web").rglob("*.js")) + sorted((ROOT / "web").rglob("*.css"))
@@ -119,7 +150,7 @@ def main() -> int:
 
     print(
         f"[VERIFY_RELEASE PASSED] indicators={len(spec_ids)}, "
-        f"knowledge=100%, global>=70, provinces=31, health=ok, frontend_relative=ok"
+        f"knowledge=100%, models=parity_ok, global>=70, provinces=31, health=ok, ops_digest=ok, pwa=ok, frontend_relative=ok"
     )
     return 0
 

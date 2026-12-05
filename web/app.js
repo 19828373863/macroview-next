@@ -270,7 +270,7 @@ async function openCommandPalette() {
     {
       cat: "快捷指令",
       icon: "📄",
-      title: "生成今日宏观投研简报 v2.0",
+      title: "生成今日宏观投研简报 v2.1",
       sub: "实时汇总全部官方指标与机构模型信号，支持打印/PDF",
       badge: "研报",
       hay: "研报 简报 report pdf markdown 生成",
@@ -331,7 +331,7 @@ async function openCommandPalette() {
     sub: c.desc,
     badge: "课程",
     hay: `${c.title} ${c.desc} ${c.id} 宏观学院 课程`,
-    run: () => renderRoute({ view: "academy" }, true),
+    run: () => renderRoute({ view: "academy", course: c.id }, true),
   }));
 
   const indicatorItems = indicators.map((ind) => ({
@@ -351,7 +351,7 @@ async function openCommandPalette() {
     sub: `${c.name_en} · ${c.region} · GDP $${formatNum(c.latest?.gdp_usd_bn, 0)}B`,
     badge: c.latest?.gdp_growth != null ? `增速 ${formatNum(c.latest.gdp_growth, 1)}%` : c.region,
     hay: `${c.name_zh} ${c.name_en} ${c.iso3} ${c.region} ${(c.groups || []).join(" ")} 全球 国家`,
-    run: () => renderRoute({ view: "global" }, true),
+    run: () => renderRoute({ view: "global", subtab: "matrix", iso3: c.iso3, prov: "" }, true),
   }));
 
   const provinceItems = provinces.map((p) => ({
@@ -361,7 +361,7 @@ async function openCommandPalette() {
     sub: `${p.region} · GDP ${formatNum(p.gdp_cny_100m, 0)} 亿元 · 人均 ¥${formatNum(p.gdp_per_capita_cny, 0)}`,
     badge: `增速 ${formatNum(p.gdp_yoy, 1)}%`,
     hay: `${p.name} ${p.region} 省市 省份 gdp 中国`,
-    run: () => renderRoute({ view: "global" }, true),
+    run: () => renderRoute({ view: "global", subtab: "provinces", prov: p.name, iso3: "" }, true),
   }));
 
   const allItems = [
@@ -850,11 +850,11 @@ async function renderRoute(routePatch = null, pushHistory = false) {
     } else if (targetView === "lab") {
       currentViewHandle = await mountLabView(viewRoot, ctx, route);
     } else if (targetView === "global") {
-      currentViewHandle = await mountGlobalView(viewRoot, ctx);
+      currentViewHandle = await mountGlobalView(viewRoot, ctx, route);
     } else if (targetView === "studio") {
-      currentViewHandle = await mountStudioView(viewRoot, ctx);
+      currentViewHandle = await mountStudioView(viewRoot, ctx, route);
     } else if (targetView === "academy") {
-      currentViewHandle = await mountAcademyView(viewRoot, ctx);
+      currentViewHandle = await mountAcademyView(viewRoot, ctx, route);
     }
   } catch (err) {
     viewRoot.innerHTML = `
@@ -890,7 +890,7 @@ function initShell() {
   document.querySelectorAll("[data-nav]").forEach((el) => {
     el.addEventListener("click", (e) => {
       e.preventDefault();
-      renderRoute({ view: el.dataset.nav }, true);
+      renderRoute({ view: el.dataset.nav, iso3: "", prov: "" }, true);
     });
   });
 

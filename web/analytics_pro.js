@@ -94,10 +94,20 @@ function rollingZScoreMap(monthlyArr, windowMonths = 120, invert = false) {
  * - Shifts impulse forward by `leadMonths` (0 / +6 / +9 / +12) and aligns with targetSeries
  * - Computes live Pearson r & sample size N
  */
-export function computeChinaCreditImpulse(rmbLoanSeries, targetSeries, leadMonths = 6) {
+export function computeChinaCreditImpulse(rmbLoanSeries, targetSeries, leadMonths = 6, opts = {}) {
+  const targetTransform = opts.targetTransform === "yoy" ? "yoy" : "raw";
   const creditArr = buildRolling12Credit(rmbLoanSeries);
   if (creditArr.length < 24) {
-    return { dates: [], timestamps: [], impulseZ: [], target: [], corr: { r: null, n: 0 }, latest: null, leadMonths };
+    return {
+      dates: [],
+      timestamps: [],
+      impulseZ: [],
+      target: [],
+      corr: { r: null, n: 0 },
+      latest: null,
+      leadMonths,
+      targetTransform,
+    };
   }
 
   // Standardize 12M acceleration into Z-Score (10Y rolling window)
@@ -111,7 +121,20 @@ export function computeChinaCreditImpulse(rmbLoanSeries, targetSeries, leadMonth
   }
 
   const targetMonthly = resampleToMonthly(targetSeries, { ffill: false });
-  const targetMap = new Map(targetMonthly.map((x) => [x.ym, x.value]));
+  const rawTargetMap = new Map(targetMonthly.map((x) => [x.ym, x.value]));
+  const targetMap = new Map();
+  if (targetTransform === "yoy") {
+    for (const [ym, val] of rawTargetMap.entries()) {
+      const prev = rawTargetMap.get(shiftYm(ym, -12));
+      if (Number.isFinite(val) && Number.isFinite(prev) && Math.abs(prev) > 1e-6) {
+        targetMap.set(ym, safeRound(((val / prev) - 1) * 100, 2));
+      }
+    }
+  } else {
+    for (const [ym, val] of rawTargetMap.entries()) {
+      targetMap.set(ym, val);
+    }
+  }
 
   const allYms = [...new Set([...shiftedZ.keys(), ...targetMap.keys()])].sort();
   const minImpulseYm = [...shiftedZ.keys()].sort()[0] || "";
@@ -143,6 +166,7 @@ export function computeChinaCreditImpulse(rmbLoanSeries, targetSeries, leadMonth
     target,
     corr,
     leadMonths,
+    targetTransform,
     latest: {
       date: lastCredit.date,
       l12Trillion: safeRound(lastCredit.l12 / 10000, 2), // 亿元 -> 万亿元

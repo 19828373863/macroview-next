@@ -163,19 +163,30 @@ function encodeStudioConfig(state) {
     p: state.posterTheme,
     rec: state.showRecessions ? 1 : 0,
     it: state.items.map((x) => [x.id, x.axis, x.type, x.color, x.visible ? 1 : 0]),
+    ev: state.events.filter((e) => e.enabled).map((e) => [e.date, e.label]),
   };
   const json = JSON.stringify(payload);
   return btoa(unescape(encodeURIComponent(json)));
 }
 
-function decodeStudioConfig() {
+function decodeStudioConfig(routeCfg = "") {
   try {
     const params = new URLSearchParams(window.location.search);
-    const raw = params.get("cfg");
+    const raw = routeCfg || params.get("cfg");
     if (!raw) return null;
     const json = decodeURIComponent(escape(atob(raw)));
     const p = JSON.parse(json);
     if (!Array.isArray(p.it) || !p.it.length) return null;
+    let events = null;
+    if (Array.isArray(p.ev)) {
+      const enabledSet = new Set(p.ev.map(([d, l]) => `${d}|${l}`));
+      events = BUILTIN_EVENTS.map((e) => ({ ...e, enabled: enabledSet.has(`${e.date}|${e.label}`) }));
+      for (const [d, l] of p.ev) {
+        if (!BUILTIN_EVENTS.some((b) => b.date === d && b.label === l) && d && l) {
+          events.push({ id: `ev_shared_${d}`, date: String(d), label: String(l).slice(0, 16), enabled: true });
+        }
+      }
+    }
     return {
       title: String(p.t || ""),
       subtitle: String(p.s || ""),
@@ -189,6 +200,7 @@ function decodeStudioConfig() {
         color: color || "#c2410c",
         visible: vis !== 0,
       })),
+      events,
     };
   } catch {
     return null;
@@ -282,7 +294,7 @@ function exportPublicationPoster(canvas, filename, opts) {
   ctx.fillStyle = th.accentCol;
   ctx.font = "700 18px Georgia, serif";
   ctx.textAlign = "right";
-  ctx.fillText("MacroView Next · v2.0", out.width - padX, footY + footH / 2);
+  ctx.fillText("MacroView Next · v2.1", out.width - padX, footY + footH / 2);
 
   const link = document.createElement("a");
   link.download = filename;
@@ -290,12 +302,12 @@ function exportPublicationPoster(canvas, filename, opts) {
   link.click();
 }
 
-export async function mountStudioView(container, ctx) {
+export async function mountStudioView(container, ctx, routeState = {}) {
   const manifest = await store.loadManifest();
   const indicators = manifest.indicators || [];
 
   const firstTpl = STUDIO_TEMPLATES[0];
-  const decoded = decodeStudioConfig();
+  const decoded = decodeStudioConfig(routeState?.cfg);
   const state = {
     title: decoded ? decoded.title : firstTpl.title,
     subtitle: decoded ? decoded.subtitle : firstTpl.subtitle,
@@ -303,7 +315,7 @@ export async function mountStudioView(container, ctx) {
     posterTheme: decoded ? decoded.posterTheme : "ft",
     showRecessions: decoded ? decoded.showRecessions : true,
     items: decoded ? decoded.items : firstTpl.items.map((x) => ({ ...x })),
-    events: BUILTIN_EVENTS.map((e) => ({ ...e })),
+    events: decoded?.events ? decoded.events : BUILTIN_EVENTS.map((e) => ({ ...e })),
   };
 
   let lastRendered = null;

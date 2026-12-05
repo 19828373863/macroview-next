@@ -131,7 +131,7 @@ export async function mountPulseView(container, ctx) {
           <span class="num" style="opacity:0.78">${(manifest.generated_at || "").slice(0, 10)}</span>
         </div>
         <h1 id="mastheadHeadline" class="mv-masthead-headline">正在综合中美周期时钟、萨姆规则与全球金融压力生成今日宏观定调…</h1>
-        <p id="mastheadSub" class="mv-masthead-sub num">覆盖中美欧日英 72 项官方一手指标 · 全程静态零延迟 · 实时追踪周期拐点与资产定价锚</p>
+        <p id="mastheadSub" class="mv-masthead-sub num">覆盖中美欧日英 ${indicators.length} 项官方一手指标 · 全程静态零延迟 · 实时追踪周期拐点与资产定价锚</p>
       </div>
       <div class="mv-masthead-right">
         <span class="mv-masthead-stat num">${indicators.length} 项官方指标 · ${(totalObs / 10000).toFixed(1)}万+ 观测点</span>
