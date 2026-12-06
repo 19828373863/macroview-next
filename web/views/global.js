@@ -4,6 +4,8 @@
  */
 import { formatNum, parseIsoDate } from "../analytics.js";
 import { cssVar, renderTimeSeriesChart, setupHiDpiCanvas } from "../charts.js";
+import { icon } from "../icons.js";
+import { animateStageSwap, bindCollapsibleRail, syncGlidersIn } from "../motion.js";
 import { store, syncUrlState } from "../store.js";
 
 const GLOBAL_GROUPS = [
@@ -151,24 +153,46 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
   let raceRaf = null;
   let activeResizeObs = null;
 
+  const GLOBAL_MODULES = [
+    { key: "matrix", label: "01 · 全球树图与百国矩阵" },
+    { key: "sovereign", label: "02 · 主权风险与多国 PK" },
+    { key: "race", label: "03 · GDP 动态排位赛" },
+    { key: "provinces", label: "04 · 中国 31 省市地图" },
+  ];
+
   container.innerHTML = `
-    <div class="mv-subtabs-bar">
-      <div class="mv-seg" id="globalSubSeg">
-        <button type="button" class="mv-seg-btn active" data-sub="matrix">🌍 全球树图与百国矩阵</button>
-        <button type="button" class="mv-seg-btn" data-sub="sovereign">🌐 全球主权风险与多国 PK</button>
-        <button type="button" class="mv-seg-btn" data-sub="race">🏁 1980–最新 GDP 动态排位赛</button>
-        <button type="button" class="mv-seg-btn" data-sub="provinces">🗺 中国 31 省市瓦片地图 (2025)</button>
-      </div>
-      <div class="mv-btn-group">
-        <span id="globalSubMeta" class="mv-muted num"></span>
-        <button type="button" id="btnGlobalBasics" class="mv-btn mv-btn-sm">📖 指标小课堂</button>
+    <div class="mv-workspace-shell" id="globalShell">
+      <aside class="mv-vrail" aria-label="全球与省市模块目录">
+        <div class="mv-rail-head">
+          <span class="mv-rail-title">SPATIAL · 04</span>
+          <button type="button" class="mv-rail-toggle" data-rail-toggle aria-expanded="true"></button>
+        </div>
+        <div class="mv-vrail-body">
+          <nav class="mv-vnav" id="globalSubSeg">
+            ${GLOBAL_MODULES.map(
+              (m) => `<button type="button" class="mv-vnav-btn ${m.key === subTab ? "active" : ""}" data-sub="${m.key}"><span>${m.label}</span></button>`
+            ).join("")}
+          </nav>
+          <div class="mv-rail-section">
+            <button type="button" id="btnGlobalBasics" class="mv-btn mv-btn-sm" style="width:100%;justify-content:center">${icon("book", 12)} 统计口径说明</button>
+          </div>
+        </div>
+      </aside>
+      <div style="min-width:0">
+        <div class="mv-stage-bar">
+          <strong id="globalStageTitle" style="font-size:0.9rem"></strong>
+          <span id="globalSubMeta" class="mv-muted num"></span>
+        </div>
+        <div id="globalSubRoot" class="mv-fade-in">
+          <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载全球与省市宏观数据集…</p></div>
+        </div>
       </div>
     </div>
-    <div id="globalSubRoot" class="mv-fade-in">
-      <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载全球与省市宏观数据集…</p></div>
-    </div>
-    <dialog id="countryDialog" class="mv-modal" aria-label="国家宏观档案卡"></dialog>
+    <dialog id="countryDialog" class="mv-modal" closedby="any" aria-label="国家宏观档案卡"></dialog>
   `;
+
+  const globalShell = container.querySelector("#globalShell");
+  bindCollapsibleRail(globalShell, "global");
 
   const subRoot = container.querySelector("#globalSubRoot");
   const subMeta = container.querySelector("#globalSubMeta");
@@ -241,11 +265,12 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       </section>
 
       <section class="mv-card">
+        <div class="mv-underline-tabs" id="wbGroupSeg" style="margin-bottom:12px">
+          ${GLOBAL_GROUPS.map((g) => `<button type="button" class="mv-utab ${g.key === "ALL" ? "active" : ""}" data-g="${g.key}">${g.label}</button>`).join("")}
+        </div>
         <div class="mv-radar-toolbar">
-          <div class="mv-seg" id="wbGroupSeg">
-            ${GLOBAL_GROUPS.map((g) => `<button type="button" class="mv-seg-btn ${g.key === "ALL" ? "active" : ""}" data-g="${g.key}">${g.label}</button>`).join("")}
-          </div>
-          <input id="wbSearch" type="search" class="mv-input" placeholder="搜国家中文名 / 英文 / ISO3…" style="min-width:220px" />
+          <span class="mv-muted">点击任意列头排序 · 点击国家行打开 7 维宏观档案</span>
+          <input id="wbSearch" type="search" class="mv-input" placeholder="检索国家中文名 / 英文 / ISO3…" style="min-width:220px" />
         </div>
         <div class="mv-table-scroll">
           <table class="mv-table mv-sortable-table">
@@ -296,7 +321,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
               ${(c.groups || []).map((g) => `<span class="mv-badge mv-badge-brand">${g}</span>`).join("")}
             </div>
           </div>
-          <button type="button" class="mv-icon-btn" id="btnCloseCountry">✕</button>
+          <button type="button" class="mv-icon-btn" id="btnCloseCountry" aria-label="关闭">${icon("close", 13)}</button>
         </div>
         <div class="mv-modal-body">
           <div class="mv-profile-grid">
@@ -482,8 +507,10 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       const btn = e.target.closest("[data-g]");
       if (!btn) return;
       activeGroup = btn.dataset.g;
-      subRoot.querySelectorAll("#wbGroupSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      subRoot.querySelectorAll("#wbGroupSeg .mv-utab").forEach((b) => b.classList.toggle("active", b === btn));
+      requestAnimationFrame(() => syncGlidersIn(subRoot));
       drawTable();
+      animateStageSwap(tbody);
     });
     subRoot.querySelector("#wbSearch").addEventListener("input", (e) => {
       query = e.target.value;
@@ -1265,17 +1292,21 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
           <div id="sovTip" class="mv-tooltip hidden"></div>
         </div>
         <p class="mv-muted" style="margin:8px 0 0;font-size:11.5px">
-          当前气泡图覆盖 ${riskPoints.length} 个披露中央政府债务率的经济体（横轴截断上限 180%、纵轴截断上限 35% 以防极端高通胀国压缩主体分布）；World Bank 暂未披露中央政府债务口径的国家（如 ${missingDebtTop.join("、")} 等）可直接在下方 PK 对比台选中对比其余维度。
+          当前气泡图覆盖 ${riskPoints.length} 个经济体（广义政府总债务/GDP 采用 IMF WEO 统一口径，横轴截断上限 180%、纵轴截断上限 35% 以防超高债或高通胀经济体压缩主体分布；日本等超高债务国贴近右边界展示）${missingDebtTop.length ? `；暂缺债务数据的经济体（如 ${missingDebtTop.join("、")} 等）可在下方 PK 台对比其余维度。` : "。"}
         </p>
       </section>
 
       <section class="mv-card">
         <div class="mv-clock-head">
           <div>
-            <h2>⚖️ 多国横向 PK 对比台（2–4 国同屏 7 维画像）</h2>
+            <h2>多国横向 PK 对比台（2–4 国同屏 7 维画像）</h2>
             <span class="mv-muted">选择经典组合或从 80 国下拉自由增删，同屏对比 7 维标准化雷达、15 年实际 GDP 增速与全指标优劣高亮</span>
           </div>
           <div class="mv-btn-group">
+            <select id="selPkPreset" class="mv-select" aria-label="经典多国组合">
+              <option value="">快选组合预设…</option>
+              ${PK_PRESETS.map((p) => `<option value="${p.key}">${p.label}</option>`).join("")}
+            </select>
             <select id="selAddPk" class="mv-select" style="min-width:165px">
               <option value="">＋ 添加经济体到 PK…</option>
               ${countries.map((c) => `<option value="${c.iso3}">${c.name_zh} (${c.iso3})</option>`).join("")}
@@ -1283,12 +1314,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
           </div>
         </div>
 
-        <div class="mv-preset-bar" id="pkPresetBar" style="margin-bottom:10px">
-          <span class="mv-muted" style="font-weight:600">经典组合：</span>
-          ${PK_PRESETS.map((p) => `<button type="button" class="mv-preset-chip" data-pkp="${p.key}">${p.label}</button>`).join("")}
-        </div>
-
-        <div id="pkActiveChips" class="mv-btn-group" style="margin-bottom:12px"></div>
+        <div id="pkActiveChips" class="mv-btn-group" style="margin-bottom:14px"></div>
 
         <div class="mv-pk-grid">
           <div class="mv-pk-radar-wrap">
@@ -1602,7 +1628,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
           const isBest = bestV !== null && v === bestV;
           const isWorst = worstV !== null && v === worstV && worstV !== bestV;
           const cls = isBest ? "mv-cell-pos" : isWorst ? "mv-cell-neg" : "";
-          const badge = isBest ? " ★" : "";
+          const badge = isBest ? " · 领先" : "";
           return `<td class="num ${cls}">${r.fmt(v)}${badge}</td>`;
         }).join("");
         return `<tr><td style="text-align:left"><strong>${r.label}</strong></td>${tds}</tr>`;
@@ -1622,20 +1648,17 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
         )
         .join("");
 
-      subRoot.querySelectorAll("#pkPresetBar .mv-preset-chip").forEach((b) => {
-        const p = PK_PRESETS.find((x) => x.key === b.dataset.pkp);
-        b.classList.toggle("active", Boolean(p && p.list.join(",") === pkList.join(",")));
-      });
+      const matchedPreset = PK_PRESETS.find((x) => x.list.join(",") === pkList.join(","));
+      const selPresetEl = subRoot.querySelector("#selPkPreset");
+      if (selPresetEl) selPresetEl.value = matchedPreset ? matchedPreset.key : "";
 
       drawRadarSvg(selected);
       drawPkGrowthChart(selected);
       drawPkTable(selected);
     };
 
-    subRoot.querySelector("#pkPresetBar").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-pkp]");
-      if (!b) return;
-      const p = PK_PRESETS.find((x) => x.key === b.dataset.pkp);
+    subRoot.querySelector("#selPkPreset").addEventListener("change", (e) => {
+      const p = PK_PRESETS.find((x) => x.key === e.target.value);
       if (!p) return;
       pkList = p.list.filter((iso) => byIso.has(iso));
       renderPkAll();
@@ -1671,20 +1694,32 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
     activeResizeObs.observe(subRoot.querySelector("#sovWrap"));
   };
 
-  const renderActiveSub = () => {
-    container.querySelectorAll("#globalSubSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.sub === subTab));
-    if (subTab === "matrix") renderMatrixSub();
-    else if (subTab === "race") renderRaceSub();
-    else if (subTab === "sovereign") renderSovereignPkSub();
-    else renderProvincesSub();
+  const renderActiveSub = async (animate = false) => {
+    container.querySelectorAll("#globalSubSeg .mv-vnav-btn").forEach((b) => b.classList.toggle("active", b.dataset.sub === subTab));
+    const curMod = GLOBAL_MODULES.find((m) => m.key === subTab) || GLOBAL_MODULES[0];
+    const titleEl = container.querySelector("#globalStageTitle");
+    if (titleEl) titleEl.textContent = curMod.label;
+    requestAnimationFrame(() => syncGlidersIn(globalShell));
+
+    if (subTab === "matrix") await renderMatrixSub();
+    else if (subTab === "race") await renderRaceSub();
+    else if (subTab === "sovereign") await renderSovereignPkSub();
+    else await renderProvincesSub();
+
+    requestAnimationFrame(() => syncGlidersIn(subRoot));
+    if (animate) animateStageSwap(subRoot);
   };
 
   container.querySelector("#globalSubSeg").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-sub]");
-    if (!btn) return;
+    if (!btn || btn.dataset.sub === subTab) return;
     subTab = btn.dataset.sub;
     syncUrlState({ view: "global", subtab: subTab, iso3: "", prov: "" }, true);
-    renderActiveSub();
+    renderActiveSub(true);
+  });
+
+  subRoot.addEventListener("click", (e) => {
+    if (e.target.closest(".mv-seg-btn")) requestAnimationFrame(() => syncGlidersIn(subRoot));
   });
 
   const onTheme = () => {

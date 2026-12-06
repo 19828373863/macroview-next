@@ -3,8 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="MacroView Next — 零后端、零外链 CDN 的机构级宏观经济数据与跨资产分析工作台：覆盖 100 项官方实盘指标、13 大机构模型、80 国主权风险与多国 PK、31 省瓦片地图与宏观学院。" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      var t = "light";
+      try {
+        var s = localStorage.getItem("mv_theme_v1");
+        if (s === "light" || s === "dark") t = s;
+        else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) t = "dark";
+      } catch (e) {}
+      document.documentElement.dataset.theme = t;
+      var m = document.querySelector('meta[name="color-scheme"]');
+      if (m) m.content = t;
+    })();
+  </script>
+  <meta name="description" content="MacroView Next — 零后端、零外链 CDN 的机构级宏观经济数据与跨资产分析工作台：覆盖 112 项官方实盘指标、13 大机构模型、80 国主权风险与多国 PK、31 省瓦片地图与宏观学院。" />
+  <meta name="theme-color" content="#09090b" />
   <title>MacroView Next — 现代宏观经济数据工作台</title>
   <link rel="icon" type="image/svg+xml" href="./web/icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -12,24 +26,22 @@
 </head>
 <body>
   <div id="app" data-theme="light">
-    <!-- File protocol hint banner (auto-shown only under file://) -->
     <div id="fileProtocolBanner" class="mv-banner mv-banner-warn hidden" role="alert">
       <div class="mv-banner-inner">
-        <span>检测到直接以本地文件方式打开，浏览器会拦截 JSON 静态数据请求。请在项目根目录运行：<code>python3 -m http.server 8080</code>，然后通过本地 8080 端口访问本页。</span>
+        <span>检测到以本地文件协议直接打开，浏览器会拦截静态 JSON 请求。请在项目根目录运行 <code>python3 -m http.server 8080</code> 后通过本地端口访问。</span>
       </div>
     </div>
 
-    <!-- Top Navigation Bar (5 Views) -->
     <header class="mv-header">
       <div class="mv-header-inner">
         <div class="mv-brand-wrap">
           <button id="btnMobileMenu" type="button" class="mv-icon-btn mv-only-mobile hidden" aria-label="打开指标目录">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
           </button>
           <a href="#pulse" class="mv-brand" data-nav="pulse">
-            <span class="mv-logo-mark" aria-hidden="true">M</span>
+            <span class="mv-logo-mark" aria-hidden="true"></span>
             <span class="mv-brand-text">
-              <strong>MacroView</strong><span class="mv-brand-sub">Next</span>
+              <strong>MacroView</strong><span class="mv-brand-ver mono">/2.2</span>
             </span>
           </a>
         </div>
@@ -44,85 +56,86 @@
         </nav>
 
         <div class="mv-header-actions">
-          <button id="btnOpenCmdPalette" type="button" class="mv-btn mv-btn-sm mv-cmd-trigger" title="全域终端指令面板 (⌘K / Ctrl+K)">⌘K<span class="mv-hide-xs"> 指令</span></button>
-          <button id="btnOpenEncyclopedia" type="button" class="mv-btn mv-btn-sm" title="宏观百科全书（100 指标 + 13 模型）">📖<span class="mv-hide-xs"> 百科</span></button>
-          <button id="btnOpenReport" type="button" class="mv-btn mv-btn-sm" title="一键生成今日宏观投研简报 v2.1">📄<span class="mv-hide-xs"> 研报</span></button>
-          <div class="mv-theme-switch" role="group" aria-label="主题切换">
-            <button id="btnLight" type="button" class="mv-theme-btn" data-theme-target="light" aria-pressed="true">☀<span class="mv-hide-xs"> 浅色</span></button>
-            <button id="btnDark" type="button" class="mv-theme-btn" data-theme-target="dark" aria-pressed="false">🌙<span class="mv-hide-xs"> 暗黑</span></button>
-          </div>
+          <button id="btnOpenCmdPalette" type="button" class="mv-btn mv-btn-sm mv-cmd-trigger" title="全域检索与指令面板 (⌘K / Ctrl+K)">
+            <span class="mono">⌘K</span><span class="mv-hide-xs"> 检索</span>
+          </button>
+          <button id="btnOpenEncyclopedia" type="button" class="mv-btn mv-btn-sm" title="宏观指标与模型词典">
+            <span>百科</span>
+          </button>
+          <button id="btnOpenReport" type="button" class="mv-btn mv-btn-sm mv-btn-ink" title="导出宏观投研简报">
+            <span>导出简报</span>
+          </button>
+          <button id="btnAuthAccount" type="button" class="mv-btn mv-btn-sm" title="登录 / 注册以跨设备同步收藏与学习进度">
+            <span>登录</span>
+          </button>
+          <button id="btnThemeToggle" type="button" class="mv-icon-btn" aria-label="切换浅色或暗色主题" title="切换明暗主题 (T)">
+            <svg id="themeIconSun" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="3"/><line x1="8" y1="1.5" x2="8" y2="3"/><line x1="8" y1="13" x2="8" y2="14.5"/><line x1="1.5" y1="8" x2="3" y2="8"/><line x1="13" y1="8" x2="14.5" y2="8"/><line x1="3.4" y1="3.4" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.6" y2="12.6"/><line x1="12.6" y1="3.4" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.4" y2="12.6"/></svg>
+            <svg id="themeIconMoon" class="hidden" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.2 10.2A5.5 5.5 0 0 1 5.8 2.8a5.5 5.5 0 1 0 7.4 7.4z"/></svg>
+          </button>
         </div>
       </div>
     </header>
+    <script>document.getElementById("app").setAttribute("data-theme", document.documentElement.dataset.theme || "light");</script>
 
-    <!-- Main View Mount Container -->
     <main id="viewRoot" class="mv-main" aria-live="polite">
       <div class="mv-loading-screen">
         <div class="mv-spinner"></div>
-        <p>正在加载真实宏观数据索引…</p>
+        <p class="mono">LOADING MACRO SERIES…</p>
       </div>
     </main>
 
-    <!-- Footer -->
     <footer class="mv-footer">
       <div class="mv-footer-inner">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <button id="btnHealthMonitor" type="button" class="mv-health-pill" title="点击查看数据源健康状态、SLA 与全量血缘明细">
+          <button id="btnHealthMonitor" type="button" class="mv-health-pill" title="查看数据源 SLA 与血缘明细">
             <span class="mv-health-dot mv-dot-safe" id="healthDot"></span>
-            <span id="healthPillText" class="num">系统健康 · 检测中…</span>
+            <span id="healthPillText" class="mono">SLA · CHECKING</span>
           </button>
-          <span>快捷键：1-6 切视图 · ⌘K 指令面板 · / 搜指标 · ? 当前百科 · T 切主题</span>
+          <span class="mono">KEYS: [1-6] 视图 · [⌘K] 检索 · [/] 搜索 · [?] 词条 · [T] 主题</span>
         </div>
-        <span id="footerMeta" class="num">数据来源：国家统计局、人民银行、海关总署、FRED、欧洲央行、美国财政部、World Bank</span>
+        <span id="footerMeta" class="num">数据源：国家统计局 · 人民银行 · 海关总署 · FRED · ECB · US Treasury · World Bank</span>
       </div>
     </footer>
 
-    <!-- Mobile Explorer Sidebar Drawer -->
-    <dialog id="mobileDrawer" class="mv-drawer" aria-label="指标目录抽屉">
+    <dialog id="mobileDrawer" class="mv-drawer" closedby="any" aria-label="指标目录抽屉">
       <div class="mv-drawer-head">
         <strong>指标目录</strong>
-        <button id="btnCloseDrawer" type="button" class="mv-icon-btn" aria-label="关闭目录">✕</button>
+        <button id="btnCloseDrawer" type="button" class="mv-icon-btn" aria-label="关闭目录">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
+        </button>
       </div>
       <div id="mobileDrawerBody" class="mv-drawer-body"></div>
     </dialog>
 
-    <!-- AI Research Prompt Modal -->
-    <dialog id="aiDialog" class="mv-modal" aria-label="AI 宏观深度解读提示词">
+    <dialog id="aiDialog" class="mv-modal" closedby="any" aria-labelledby="aiDialogTitle">
       <div class="mv-modal-head">
         <div>
-          <h3>✦ AI 深度研报提示词</h3>
-          <p class="mv-muted">已自动注入当前真实历史读数、5 年历史分位与相关性摘要</p>
+          <h3 id="aiDialogTitle">结构化投研提示词</h3>
+          <p class="mv-muted">已注入当前序列历史读数、5 年分位与相关性摘要</p>
         </div>
-        <button id="btnCloseAi" type="button" class="mv-icon-btn" aria-label="关闭弹窗">✕</button>
+        <button id="btnCloseAi" type="button" class="mv-icon-btn" aria-label="关闭弹窗">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
+        </button>
       </div>
       <div class="mv-modal-body">
         <textarea id="aiPromptText" class="mv-textarea num" rows="13" readonly></textarea>
       </div>
       <div class="mv-modal-foot">
-        <span class="mv-muted">可一键复制粘贴至任意大模型生成深度投研报告</span>
+        <span class="mv-muted">复制后可粘贴至分析工作流生成结构化纪要</span>
         <div class="mv-btn-group">
-          <button id="btnCopyAi" type="button" class="mv-btn mv-btn-primary">复制提示词</button>
+          <button id="btnCopyAi" type="button" class="mv-btn mv-btn-primary">复制文本</button>
           <button id="btnDoneAi" type="button" class="mv-btn">关闭</button>
         </div>
       </div>
     </dialog>
 
-    <!-- Global Macro Knowledge Encyclopedia Modal -->
-    <dialog id="knowledgeDialog" class="mv-modal mv-knowledge-modal" aria-label="宏观知识百科"></dialog>
+    <dialog id="knowledgeDialog" class="mv-modal mv-knowledge-modal" closedby="any" aria-label="宏观知识词典"></dialog>
+    <dialog id="reportDialog" class="mv-modal mv-report-modal" closedby="any" aria-label="宏观投研简报"></dialog>
+    <dialog id="encyclopediaDialog" class="mv-modal mv-encyclopedia-modal" closedby="any" aria-label="宏观百科与检索台"></dialog>
+    <dialog id="healthDialog" class="mv-modal mv-health-modal" closedby="any" aria-label="数据源健康与血缘监控"></dialog>
+    <dialog id="commandDialog" class="mv-modal mv-cmd-modal" closedby="any" aria-label="全域指令面板"></dialog>
+    <dialog id="authDialog" class="mv-modal mv-auth-modal" closedby="any" aria-labelledby="authDialogTitle"></dialog>
 
-    <!-- One-Click Macro Research Brief Modal -->
-    <dialog id="reportDialog" class="mv-modal mv-report-modal" aria-label="一键宏观投研简报"></dialog>
-
-    <!-- Macro Encyclopedia & Cmd+K Quick Search Modal -->
-    <dialog id="encyclopediaDialog" class="mv-modal mv-encyclopedia-modal" aria-label="宏观百科全书与快捷检索台"></dialog>
-
-    <!-- System Ops & Data Health Lineage Monitor Modal -->
-    <dialog id="healthDialog" class="mv-modal mv-health-modal" aria-label="数据源健康与血缘监控台"></dialog>
-
-    <!-- Universal Terminal Command Palette (Cmd+K / Ctrl+K) -->
-    <dialog id="commandDialog" class="mv-modal mv-cmd-modal" aria-label="全域终端指令面板"></dialog>
-
-    <!-- Toast Notification -->
     <div id="mvToast" class="mv-toast hidden" role="status" aria-live="polite"></div>
   </div>
 

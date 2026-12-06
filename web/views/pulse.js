@@ -15,6 +15,8 @@ import {
   freqLabel,
 } from "../analytics.js";
 import { renderCycleClockChart } from "../charts.js";
+import { icon } from "../icons.js";
+import { animateStageSwap, syncGlidersIn } from "../motion.js";
 import { store } from "../store.js";
 
 let sparkUid = 0;
@@ -42,42 +44,34 @@ function renderSparklineSvg(values, colorVar) {
     `<stop offset="100%" stop-color="var(${colorVar})" stop-opacity="0.01"/>` +
     `</linearGradient></defs>` +
     `<polygon fill="url(#${gid})" points="${areaPts}" />` +
-    `<polyline fill="none" stroke="var(${colorVar})" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" points="${linePts}" />` +
-    `<circle cx="${lastX}" cy="${lastY}" r="2.7" fill="var(${colorVar})" />` +
+    `<polyline fill="none" stroke="var(${colorVar})" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" points="${linePts}" />` +
+    `<circle cx="${lastX}" cy="${lastY}" r="2.2" fill="var(${colorVar})" />` +
     `</svg>`
   );
 }
 
 /**
- * Custom semi-circular SVG arc gauge (180 degrees from left to right).
+ * Swiss Quantitative Horizontal Tick & Threshold Ruler (replaces toy semi-circular gauges).
  */
-function renderArcGaugeSvg(value, min, max, color, threshold = null, labelText = "") {
-  const cx = 56, cy = 54, r = 42;
+function renderSwissRulerHtml(value, min, max, threshold = null, leftLabel = "", rightLabel = "") {
   const clamped = Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : min;
-  const ratio = (clamped - min) / Math.max(1e-6, max - min);
-  const arcLen = Math.PI * r;
-  const dashOffset = arcLen * (1 - ratio);
-
-  let thresholdMark = "";
-  if (threshold !== null && Number.isFinite(threshold)) {
-    const tRatio = (threshold - min) / Math.max(1e-6, max - min);
-    const angle = Math.PI * (1 - tRatio);
-    const x1 = (cx + (r - 6) * Math.cos(angle)).toFixed(1);
-    const y1 = (cy - (r - 6) * Math.sin(angle)).toFixed(1);
-    const x2 = (cx + (r + 5) * Math.cos(angle)).toFixed(1);
-    const y2 = (cy - (r + 5) * Math.sin(angle)).toFixed(1);
-    thresholdMark = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mv-up)" stroke-width="2.2" stroke-linecap="round" />`;
-  }
-
+  const pct = Math.max(2, Math.min(98, ((clamped - min) / Math.max(1e-6, max - min)) * 100));
+  const tPct =
+    threshold !== null && Number.isFinite(threshold)
+      ? Math.max(2, Math.min(98, ((threshold - min) / Math.max(1e-6, max - min)) * 100))
+      : null;
   return (
-    `<svg class="mv-gauge-svg" viewBox="0 0 112 66" aria-hidden="true">` +
-    `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="var(--mv-border-strong)" stroke-width="8" stroke-linecap="round" opacity="0.55" />` +
-    `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${arcLen.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" />` +
-    thresholdMark +
-    `<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="var(--mv-text)" font-size="16" font-weight="800" class="num">${labelText}</text>` +
-    `<text x="${cx - r}" y="${cy + 11}" text-anchor="middle" fill="var(--mv-text-muted)" font-size="9">${min}</text>` +
-    `<text x="${cx + r}" y="${cy + 11}" text-anchor="middle" fill="var(--mv-text-muted)" font-size="9">${max}</text>` +
-    `</svg>`
+    `<div class="mv-ruler-wrap" aria-hidden="true">` +
+    `<div class="mv-ruler-track">` +
+    `<span class="mv-ruler-fill" style="width:${pct.toFixed(1)}%"></span>` +
+    `<span class="mv-ruler-mid"></span>` +
+    (tPct !== null ? `<span class="mv-ruler-thresh" style="left:${tPct.toFixed(1)}%"></span>` : "") +
+    `<span class="mv-ruler-tick" style="left:${pct.toFixed(1)}%"></span>` +
+    `</div>` +
+    (leftLabel || rightLabel
+      ? `<div class="mv-ruler-labels"><span>${leftLabel}</span><span>${rightLabel}</span></div>`
+      : "") +
+    `</div>`
   );
 }
 
@@ -123,104 +117,98 @@ export async function mountPulseView(container, ctx) {
     cnM1 && cnM2 ? Number((cnM1.latest_value - cnM2.latest_value).toFixed(2)) : null;
 
   container.innerHTML = `
-    <!-- 1. Editorial Masthead Hero -->
-    <section class="mv-masthead mv-fade-in">
-      <div class="mv-masthead-left">
-        <div class="mv-masthead-kicker">
-          <span>MACROVIEW NEXT · 实时全球宏观头版</span>
-          <span class="num" style="opacity:0.78">${(manifest.generated_at || "").slice(0, 10)}</span>
+    <!-- 1. Swiss Regime Synthesis Strip -->
+    <section class="mv-regime-bar mv-fade-in">
+      <div class="mv-regime-left">
+        <div class="mv-regime-kicker">
+          <span class="mv-regime-tag">REGIME</span>
+          <span>GLOBAL MACRO DESK</span>
+          <span>UPDATED ${(manifest.generated_at || "").slice(0, 10)}</span>
         </div>
-        <h1 id="mastheadHeadline" class="mv-masthead-headline">正在综合中美周期时钟、萨姆规则与全球金融压力生成今日宏观定调…</h1>
-        <p id="mastheadSub" class="mv-masthead-sub num">覆盖中美欧日英 ${indicators.length} 项官方一手指标 · 全程静态零延迟 · 实时追踪周期拐点与资产定价锚</p>
+        <h1 id="mastheadHeadline" class="mv-regime-headline">正在合成中美周期时钟、萨姆规则与全球金融压力基准…</h1>
+        <p id="mastheadSub" class="mv-regime-sub num">覆盖中美欧日英 ${indicators.length} 项官方时间序列 · 按发布日对齐</p>
       </div>
-      <div class="mv-masthead-right">
-        <span class="mv-masthead-stat num">${indicators.length} 项官方指标 · ${(totalObs / 10000).toFixed(1)}万+ 观测点</span>
+      <div class="mv-regime-right">
+        <span class="mv-regime-stat">${indicators.length} SERIES · ${(totalObs / 10000).toFixed(1)}W+ OBS</span>
         <div class="mv-btn-group">
-          <button type="button" id="btnPulseReport" class="mv-glass-btn mv-glass-btn-gold">📄 今日研报</button>
-          <button type="button" id="btnPulseEnc" class="mv-glass-btn">📖 百科 ⌘K</button>
+          <button type="button" id="btnPulseReport" class="mv-btn mv-btn-sm mv-btn-ink">${icon("doc", 13)} 投研简报</button>
+          <button type="button" id="btnPulseEnc" class="mv-btn mv-btn-sm">${icon("book", 13)} 指标词典</button>
         </div>
       </div>
     </section>
 
-    <!-- 2. 4 Hero Macro Gauge Bento Cards -->
+    <!-- 2. 4-Cell Flush 1px Swiss KPI Grid -->
     <section class="mv-gauges-grid mv-fade-in">
-      <!-- Card 1: China Macro Temperature -->
-      <article class="mv-gauge-card" id="gaugeCardCn" title="点击进入中国三大剪刀差模型">
+      <article class="mv-gauge-card" id="gaugeCardCn" title="进入中国三大剪刀差模型">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">中国宏观体温</span>
-          <span id="gaugeCnQuad" class="mv-badge mv-badge-brand">定位中…</span>
+          <span class="mv-gauge-kicker">中国制造业景气</span>
+          <span id="gaugeCnQuad" class="mv-badge mv-badge-brand">CN.PMI</span>
         </div>
         <div class="mv-gauge-body">
           <div class="mv-gauge-meta">
-            <div class="mv-gauge-num" style="color:var(--mv-series-1)">${cnPmi ? formatNum(cnPmi.latest_value, 1) : "—"}<span class="mv-card-unit">PMI</span></div>
-            <div class="num">CPI <strong>${cnCpi ? `${formatNum(cnCpi.latest_value, 1)}%` : "—"}</strong> · M1−M2 <strong>${m1m2Spread !== null ? `${m1m2Spread > 0 ? "+" : ""}${m1m2Spread}%` : "—"}</strong></div>
+            <div class="mv-gauge-num">${cnPmi ? formatNum(cnPmi.latest_value, 1) : "—"}<span class="mv-card-unit">PMI</span></div>
+            <div class="mono" style="font-size:0.72rem">CPI <strong>${cnCpi ? `${formatNum(cnCpi.latest_value, 1)}%` : "—"}</strong> · M1−M2 <strong>${m1m2Spread !== null ? `${m1m2Spread > 0 ? "+" : ""}${m1m2Spread}%` : "—"}</strong></div>
           </div>
           ${renderSparklineSvg(cnPmi?.sparkline || [], "--mv-series-1")}
         </div>
+        ${renderSwissRulerHtml(cnPmi?.latest_value ?? 50, 45, 55, 50, "45.0", "荣枯 50.0 / 55.0")}
         <div class="mv-gauge-foot">
-          <span>荣枯线 50.0 · 信用活化度</span>
-          <span>三大剪刀差 →</span>
+          <span>国家统计局月度读数</span>
+          <span>剪刀差 →</span>
         </div>
       </article>
 
-      <!-- Card 2: US Sahm Rule Recession Sentinel -->
-      <article class="mv-gauge-card" id="gaugeCardSahm" title="点击进入萨姆规则衰退预警仪">
+      <article class="mv-gauge-card" id="gaugeCardSahm" title="进入萨姆规则衰退预警模型">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">美国衰退哨兵 · 萨姆规则</span>
-          <span id="gaugeSahmBadge" class="mv-badge">计算中…</span>
+          <span class="mv-gauge-kicker">美国萨姆规则</span>
+          <span id="gaugeSahmBadge" class="mv-badge">US.SAHM</span>
         </div>
         <div class="mv-gauge-body">
-          <div id="gaugeSahmSvg">${renderArcGaugeSvg(0, 0, 1, "var(--mv-accent-teal)", 0.5, "—")}</div>
           <div class="mv-gauge-meta">
-            <div class="num">10Y-3M <strong>${us10y3m ? `${formatNum(us10y3m.latest_value)}%` : "—"}</strong></div>
-            <div class="num">10Y-2Y <strong>${us10y2y ? `${formatNum(us10y2y.latest_value)}%` : "—"}</strong></div>
-            <div class="mv-muted" style="font-size:11px">红线 ≥ 0.50% 触发衰退</div>
+            <div id="gaugeSahmVal" class="mv-gauge-num">—</div>
+            <div class="mono" style="font-size:0.72rem">10Y−3M <strong>${us10y3m ? `${formatNum(us10y3m.latest_value)}%` : "—"}</strong> · 10Y−2Y <strong>${us10y2y ? `${formatNum(us10y2y.latest_value)}%` : "—"}</strong></div>
           </div>
         </div>
+        <div id="gaugeSahmRuler">${renderSwissRulerHtml(0, 0, 1.0, 0.5, "0.00%", "阈值 0.50% / 1.00%")}</div>
         <div class="mv-gauge-foot">
-          <span id="gaugeSahmDate" class="num">最新失业率基准</span>
-          <span>衰退预警仪 →</span>
+          <span id="gaugeSahmDate" class="num">失业率 3M 均值偏离</span>
+          <span>衰退雷达 →</span>
         </div>
       </article>
 
-      <!-- Card 3: Global Financial Stress Gauge (6-Factor) -->
-      <article class="mv-gauge-card" id="gaugeCardStress" title="点击进入 6 因子金融压力与衰退雷达">
+      <article class="mv-gauge-card" id="gaugeCardStress" title="进入 6 因子金融压力模型">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">全球金融压力 · 6维雷达</span>
-          <span id="gaugeStressBadge" class="mv-badge">合成中…</span>
+          <span class="mv-gauge-kicker">全球6维金融压力</span>
+          <span id="gaugeStressBadge" class="mv-badge">GL.FSI</span>
         </div>
         <div class="mv-gauge-body">
-          <div id="gaugeStressSvg">${renderArcGaugeSvg(50, 0, 100, "var(--mv-warn)", 60, "—")}</div>
           <div class="mv-gauge-meta">
-            <div class="num">NFCI <strong>${usNfci ? formatNum(usNfci.latest_value, 2) : "—"}</strong></div>
-            <div class="mv-muted" style="font-size:11px">${usNfci && usNfci.latest_value < 0 ? "芝加哥金融条件偏松" : "芝加哥金融条件偏紧"}</div>
+            <div id="gaugeStressVal" class="mv-gauge-num">—</div>
+            <div class="mono" style="font-size:0.72rem">NFCI <strong>${usNfci ? formatNum(usNfci.latest_value, 2) : "—"}</strong> · ${usNfci && usNfci.latest_value < 0 ? "条件偏松" : "条件偏紧"}</div>
           </div>
         </div>
+        <div id="gaugeStressRuler">${renderSwissRulerHtml(50, 0, 100, 60, "0", "警戒 60 / 100")}</div>
         <div class="mv-gauge-foot">
-          <span id="gaugeStressDrivers">VIX / HY / NFCI / Baa / 美元 / TIPS</span>
-          <span>压力雷达 →</span>
+          <span id="gaugeStressDrivers">VIX · HY · NFCI · Baa · DXY · TIPS</span>
+          <span>压力拆解 →</span>
         </div>
       </article>
 
-      <!-- Card 4: Global Pricing Dual Anchors -->
-      <article class="mv-gauge-card" id="gaugeCardAnchors" title="点击对比美债 TIPS 实际利率与标普 500">
+      <article class="mv-gauge-card" id="gaugeCardAnchors" title="对比美债 TIPS 实际利率与标普 500">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">全球定价双锚</span>
-          <span class="mv-badge num">估值 & 汇率</span>
+          <span class="mv-gauge-kicker">全球久期与汇率双锚</span>
+          <span class="mv-badge">US.TIPS10</span>
         </div>
-        <div class="mv-gauge-body" style="align-items:flex-end">
+        <div class="mv-gauge-body">
           <div class="mv-gauge-meta">
-            <span class="mv-muted" style="font-size:11px">美债 10Y TIPS 实际利率</span>
-            <div class="mv-gauge-num" style="color:var(--mv-series-2)">${usTips ? `${formatNum(usTips.latest_value)}%` : "—"}</div>
-          </div>
-          <div class="mv-gauge-meta" style="text-align:right">
-            <div class="num">中美10Y <strong>${cnUsSpread !== null ? `${cnUsSpread > 0 ? "+" : ""}${cnUsSpread}%` : "—"}</strong></div>
-            <div class="num">USD/CNY <strong>${usCny ? formatNum(usCny.latest_value, 2) : "—"}</strong></div>
+            <div class="mv-gauge-num">${usTips ? `${formatNum(usTips.latest_value)}%` : "—"}<span class="mv-card-unit">TIPS</span></div>
+            <div class="mono" style="font-size:0.72rem">中美10Y <strong>${cnUsSpread !== null ? `${cnUsSpread > 0 ? "+" : ""}${cnUsSpread}%` : "—"}</strong> · USD/CNY <strong>${usCny ? formatNum(usCny.latest_value, 2) : "—"}</strong></div>
           </div>
         </div>
+        ${renderSwissRulerHtml(usTips?.percentile_5y ?? 50, 0, 100, null, "5Y P0", `P${usTips?.percentile_5y ?? 50}`)}
         <div class="mv-gauge-foot">
-          <span class="num">10Y 美债 ${us10y ? `${formatNum(us10y.latest_value)}%` : "—"} / 中债 ${cn10y ? `${formatNum(cn10y.latest_value)}%` : "—"}</span>
-          <span>数据浏览器 →</span>
+          <span class="num">UST10Y ${us10y ? `${formatNum(us10y.latest_value)}%` : "—"} / CN10Y ${cn10y ? `${formatNum(cn10y.latest_value)}%` : "—"}</span>
+          <span>浏览器 →</span>
         </div>
       </article>
     </section>
@@ -232,7 +220,7 @@ export async function mountPulseView(container, ctx) {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <h2 id="clockTitle">中美宏观周期时钟 2.0</h2>
-              <button type="button" class="mv-btn mv-btn-sm" id="btnClockGuide">📖 看懂时钟</button>
+              <button type="button" class="mv-btn mv-btn-sm" id="btnClockGuide">${icon("book", 12)} 方法说明</button>
             </div>
             <span class="mv-muted">横轴：增长景气动量 · 纵轴：通胀压力 · 悬停节点查看季度读数</span>
           </div>
@@ -242,12 +230,12 @@ export async function mountPulseView(container, ctx) {
               <button type="button" class="mv-seg-btn" data-cmode="cn">中国</button>
               <button type="button" class="mv-seg-btn" data-cmode="us">美国</button>
             </div>
-            <div class="mv-seg" id="clockSpanSeg">
-              <button type="button" class="mv-seg-btn active" data-span="8">近 8 季</button>
-              <button type="button" class="mv-seg-btn" data-span="16">近 16 季</button>
-              <button type="button" class="mv-seg-btn" data-span="32">近 32 季</button>
-            </div>
-            <button type="button" id="btnClockPlay" class="mv-btn mv-btn-sm mv-btn-primary">▶ 播放演进</button>
+            <select id="selClockSpan" class="mv-select" aria-label="周期跨度">
+              <option value="8" selected>近 8 季度</option>
+              <option value="16">近 16 季度</option>
+              <option value="32">近 32 季度</option>
+            </select>
+            <button type="button" id="btnClockPlay" class="mv-btn mv-btn-sm mv-btn-primary">${icon("play", 11)} 播放演进</button>
           </div>
         </div>
         <div class="mv-clock-canvas-wrap" id="clockWrap">
@@ -288,45 +276,46 @@ export async function mountPulseView(container, ctx) {
 
     <!-- 4. Compact Anomaly Ticker Strip -->
     <section class="mv-card mv-ticker-strip">
-      <span class="mv-ticker-label">⚡ 5年极端分位异动</span>
+      <span class="mv-ticker-label">5Y EXTREMES</span>
       <div class="mv-ticker-scroll" id="pulseAlerts">
         ${highAlerts
           .map(
             (i) =>
               `<button type="button" class="mv-alert-pill mv-alert-high" data-jump="${i.id}" title="近5年历史分位 ${i.percentile_5y}%">` +
-              `▲ ${i.name} <span class="num">${i.percentile_5y}%</span></button>`
+              `HIGH · ${i.name} <span class="num">P${i.percentile_5y}</span></button>`
           )
           .join("")}
         ${lowAlerts
           .map(
             (i) =>
               `<button type="button" class="mv-alert-pill mv-alert-low" data-jump="${i.id}" title="近5年历史分位 ${i.percentile_5y}%">` +
-              `▼ ${i.name} <span class="num">${i.percentile_5y}%</span></button>`
+              `LOW · ${i.name} <span class="num">P${i.percentile_5y}</span></button>`
           )
           .join("")}
       </div>
     </section>
 
-    <!-- 5. 72-Indicator Bento Matrix (Cards / Compact Table + Core Only) -->
+    <!-- 5. 100-Indicator Matrix (Breathable Gliding Underline Tabs + Clean Filter Row) -->
     <section>
+      <div class="mv-underline-tabs" id="pulseGroupSeg" style="margin-bottom:12px">
+        <button type="button" class="mv-utab active" data-group="全部">全部 (${indicators.length})</button>
+        ${groups
+          .map((g) => {
+            const cnt = indicators.filter((i) => i.group === g).length;
+            return `<button type="button" class="mv-utab" data-group="${g}">${g} (${cnt})</button>`;
+          })
+          .join("")}
+        <button type="button" class="mv-utab" data-group="__FAV__">自选收藏</button>
+      </div>
       <div class="mv-radar-toolbar">
-        <div class="mv-seg" id="pulseGroupSeg">
-          <button type="button" class="mv-seg-btn active" data-group="全部">全部 (${indicators.length})</button>
-          ${groups
-            .map((g) => {
-              const cnt = indicators.filter((i) => i.group === g).length;
-              return `<button type="button" class="mv-seg-btn" data-group="${g}">${g} (${cnt})</button>`;
-            })
-            .join("")}
-          <button type="button" class="mv-seg-btn" data-group="__FAV__">★ 收藏</button>
-        </div>
+        <span class="mv-muted">点击任意卡片进入数据浏览器深度拆解</span>
         <div class="mv-btn-group">
-          <button type="button" id="btnOnlyCore" class="mv-toggle-chip">🔥 仅看核心</button>
+          <button type="button" id="btnOnlyCore" class="mv-toggle-chip">仅看核心</button>
           <div class="mv-seg" id="listViewSeg">
             <button type="button" class="mv-seg-btn active" data-lview="cards">卡片</button>
             <button type="button" class="mv-seg-btn" data-lview="table">紧凑表</button>
           </div>
-          <input id="pulseSearch" type="search" class="mv-input" placeholder="搜指标 / 地区 / 来源 (/)" style="min-width:200px" />
+          <input id="pulseSearch" type="search" class="mv-input" placeholder="检索指标 / 地区 / 来源 (/)" style="min-width:210px" />
         </div>
       </div>
       <div id="pulseRadarHost"></div>
@@ -395,7 +384,7 @@ export async function mountPulseView(container, ctx) {
                         <td>${pct}</td>
                         <td>
                           <button type="button" class="mv-help-dot" data-know="${ind.id}" title="读懂该指标">?</button>
-                          <button type="button" class="mv-star-btn ${isFav ? "active" : ""}" data-fav="${ind.id}" title="收藏">${isFav ? "★" : "☆"}</button>
+                          <button type="button" class="mv-star-btn ${isFav ? "active" : ""}" data-fav="${ind.id}" title="收藏">${icon(isFav ? "starFill" : "star", 13)}</button>
                         </td>
                       </tr>
                     `;
@@ -425,7 +414,7 @@ export async function mountPulseView(container, ctx) {
               </div>
               <div class="mv-card-corner-btns">
                 <button type="button" class="mv-help-dot" data-know="${ind.id}" title="读懂该指标" aria-label="读懂该指标">?</button>
-                <button type="button" class="mv-star-btn ${isFav ? "active" : ""}" data-fav="${ind.id}" aria-label="收藏指标">${isFav ? "★" : "☆"}</button>
+                <button type="button" class="mv-star-btn ${isFav ? "active" : ""}" data-fav="${ind.id}" aria-label="收藏指标">${icon(isFav ? "starFill" : "star", 13)}</button>
               </div>
             </div>
             <div class="mv-ind-card-mid">
@@ -456,7 +445,7 @@ export async function mountPulseView(container, ctx) {
       clockAnimTimer = null;
     }
     clockAnimStep = null;
-    if (btnClockPlay) btnClockPlay.textContent = "▶ 播放演进";
+    if (btnClockPlay) btnClockPlay.innerHTML = `${icon("play", 11)} 播放演进`;
   };
 
   const updateQuadHighlights = (cnNode, usNode) => {
@@ -534,35 +523,27 @@ export async function mountPulseView(container, ctx) {
       const cnLast = clockTrails.cn[clockTrails.cn.length - 1];
       const usLast = clockTrails.us[clockTrails.us.length - 1];
 
-      // 2) Sahm Rule Gauge
+      // 2) Sahm Rule Ruler
       const sahmRes = computeSahmRule(usUnrateS);
       const sahmLat = sahmRes.latest;
       if (sahmLat) {
-        const sahmCol =
-          sahmLat.status === "alert"
-            ? "var(--mv-up)"
-            : sahmLat.status === "watch"
-            ? "var(--mv-warn)"
-            : "var(--mv-accent-teal)";
         const sahmLbl =
           sahmLat.status === "alert" ? "衰退预警" : sahmLat.status === "watch" ? "边际警戒" : "安全扩张";
         const sahmCls =
           sahmLat.status === "alert" ? "mv-lamp-alert" : sahmLat.status === "watch" ? "mv-lamp-watch" : "mv-lamp-safe";
-        container.querySelector("#gaugeSahmSvg").innerHTML = renderArcGaugeSvg(
-          sahmLat.sahm,
-          0,
-          1.0,
-          sahmCol,
-          0.5,
-          `${sahmLat.sahm.toFixed(2)}%`
-        );
+        const sahmValEl = container.querySelector("#gaugeSahmVal");
+        if (sahmValEl) sahmValEl.innerHTML = `${sahmLat.sahm.toFixed(2)}<span class="mv-card-unit">%</span>`;
+        const sahmRulerEl = container.querySelector("#gaugeSahmRuler");
+        if (sahmRulerEl) {
+          sahmRulerEl.innerHTML = renderSwissRulerHtml(sahmLat.sahm, 0, 1.0, 0.5, "0.00%", "阈值 0.50% / 1.00%");
+        }
         const b = container.querySelector("#gaugeSahmBadge");
         b.textContent = sahmLbl;
         b.className = `mv-badge ${sahmCls}`;
         container.querySelector("#gaugeSahmDate").textContent = `失业率 ${sahmLat.unrate.toFixed(1)}% (${sahmLat.date.slice(0, 7)})`;
       }
 
-      // 3) Financial Stress Gauge (6-Factor)
+      // 3) Financial Stress Ruler (6-Factor)
       const stressMap = new Map([
         ["us_vix", usVixS],
         ["us_hy_oas", usHyS],
@@ -575,8 +556,12 @@ export async function mountPulseView(container, ctx) {
       const stressLat = stressRes.latest;
       if (stressLat) {
         const sc = stressLat.score;
-        const stCol = sc >= 80 ? "var(--mv-up)" : sc >= 60 ? "var(--mv-warn)" : sc < 35 ? "var(--mv-accent-teal)" : "var(--mv-series-2)";
-        container.querySelector("#gaugeStressSvg").innerHTML = renderArcGaugeSvg(sc, 0, 100, stCol, 60, `${sc.toFixed(1)}`);
+        const stValEl = container.querySelector("#gaugeStressVal");
+        if (stValEl) stValEl.innerHTML = `${sc.toFixed(1)}<span class="mv-card-unit">/100</span>`;
+        const stRulerEl = container.querySelector("#gaugeStressRuler");
+        if (stRulerEl) {
+          stRulerEl.innerHTML = renderSwissRulerHtml(sc, 0, 100, 60, "0", "警戒 60 / 100");
+        }
         const sb = container.querySelector("#gaugeStressBadge");
         sb.textContent = stressLat.regime.label;
         sb.className = `mv-badge ${stressLat.regime.cls}`;
@@ -639,12 +624,9 @@ export async function mountPulseView(container, ctx) {
     drawClock();
   });
 
-  container.querySelector("#clockSpanSeg").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-span]");
-    if (!btn) return;
+  container.querySelector("#selClockSpan").addEventListener("change", (e) => {
     stopClockAnim();
-    clockQuarters = Number(btn.dataset.span);
-    container.querySelectorAll("#clockSpanSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    clockQuarters = Number(e.target.value);
     rebuildClockTrails();
   });
 
@@ -658,7 +640,7 @@ export async function mountPulseView(container, ctx) {
     const maxLen = Math.max(clockTrails.cn?.length || 0, clockTrails.us?.length || 0);
     if (maxLen < 2) return;
     clockAnimStep = 1;
-    btnClockPlay.textContent = "⏸ 暂停";
+    btnClockPlay.innerHTML = `${icon("pause", 11)} 暂停`;
     drawClock();
     const intervalMs = clockQuarters >= 32 ? 220 : clockQuarters >= 16 ? 320 : 450;
     clockAnimTimer = setInterval(() => {
@@ -677,7 +659,8 @@ export async function mountPulseView(container, ctx) {
     const btn = e.target.closest("[data-group]");
     if (!btn) return;
     activeGroup = btn.dataset.group;
-    container.querySelectorAll("#pulseGroupSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    container.querySelectorAll("#pulseGroupSeg .mv-utab").forEach((b) => b.classList.toggle("active", b === btn));
+    requestAnimationFrame(() => syncGlidersIn(container));
     renderIndicators();
   });
 
@@ -721,6 +704,16 @@ export async function mountPulseView(container, ctx) {
 
   renderIndicators();
   loadCommandCenterData();
+  requestAnimationFrame(() => syncGlidersIn(container));
+
+  container.addEventListener("click", (e) => {
+    if (e.target.closest(".mv-seg-btn")) {
+      requestAnimationFrame(() => syncGlidersIn(container));
+    }
+    if (e.target.closest("#pulseGroupSeg .mv-utab") || e.target.closest("#listViewSeg .mv-seg-btn")) {
+      animateStageSwap(hostEl);
+    }
+  });
 
   clockResizeObs = new ResizeObserver(() => drawClock());
   clockResizeObs.observe(container.querySelector("#clockWrap"));

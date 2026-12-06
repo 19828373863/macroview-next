@@ -14,13 +14,19 @@ import {
   normalizeBase100,
 } from "../analytics.js";
 import { exportCanvasPng, renderTimeSeriesChart } from "../charts.js";
+import { icon } from "../icons.js";
 import { renderIndicatorGuideHtml } from "../knowledge.js";
+import { animateStageSwap, bindCollapsibleRail, syncGlidersIn } from "../motion.js";
 import { store, syncUrlState } from "../store.js";
 
 const MACRO_PRESETS = [
   { key: "cn_us_10y", label: "中美 10Y 利差", id: "cn_10y_yield", cmp: "us_10y_yield", mode: "spread", range: "5Y" },
   { key: "cpi_ppi", label: "中国 CPI-PPI 剪刀差", id: "cn_cpi_yoy", cmp: "cn_ppi_yoy", mode: "spread", range: "5Y" },
   { key: "m1_m2", label: "M1-M2 资金活化", id: "cn_m1_yoy", cmp: "cn_m2_yoy", mode: "spread", range: "5Y" },
+  { key: "cn_stock_bond", label: "沪深 300 vs 中债 10Y（股债跷跷板）", id: "cn_csi300", cmp: "cn_10y_yield", mode: "dual", range: "5Y" },
+  { key: "gold_tips", label: "现货黄金 vs 美债 10Y TIPS", id: "global_gold", cmp: "us_real_10y_tips", mode: "dual", range: "10Y" },
+  { key: "copper_gold", label: "铜金比周期（成长 vs 避险）", id: "global_copper", cmp: "global_gold", mode: "ratio", range: "10Y" },
+  { key: "hsi_tips", label: "恒生指数 vs 美债 10Y TIPS", id: "hk_hsi", cmp: "us_real_10y_tips", mode: "dual", range: "5Y" },
   { key: "us_real_10y", label: "美国实际长端利率", id: "us_10y_yield", cmp: "us_cpi_yoy", mode: "spread", range: "5Y" },
   { key: "pce_fed", label: "核心 PCE vs 联储利率", id: "us_core_pce_yoy", cmp: "us_fed_funds", mode: "dual", range: "10Y" },
   { key: "walcl_ndx", label: "美联储缩表 (WALCL) vs 纳指", id: "us_fed_assets", cmp: "us_nasdaq", mode: "dual", range: "5Y" },
@@ -109,20 +115,18 @@ export async function mountExplorerView(container, ctx, routeState) {
   let resizeObs = null;
 
   container.innerHTML = `
-    <div class="mv-explorer-layout mv-fade-in">
-      <aside class="mv-card mv-sidebar mv-sidebar-desktop" id="desktopSidebar"></aside>
+    <div class="mv-workspace-shell mv-workspace-wide mv-fade-in" id="expShell">
+      <aside class="mv-vrail mv-sidebar-desktop" aria-label="指标与情景目录">
+        <div class="mv-rail-head">
+          <span class="mv-rail-title">EXPLORER · ${indicators.length}</span>
+          <button type="button" class="mv-rail-toggle" data-rail-toggle aria-expanded="true"></button>
+        </div>
+        <div class="mv-vrail-body" id="desktopSidebar"></div>
+      </aside>
 
       <div class="mv-explorer-main">
-        <!-- Classic Macro Signal Presets -->
-        <div class="mv-preset-bar" id="presetBar">
-          <span class="mv-muted" style="font-weight:600">一键宏观信号：</span>
-          ${MACRO_PRESETS.map(
-            (p) => `<button type="button" class="mv-preset-chip" data-preset="${p.key}">${p.label}</button>`
-          ).join("")}
-        </div>
-
         <!-- Main KPI & Chart Card -->
-        <section class="mv-card">
+        <section class="mv-card" id="expStageCard">
           <div class="mv-kpi-header">
             <div>
               <div class="mv-kpi-title-row">
@@ -137,23 +141,24 @@ export async function mountExplorerView(container, ctx, routeState) {
               <p id="expDesc" class="mv-muted" style="margin:6px 0 0;max-width:760px;line-height:1.5"></p>
             </div>
             <div class="mv-btn-group">
-              <button id="btnOpenKnow" type="button" class="mv-btn">📖 指标百科</button>
-              <button id="btnFavCurrent" type="button" class="mv-btn">☆ 收藏</button>
-              <button id="btnCopyLink" type="button" class="mv-btn">🔗 分享视图</button>
-              <button id="btnExportPng" type="button" class="mv-btn">🖼 导出 PNG</button>
-              <button id="btnOpenAi" type="button" class="mv-btn mv-btn-primary">✦ AI 研报提示词</button>
+              <button id="btnFavCurrent" type="button" class="mv-btn">${icon("star", 13)} 收藏</button>
+              <button id="btnOpenAi" type="button" class="mv-btn mv-btn-primary">${icon("terminal", 13)} 投研提示词</button>
+              <details class="mv-flyout-details" id="expMoreMenu">
+                <summary class="mv-btn">更多操作 <span class="mv-drawer-caret">▾</span></summary>
+                <div class="mv-flyout-menu">
+                  <button id="btnOpenKnow" type="button" class="mv-flyout-item">${icon("book", 13)} 查看指标词条</button>
+                  <button id="btnCopyLink" type="button" class="mv-flyout-item">${icon("link", 13)} 复制分享链接</button>
+                  <button id="btnExportPng" type="button" class="mv-flyout-item">${icon("image", 13)} 导出高清 PNG</button>
+                </div>
+              </details>
             </div>
           </div>
 
           <div class="mv-controls-row">
             <div class="mv-control-cluster">
-              <label class="mv-muted" for="selCompare">对比/合成：</label>
-              <select id="selCompare" class="mv-select"></select>
-              <div class="mv-seg" id="modeSeg">
-                <button type="button" class="mv-seg-btn" data-mode="dual">双轴叠加</button>
-                <button type="button" class="mv-seg-btn" data-mode="spread">差值 A−B</button>
-                <button type="button" class="mv-seg-btn" data-mode="ratio">比值 A/B</button>
-              </div>
+              <label class="mv-muted" for="selCompare">对比指标</label>
+              <select id="selCompare" class="mv-select" style="min-width:190px"></select>
+              <button type="button" id="btnResetZoom" class="mv-btn mv-btn-sm mv-btn-primary hidden">↺ 重置缩放</button>
             </div>
 
             <div class="mv-control-cluster">
@@ -162,41 +167,59 @@ export async function mountExplorerView(container, ctx, routeState) {
                   .map((r) => `<button type="button" class="mv-seg-btn" data-range="${r}">${r}</button>`)
                   .join("")}
               </div>
-              <input id="inpFrom" type="date" class="mv-input num" aria-label="开始日期" />
-              <span class="mv-muted">至</span>
-              <input id="inpTo" type="date" class="mv-input num" aria-label="结束日期" />
-              <div class="mv-seg" id="ctypeSeg">
-                <button type="button" class="mv-seg-btn" data-ctype="line">折线</button>
-                <button type="button" class="mv-seg-btn" data-ctype="bar">柱状</button>
+            </div>
+          </div>
+
+          <!-- Smooth Collapsible Advanced Analysis & Overlay Drawer -->
+          <details class="mv-toolbar-drawer" id="expAdvDrawer">
+            <summary>
+              <span class="mv-drawer-caret">▾</span>
+              <span>高级分析选项（合成运算 · 统计通道 · 自选日期）</span>
+              <span id="expAdvBadge" class="mv-badge mv-badge-brand hidden"></span>
+            </summary>
+            <div class="mv-toolbar-drawer-body">
+              <div class="mv-drawer-field">
+                <span class="mv-drawer-label">SYNTHESIS · 双序列运算</span>
+                <div class="mv-seg" id="modeSeg">
+                  <button type="button" class="mv-seg-btn" data-mode="dual">双轴叠加</button>
+                  <button type="button" class="mv-seg-btn" data-mode="spread">差值 A−B</button>
+                  <button type="button" class="mv-seg-btn" data-mode="ratio">比值 A/B</button>
+                </div>
               </div>
-              <label class="mv-btn mv-btn-sm" style="cursor:pointer">
-                <input id="chkRecession" type="checkbox" checked style="margin:0" /> 美国衰退带
-              </label>
-            </div>
-          </div>
 
-          <!-- Pro Statistical Overlays & Brush Zoom Controls -->
-          <div class="mv-overlay-bar">
-            <div class="mv-control-cluster">
-              <span class="mv-muted" style="font-weight:600">统计叠加层：</span>
-              <button type="button" id="btnToggleMa" class="mv-toggle-chip">MA 均线</button>
-              <button type="button" id="btnToggleBands" class="mv-toggle-chip">±1σ/2σ 通道</button>
-              <button type="button" id="btnToggleExtrema" class="mv-toggle-chip active">峰谷标注</button>
-              <button type="button" id="btnToggleBase100" class="mv-toggle-chip" title="双指标同轴对比时将窗口起点归一化为 100">基期=100</button>
-            </div>
-            <div class="mv-control-cluster">
-              <button type="button" id="btnResetZoom" class="mv-btn mv-btn-sm mv-btn-primary hidden">↺ 重置缩放</button>
-              <span class="mv-muted" style="font-size:11.5px">在图表上拖拽可框选放大，双击还原</span>
-            </div>
-          </div>
+              <div class="mv-drawer-field">
+                <span class="mv-drawer-label">CHART &amp; CYCLE · 形态与衰退带</span>
+                <div class="mv-control-cluster">
+                  <div class="mv-seg" id="ctypeSeg">
+                    <button type="button" class="mv-seg-btn" data-ctype="line">折线</button>
+                    <button type="button" class="mv-seg-btn" data-ctype="bar">柱状</button>
+                  </div>
+                  <label class="mv-btn mv-btn-sm" style="cursor:pointer">
+                    <input id="chkRecession" type="checkbox" checked style="margin:0" /> 美国衰退带
+                  </label>
+                </div>
+              </div>
 
-          <!-- Historical Crisis One-Click Replay Strip -->
-          <div class="mv-crisis-bar" id="crisisBar">
-            <span class="mv-muted" style="font-weight:600">🕰 历史危机复盘：</span>
-            ${CRISIS_PRESETS.map(
-              (c) => `<button type="button" class="mv-preset-chip" data-crisis="${c.key}">${c.label}</button>`
-            ).join("")}
-          </div>
+              <div class="mv-drawer-field">
+                <span class="mv-drawer-label">OVERLAYS · 统计叠加层</span>
+                <div class="mv-control-cluster">
+                  <button type="button" id="btnToggleMa" class="mv-toggle-chip">MA 均线</button>
+                  <button type="button" id="btnToggleBands" class="mv-toggle-chip">±1σ/2σ</button>
+                  <button type="button" id="btnToggleExtrema" class="mv-toggle-chip active">峰谷</button>
+                  <button type="button" id="btnToggleBase100" class="mv-toggle-chip" title="双指标同轴对比时将窗口起点归一化为 100">基期=100</button>
+                </div>
+              </div>
+
+              <div class="mv-drawer-field">
+                <span class="mv-drawer-label">CUSTOM WINDOW · 起止日期</span>
+                <div class="mv-control-cluster">
+                  <input id="inpFrom" type="date" class="mv-input num" aria-label="开始日期" />
+                  <span class="mv-muted">至</span>
+                  <input id="inpTo" type="date" class="mv-input num" aria-label="结束日期" />
+                </div>
+              </div>
+            </div>
+          </details>
 
           <div style="margin-top:12px">
             <div id="crisisBanner" class="mv-crisis-banner hidden"></div>
@@ -217,10 +240,10 @@ export async function mountExplorerView(container, ctx, routeState) {
         <details id="expInlineGuide" class="mv-card mv-guide-details">
           <summary class="mv-guide-summary">
             <div>
-              <span class="mv-badge mv-badge-brand" style="margin-right:6px">📚 读懂指标</span>
+              <span class="mv-badge mv-badge-brand" style="margin-right:6px">GUIDE</span>
               <strong id="expGuideTitle">定义 · 口径 · 阈值 · 传导 · 误区</strong>
             </div>
-            <span class="mv-muted mv-guide-toggle-hint">展开学习 ▾</span>
+            <span class="mv-muted mv-guide-toggle-hint">展开说明 ▾</span>
           </summary>
           <div id="expGuideBody" class="mv-guide-body"></div>
         </details>
@@ -237,7 +260,7 @@ export async function mountExplorerView(container, ctx, routeState) {
             </div>
             <div class="mv-btn-group">
               <button id="btnToggleSort" type="button" class="mv-btn mv-btn-sm">日期：最新在前 ↓</button>
-              <button id="btnExportCsv" type="button" class="mv-btn mv-btn-sm">⬇ 导出 CSV</button>
+              <button id="btnExportCsv" type="button" class="mv-btn mv-btn-sm">↓ 导出 CSV</button>
             </div>
           </div>
           <div class="mv-table-scroll">
@@ -272,6 +295,10 @@ export async function mountExplorerView(container, ctx, routeState) {
   const renderSidebarInto = (host) => {
     if (!host) return;
     const q = state.sidebarQuery.trim().toLowerCase();
+    const accName = q ? "" : `name="exp-acc-${host.id || "rail"}"`;
+    const activeGroup = store.getIndicatorMeta(state.id)?.group || groups[0];
+    const hasActivePreset = MACRO_PRESETS.some((p) => p.id === state.id && p.cmp === state.cmp && p.mode === state.mode);
+
     const groupsHtml = groups
       .map((g) => {
         const items = indicators.filter((i) => {
@@ -281,36 +308,57 @@ export async function mountExplorerView(container, ctx, routeState) {
           return true;
         });
         if (!items.length) return "";
-        const collapsed = state.collapsedGroups.has(g);
+        const isOpen = q ? true : !hasActivePreset && !state.activeCrisis && g === activeGroup;
         return `
-          <div>
-            <button type="button" class="mv-tree-group-btn" data-toggle-group="${g}">
-              <span>${g} (${items.length})</span>
-              <span>${collapsed ? "▸" : "▾"}</span>
-            </button>
-            <ul class="mv-tree-list ${collapsed ? "hidden" : ""}">
+          <details class="mv-rail-acc" ${accName} ${isOpen ? "open" : ""}>
+            <summary>
+              <span>${g}</span>
+              <span class="mono mv-muted" style="font-size:0.7rem">${items.length} <span class="mv-drawer-caret">▾</span></span>
+            </summary>
+            <nav class="mv-vnav" style="margin-top:4px">
               ${items
                 .map((i) => {
                   const fav = store.isFavorite(i.id);
-                  return `<li><button type="button" class="mv-tree-item ${i.id === state.id ? "active" : ""}" data-select-id="${i.id}">
-                    <span class="mv-tree-item-name">${fav ? "★ " : ""}${i.name}</span>
-                    <span class="num mv-muted">${formatNum(i.latest_value)}</span>
-                  </button></li>`;
+                  return `<button type="button" class="mv-vnav-btn ${i.id === state.id ? "active" : ""}" data-select-id="${i.id}">
+                    <span class="mv-tree-item-name">${fav ? `${icon("starFill", 11)} ` : ""}${i.name}</span>
+                    <span class="num mv-muted" style="font-size:0.74rem">${formatNum(i.latest_value)}</span>
+                  </button>`;
                 })
                 .join("")}
-            </ul>
-          </div>
+            </nav>
+          </details>
         `;
       })
       .join("");
 
+    const presetsHtml = MACRO_PRESETS.map((p) => {
+      const on = p.id === state.id && p.cmp === state.cmp && p.mode === state.mode;
+      return `<button type="button" class="mv-vnav-btn ${on ? "active" : ""}" data-preset="${p.key}"><span>${p.label}</span><span class="mono mv-muted" style="font-size:0.68rem">${p.mode === "spread" ? "A−B" : "双轴"}</span></button>`;
+    }).join("");
+
+    const crisisHtml = CRISIS_PRESETS.map((c) => {
+      const on = state.activeCrisis === c.key;
+      return `<button type="button" class="mv-vnav-btn ${on ? "active" : ""}" data-crisis="${c.key}"><span>${c.label}</span><span class="mono mv-muted" style="font-size:0.68rem">${c.from.slice(0, 4)}</span></button>`;
+    }).join("");
+
     host.innerHTML = `
       <input type="search" class="mv-input" data-side-search placeholder="筛选指标… (快捷键 /)" value="${state.sidebarQuery.replace(/"/g, "&quot;")}" />
-      <label class="mv-muted" style="display:flex;align-items:center;gap:6px;cursor:pointer">
-        <input type="checkbox" data-side-imp ${state.onlyImportant ? "checked" : ""} /> 仅显示核心重要指标
+      <label class="mv-muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 4px">
+        <input type="checkbox" data-side-imp ${state.onlyImportant ? "checked" : ""} /> 仅看核心指标
       </label>
-      <div>${groupsHtml || '<p class="mv-muted">无匹配指标</p>'}</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <details class="mv-rail-acc" ${accName} ${!q && hasActivePreset ? "open" : ""}>
+          <summary><span>经典利差预设</span><span class="mono mv-muted" style="font-size:0.7rem">${MACRO_PRESETS.length} <span class="mv-drawer-caret">▾</span></span></summary>
+          <nav class="mv-vnav" style="margin-top:4px">${presetsHtml}</nav>
+        </details>
+        <details class="mv-rail-acc" ${accName} ${!q && state.activeCrisis ? "open" : ""}>
+          <summary><span>历史危机复盘</span><span class="mono mv-muted" style="font-size:0.7rem">${CRISIS_PRESETS.length} <span class="mv-drawer-caret">▾</span></span></summary>
+          <nav class="mv-vnav" style="margin-top:4px">${crisisHtml}</nav>
+        </details>
+        ${groupsHtml || '<p class="mv-muted" style="padding:8px">无匹配指标</p>'}
+      </div>
     `;
+    requestAnimationFrame(() => syncGlidersIn(host));
   };
 
   const renderSidebars = () => {
@@ -344,12 +392,6 @@ export async function mountExplorerView(container, ctx, routeState) {
     container.querySelectorAll("#ctypeSeg .mv-seg-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.ctype === effType);
     });
-    container.querySelectorAll("#presetBar .mv-preset-chip").forEach((b) => {
-      const p = MACRO_PRESETS.find((x) => x.key === b.dataset.preset);
-      const on = p && p.id === state.id && p.cmp === state.cmp && p.mode === state.mode;
-      b.classList.toggle("active", Boolean(on));
-    });
-
     const pMeta = store.getIndicatorMeta(state.id);
     const maPeriod = AUTO_MA_PERIOD[pMeta?.freq] || 6;
     btnToggleMa.textContent = `MA(${maPeriod}) 均线`;
@@ -359,14 +401,23 @@ export async function mountExplorerView(container, ctx, routeState) {
     btnToggleBase100.disabled = !base100Allowed;
     btnToggleBase100.classList.toggle("active", state.base100 && base100Allowed);
     btnResetZoom.classList.toggle("hidden", !state.from && !state.to);
-    container.querySelectorAll("#crisisBar .mv-preset-chip").forEach((b) => {
-      b.classList.toggle("active", state.activeCrisis === b.dataset.crisis);
-    });
 
     inpFrom.value = state.from;
     inpTo.value = state.to;
+    const advCount =
+      (state.mode !== "dual" ? 1 : 0) +
+      (state.showMa ? 1 : 0) +
+      (state.showBands ? 1 : 0) +
+      (state.base100 && base100Allowed ? 1 : 0) +
+      (state.from || state.to ? 1 : 0);
+    const advBadge = container.querySelector("#expAdvBadge");
+    if (advBadge) {
+      advBadge.textContent = `已启用 ${advCount} 项`;
+      advBadge.classList.toggle("hidden", advCount === 0);
+    }
     const isFav = store.isFavorite(state.id);
-    container.querySelector("#btnFavCurrent").textContent = isFav ? "★ 已收藏" : "☆ 收藏";
+    container.querySelector("#btnFavCurrent").innerHTML = `${icon(isFav ? "starFill" : "star", 13)} ${isFav ? "已收藏" : "收藏"}`;
+    requestAnimationFrame(() => syncGlidersIn(container));
   };
 
   const drawActiveChart = () => {
@@ -626,7 +677,7 @@ export async function mountExplorerView(container, ctx, routeState) {
         if (notCovered) {
           crisisBanner.innerHTML = `
             <div>
-              <strong>🕰 ${crisisObj.label}（${crisisObj.from.slice(0, 7)} ~ ${crisisObj.to.slice(0, 7)}）</strong>
+              <strong>${crisisObj.label}（${crisisObj.from.slice(0, 7)} ~ ${crisisObj.to.slice(0, 7)}）</strong>
               <span class="mv-muted" style="margin-left:6px">${crisisObj.summary}</span>
               <div class="mv-muted" style="margin-top:4px;color:var(--mv-warn)">提示：当前指标「${primaryMeta.name}」官方序列起始于 <strong class="num">${earliest}</strong>，未覆盖该危机时段，已自动回退展示全部可用历史。</div>
             </div>
@@ -658,7 +709,7 @@ export async function mountExplorerView(container, ctx, routeState) {
           }
           crisisBanner.innerHTML = `
             <div style="flex:1;min-width:260px">
-              <div><strong>🕰 危机复盘 · ${crisisObj.label}</strong> <span class="mv-muted num">(${crisisObj.from.slice(0, 7)} ~ ${crisisObj.to ? crisisObj.to.slice(0, 7) : "最新"})</span></div>
+              <div><strong>危机复盘 · ${crisisObj.label}</strong> <span class="mv-muted num">(${crisisObj.from.slice(0, 7)} ~ ${crisisObj.to ? crisisObj.to.slice(0, 7) : "最新"})</span></div>
               <div class="mv-muted" style="margin:3px 0 6px">${crisisObj.summary}</div>
               <div class="mv-crisis-stats">${statsHtml}</div>
             </div>
@@ -685,7 +736,7 @@ export async function mountExplorerView(container, ctx, routeState) {
             `<button type="button" class="mv-seg-btn ${targetId === primaryMeta.id ? "active" : ""}" data-gtab="${primaryMeta.id}">主指标：${primaryMeta.name}</button>` +
             `<button type="button" class="mv-seg-btn ${targetId === compareMeta.id ? "active" : ""}" data-gtab="${compareMeta.id}">对比指标：${compareMeta.name}</button>` +
             `</div>` +
-            `<button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnExpToLeadLag">⏱ 去领先-滞后扫描仪测时滞</button>` +
+            `<button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnExpToLeadLag">领先-滞后扫描 →</button>` +
             `</div>`
           : "";
         const bodyEl = container.querySelector("#expGuideBody");
@@ -730,6 +781,44 @@ export async function mountExplorerView(container, ctx, routeState) {
         renderSidebars();
         return;
       }
+      const presetBtn = e.target.closest("[data-preset]");
+      if (presetBtn) {
+        const preset = MACRO_PRESETS.find((p) => p.key === presetBtn.dataset.preset);
+        if (!preset) return;
+        state.id = preset.id;
+        state.cmp = preset.cmp;
+        state.mode = preset.mode;
+        state.range = preset.range;
+        state.from = "";
+        state.to = "";
+        state.activeCrisis = "";
+        state.ctype = "line";
+        state.base100 = false;
+        if (mobileDrawer?.open) mobileDrawer.close();
+        animateStageSwap(container.querySelector("#expStageCard"));
+        refreshView();
+        return;
+      }
+      const crisisBtn = e.target.closest("[data-crisis]");
+      if (crisisBtn) {
+        const c = CRISIS_PRESETS.find((x) => x.key === crisisBtn.dataset.crisis);
+        if (!c) return;
+        state.activeCrisis = c.key;
+        const meta = store.getIndicatorMeta(state.id);
+        const earliest = meta?.start_date || "";
+        if (c.to && earliest && earliest > c.to) {
+          state.from = "";
+          state.to = "";
+          state.range = "MAX";
+        } else {
+          state.from = c.from;
+          state.to = c.to;
+        }
+        if (mobileDrawer?.open) mobileDrawer.close();
+        animateStageSwap(container.querySelector("#expStageCard"));
+        refreshView();
+        return;
+      }
       const itemBtn = e.target.closest("[data-select-id]");
       if (itemBtn) {
         const nextId = itemBtn.dataset.selectId;
@@ -740,6 +829,7 @@ export async function mountExplorerView(container, ctx, routeState) {
         }
         state.ctype = "";
         if (mobileDrawer?.open) mobileDrawer.close();
+        animateStageSwap(container.querySelector("#expStageCard"));
         refreshView();
       }
     };
@@ -764,23 +854,7 @@ export async function mountExplorerView(container, ctx, routeState) {
 
   bindSidebarEvents(desktopSidebar);
   bindSidebarEvents(mobileDrawerBody);
-
-  // Presets
-  container.querySelector("#presetBar").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-preset]");
-    if (!btn) return;
-    const preset = MACRO_PRESETS.find((p) => p.key === btn.dataset.preset);
-    if (!preset) return;
-    state.id = preset.id;
-    state.cmp = preset.cmp;
-    state.mode = preset.mode;
-    state.range = preset.range;
-    state.from = "";
-    state.to = "";
-    state.ctype = "line";
-    state.base100 = false;
-    refreshView();
-  });
+  bindCollapsibleRail(container.querySelector("#expShell"), "explorer", () => drawActiveChart());
 
   // Main controls
   selCompare.addEventListener("change", () => {
@@ -854,24 +928,6 @@ export async function mountExplorerView(container, ctx, routeState) {
     syncControlsUi();
     drawActiveChart();
   });
-  container.querySelector("#crisisBar").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-crisis]");
-    if (!btn) return;
-    const c = CRISIS_PRESETS.find((x) => x.key === btn.dataset.crisis);
-    if (!c) return;
-    state.activeCrisis = c.key;
-    const meta = store.getIndicatorMeta(state.id);
-    const earliest = meta?.start_date || "";
-    if (c.to && earliest && earliest > c.to) {
-      state.from = "";
-      state.to = "";
-      state.range = "MAX";
-    } else {
-      state.from = c.from;
-      state.to = c.to;
-    }
-    refreshView();
-  });
 
   btnResetZoom.addEventListener("click", () => {
     state.from = "";
@@ -881,7 +937,14 @@ export async function mountExplorerView(container, ctx, routeState) {
   });
 
   // Action buttons
-  container.querySelector("#btnOpenKnow").addEventListener("click", () => ctx.openKnowledge(state.id));
+  const expMoreMenu = container.querySelector("#expMoreMenu");
+  container.querySelector("#expAdvDrawer")?.addEventListener("toggle", () => {
+    requestAnimationFrame(() => syncGlidersIn(container));
+  });
+  container.querySelector("#btnOpenKnow").addEventListener("click", () => {
+    if (expMoreMenu) expMoreMenu.open = false;
+    ctx.openKnowledge(state.id);
+  });
   container.querySelector("#btnFavCurrent").addEventListener("click", () => {
     const added = store.toggleFavorite(state.id);
     ctx.toast(added ? "已加入我的收藏" : "已取消收藏");

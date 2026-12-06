@@ -37,7 +37,7 @@ export async function generateMacroBrief(store) {
     "us_indpro_yoy", "us_retail_yoy", "us_payems_chg", "us_m2_yoy",
     "us_10y_yield", "us_10y2y_spread", "us_10y3m_spread",
     "us_vix", "us_hy_oas", "us_dxy_broad", "us_real_10y_tips",
-    "us_nfci", "us_baa_spread", "us_sp500", "us_nasdaq", "us_wti_crude",
+    "us_nfci", "us_baa_spread", "us_sp500", "us_nasdaq", "cn_csi300", "hk_hsi", "global_gold", "us_wti_crude",
     "global_brent", "global_copper", "us_usdcny",
     "eu_ecb_rate", "uk_boe_rate", "jp_policy_rate",
   ];

@@ -1086,7 +1086,139 @@ export const INDICATOR_GUIDES = {
     ],
     transmission: "与股市 VIX（跌时飙升）不同，黄金 GVZ 在金价“暴涨避险挤仓”与“流动性恐慌抛售”两种极端情景下均会飙升，是研判避险情绪过热的重要标尺。",
     pitfalls: "GVZ 飙升只代表波动放大而不直接等同于看跌黄金，务必结合 10Y TIPS 实际利率与 VIX 共同定性。",
-    related: ["us_vix", "us_real_10y_tips", "cn_gold_reserve"],
+    related: ["global_gold", "us_vix", "us_real_10y_tips", "cn_gold_reserve"],
+  },
+  cn_csi300: {
+    summary: "由沪深两市规模最大、流动性最好的 300 只股票组成的 A 股核心宽基指数，覆盖约六成市场总市值，是机构配置中国权益资产的核心基准。",
+    formula: "中证指数有限公司按自由流通市值加权编制，每交易日收盘更新（点）。",
+    thresholds: [
+      { label: "与中债 10Y 反向背离", desc: "股弱债强反映通缩与避险定价，股债双涨则多对应宽货币向宽信用切换" },
+      { label: "估值与盈利周期拐点", desc: "配合中国 PMI、PPI 与 M1-M2 剪刀差判断企业盈利底与市场底的时滞" },
+    ],
+    transmission: "中国名义增速与企业盈利预期（PPI、M1、PMI）改善驱动沪深 300 分子端回升，无风险利率下行（cn_10y_yield）则抬升分母端风险溢价吸引力。",
+    pitfalls: "金融、消费与上游资源权重较高，与小盘成长风格（中证 1000）常阶段性分化，不宜单看点位忽略风格切换。",
+    related: ["cn_10y_yield", "cn_pmi_mfg", "cn_m1_yoy", "hk_hsi"],
+  },
+  hk_hsi: {
+    summary: "香港交易所最具代表性的大盘蓝筹指数，成分股高度聚集中国内地龙头企业与本地金融地产，是全球资金定价离岸中国资产的风向标。",
+    formula: "恒生指数公司按流通市值加权计算（设单只权重上限），每交易日收盘更新（点）。",
+    thresholds: [
+      { label: "离岸流动性高度敏感", desc: "港币实行联系汇率制，美债 10Y TIPS 与美元指数上行往往直接压制港股估值" },
+      { label: "南向资金与政策共振", desc: "国内稳增长政策发力叠加美联储宽松窗口时，恒指通常具备显著弹性" },
+    ],
+    transmission: "基本面锚定中国内地经济与企业盈利，资金面直接受美联储利率（us_10y_yield、us_real_10y_tips）与人民币汇率（us_usdcny）传导。",
+    pitfalls: "因无涨跌幅限制且外资占比高，短期易受地缘事件与美元流动性冲击产生超调，需结合南向资金与盈利预期辨别真底。",
+    related: ["cn_csi300", "hk_hstech", "us_real_10y_tips", "us_usdcny"],
+  },
+  hk_hstech: {
+    summary: "追踪香港上市前 30 大科技、互联网平台、消费电子及新能源汽车龙头的成长股基准，是离岸中国新经济估值的核心温度计。",
+    formula: "恒生指数公司编制（基准日 2014-12-31 = 3000 点），每交易日收盘更新。",
+    thresholds: [
+      { label: "高久期成长属性", desc: "对美债 10 年期实际利率及纳斯达克科技估值锚极度敏感" },
+      { label: "监管与平台周期", desc: "互联网平台资本开支、AI 商业化与国内消费预期共同主导盈利弹性" },
+    ],
+    transmission: "作为典型长久期权益资产，美联储降息周期与国内消费/产业支持政策叠加时弹性远高于传统价值指数。",
+    pitfalls: "历史波动率显著高于沪深 300 与标普 500，回撤幅度大，分析时建议叠加恒生指数与纳斯达克做相对强弱比值。",
+    related: ["hk_hsi", "us_nasdaq", "us_real_10y_tips", "cn_retail_yoy"],
+  },
+  jp_nikkei225: {
+    summary: "东京证券交易所最具影响力的 225 只蓝筹股价平均指数，半导体设备、高端制造与综合商社权重突出，是日本再通胀与日元套息交易的核心股市映射。",
+    formula: "日本经济新闻社按修正股价平均法编制，每交易日收盘更新（点）。",
+    thresholds: [
+      { label: "与 USD/JPY 高度正相关", desc: "日元贬值推升日本出口跨国企业汇兑利润，日元急升则易触发套息交易平仓回撤" },
+      { label: "东证公司治理改革", desc: "日本走出通缩与提升 ROE/分红回购推动外资长期重估" },
+    ],
+    transmission: "美日利差主导美元兑日元（us_usdjpy），进而影响日本外向型企业盈利与全球日元套息资金的杠杆敞口。",
+    pitfalls: "采用股价加权而非市值加权，少数高价股（如迅销、东京电子）权重偏大，需注意其与日元急涨时的流动性共振风险。",
+    related: ["us_usdjpy", "jp_10y_yield", "jp_policy_rate", "us_sp500"],
+  },
+  eu_dax: {
+    summary: "法兰克福交易所追踪德国 40 家最大上市公司的旗舰股指（历史沿用 DAX 30 简称），涵盖工业自动化、汽车、化工与软件巨头，是欧元区权益定价锚。",
+    formula: "德意志交易所编制（全收益含股息再投资口径），每交易日收盘更新（点）。",
+    thresholds: [
+      { label: "全球制造业外需映射", desc: "成分股海外营收占比极高，对中美制造业周期与欧元汇率敏感" },
+      { label: "能源成本与欧央行利率", desc: "欧洲天然气价格冲击与欧央行降息路径直接左右德国工业利润率" },
+    ],
+    transmission: "欧洲央行利率（eu_ecb_rate）、德债 10Y（de_10y_yield）及欧元汇率（eu_eurusd）共同决定德国跨国工业龙头的估值与出口竞争力。",
+    pitfalls: "DAX 默认采用含股息再投资的全收益指数口径，与不含股息的价格指数（如标普 500、沪深 300）长期复利对比时存在分红口径差异。",
+    related: ["de_10y_yield", "eu_ecb_rate", "eu_eurusd", "global_natgas"],
+  },
+  global_gold: {
+    summary: "国际伦敦现货黄金（XAU/USD）美元报价，兼具“无息抗通胀资产”、“美元信用替代品”与“地缘避险终端锚”三重货币属性。",
+    formula: "伦敦金银市场日度收盘报价（美元/金衡盎司），备用通道自动衔接 COMEX 黄金主力连续合约。",
+    thresholds: [
+      { label: "vs 10Y TIPS 实际利率", desc: "传统框架下与美债 10Y TIPS 呈强负相关；2022 年后全球央行购金与美债赤字打破旧锚" },
+      { label: "铜金比周期信号", desc: "全球铜价除以金价（铜金比）是衡量全球增长预期与避险情绪的经典领先指标" },
+    ],
+    transmission: "美联储宽松周期压低持有黄金的机会成本（us_real_10y_tips），而美国财政赤字扩张（us_public_debt）与各国央行去美元化增持（cn_gold_reserve）抬升中枢。",
+    pitfalls: "在极端流动性危机初期（如 2020 年 3 月），黄金也可能因机构补缴保证金而被短暂抛售，需结合 VIX 与 GVZ 辨别阶段。",
+    related: ["us_real_10y_tips", "global_copper", "cn_gold_reserve", "us_gvz"],
+  },
+  global_silver: {
+    summary: "国际伦敦现货白银（XAG/USD）美元报价，兼具贵金属货币属性与光伏、电子、新能源汽车等工业需求弹性，波动率通常为黄金的 1.5–2 倍。",
+    formula: "伦敦金银市场日度收盘报价（美元/金衡盎司），备用通道自动衔接 COMEX 白银主力合约。",
+    thresholds: [
+      { label: "金银比 > 85–90 极高位", desc: "历史上往往对应避险情绪极致或白银相对黄金显著低估，后续复苏期白银弹性更大" },
+      { label: "金银比 < 50–60 极低位", desc: "工业再通胀与贵金属牛市中后期白银加速补涨的典型特征" },
+    ],
+    transmission: "美联储宽松推升贵金属中枢（global_gold）叠加全球制造业与光伏装机扩张时，白银往往呈现戴维斯双击式补涨。",
+    pitfalls: "盘子较黄金小、杠杆资金占比高，工业衰退担忧升温时下跌弹性远超黄金，适合在数据浏览器用「比值模式」观测金银比。",
+    related: ["global_gold", "global_copper", "us_real_10y_tips", "us_dxy_ice"],
+  },
+  us_dxy_ice: {
+    summary: "洲际交易所（ICE）编制的经典市场美元指数（DXY），衡量美元相对欧元（57.6%）、日元（13.6%）、英镑（11.9%）、加元、瑞典克朗与瑞郎六大货币的加权强弱。",
+    formula: "ICE 实时交易加权几何平均指数（基期 1973-03 = 100），每交易日收盘更新。",
+    thresholds: [
+      { label: "突破 105–110 强美元高压区", desc: "收紧全球离岸美元流动性，对新兴市场汇率、港股与大宗商品形成普遍压制" },
+      { label: "跌破 95–90 弱美元宽松区", desc: "资金从美元资产外溢至非美股市、黄金与新兴市场主权债" },
+    ],
+    transmission: "美欧与美日利差主导 DXY 方向，进而直接定价大宗商品（global_gold、us_wti_crude）与全球股市估值。",
+    pitfalls: "DXY 欧元权重高达 57.6% 且不含人民币与新兴货币，研究中国贸易竞争力时建议结合美联储广义贸易加权美元指数（us_dxy_broad）。",
+    related: ["us_dxy_broad", "eu_eurusd", "us_usdjpy", "global_gold"],
+  },
+  cn_30y_yield: {
+    summary: "中国 30 年期超长期国债中债估值收益率，是中国债市久期最长、对长期名义增长预期与通缩定价最敏感的利率锚。",
+    formula: "中债金融估值中心每日收盘公布（%），对标美国 30 年期国债收益率（us_30y_yield）。",
+    thresholds: [
+      { label: "30Y-10Y 利差极致压缩", desc: "超长债拥挤交易、险资欠配叠加长端增长预期偏弱的典型信号" },
+      { label: "超长债收益率快速反弹", desc: "超长期特别国债供给放量、财政发力或央行提示久期风险的直接反映" },
+    ],
+    transmission: "超长端利率直接影响大型险企负债端利差损压力、地方专项债长期融资成本，以及高股息红利资产的相对吸引力。",
+    pitfalls: "久期接近 20 年，收益率变动 10bp 即可带来近 2% 净价波动，短线交易拥挤度高，宜结合 cn_10y_yield 与 cn_ppi_yoy 评估。",
+    related: ["cn_10y_yield", "cn_10y2y_spread", "us_30y_yield", "cn_csi300"],
+  },
+  cn_10y2y_spread: {
+    summary: "中国 10 年期与 2 年期国债收益率之差（中债估值），衡量国内收益率曲线陡峭度及货币宽松向经济预期的传导效率。",
+    formula: "中国 10 年期国债收益率 − 中国 2 年期国债收益率（百分点，0.0% 为倒挂参考线）。",
+    thresholds: [
+      { label: "利差走阔（牛陡 / 熊陡）", desc: "降息降准先压低短端（牛陡）或宽信用起效推升长端（熊陡），前者利好债市、后者利好权益" },
+      { label: "利差极致收窄（< 0.30%）", desc: "资金面紧平衡压制短端或长端过度抢跑降息预期，需防曲线形态反转" },
+    ],
+    transmission: "短端受央行 OMO/Shibor 与银行间流动性锚定，长端受名义 GDP 与通胀预期主导，二者之差揭示政策传导是否通畅。",
+    pitfalls: "与美债不同，中国债市极少出现深度倒挂，判断周期拐点更看利差的阶段分位与牛平/牛陡动态切换。",
+    related: ["cn_10y_yield", "cn_2y_yield", "cn_30y_yield", "us_10y2y_spread"],
+  },
+  cn_consumer_conf: {
+    summary: "中国国家统计局编制的居民消费信心综合景气指数，由满意指数与预期指数加权而成，涵盖就业、收入与消费意愿三大核心维度。",
+    formula: "国家统计局月度抽样调查发布（0–200，100 为乐观与悲观分界线）。",
+    thresholds: [
+      { label: "> 100 乐观扩张区间", desc: "居民就业与收入预期稳健，预防性储蓄意愿回落，社零消费具备内生动能" },
+      { label: "< 90 谨慎防御区间", desc: "居民倾向提前还贷与增加定期存款，内需修复更依赖财政补贴与就业改善" },
+    ],
+    transmission: "就业与房价财富效应直接左右居民信心，进而领先或同步影响社会消费品零售总额（cn_retail_yoy）与核心 CPI。",
+    pitfalls: "该指标自 2022 年结构性下台阶后修复斜率较缓，建议重点观察环比企稳拐点并与美国密歇根消费者信心（us_umcsent）跨国对照。",
+    related: ["cn_retail_yoy", "cn_cpi_yoy", "cn_house_sh", "us_umcsent"],
+  },
+  cn_fiscal_rev_yoy: {
+    summary: "中国全国一般公共预算收入年初至今累计同比增速（含税收收入与非税收入），直接反映名义经济增长的财政变现能力与广义财政发力空间。",
+    formula: "财政部月度公布累计同比增速（%），0% 为正负增长参考线。",
+    thresholds: [
+      { label: "增速高于名义 GDP", desc: "企业盈利与居民消费税基强劲，财政余粮充足，化债压力可控" },
+      { label: "持续负增长或弱于预期", desc: "反映 PPI 偏弱拖累增值税与企业所得税，往往倒逼增发国债/专项债补位" },
+    ],
+    transmission: "财政收入弹性取决于工业品价格（cn_ppi_yoy）与终端零售（cn_retail_yoy），收入端承压时需依赖赤字率扩张维持基建与民生支出。",
+    pitfalls: "减税降费基数效应与非税收入（罚没、国企利润上缴）波动会干扰读数，需结合全国税收增速（cn_tax_yoy）拆解真实税基强弱。",
+    related: ["cn_tax_yoy", "cn_gdp_yoy", "cn_ppi_yoy", "cn_fai_yoy"],
   },
 };
 
@@ -1326,7 +1458,7 @@ export function renderModelGuideCard(modelKey) {
     <details class="mv-card mv-guide-details">
       <summary class="mv-guide-summary">
         <div>
-          <span class="mv-badge mv-badge-brand" style="margin-right:6px">📖 模型原理与实战读法</span>
+          <span class="mv-badge mv-badge-brand" style="margin-right:6px">MODEL</span>
           <strong>${g.title}</strong>
           <span class="mv-muted" style="margin-left:8px">${g.tagline}</span>
         </div>
@@ -1369,21 +1501,21 @@ export function renderIndicatorGuideHtml(id, meta, liveStatsText = "") {
       </div>
       <div class="mv-guide-grid">
         <div class="mv-quad-box">
-          <strong>📊 统计口径与发布节奏</strong>
+          <strong>01 · 统计口径与发布节奏</strong>
           <p>${g.formula}</p>
         </div>
         <div class="mv-quad-box">
-          <strong>🎯 关键阈值与荣枯锚</strong>
+          <strong>02 · 关键阈值与荣枯锚</strong>
           <ul class="mv-guide-list">
             ${g.thresholds.map((t) => `<li><strong>${t.label}</strong>：${t.desc}</li>`).join("")}
           </ul>
         </div>
         <div class="mv-quad-box">
-          <strong>🔄 宏观传导与大类资产影响</strong>
+          <strong>03 · 宏观传导与大类资产影响</strong>
           <p>${g.transmission}</p>
         </div>
         <div class="mv-quad-box">
-          <strong>⚠️ 实战看点与常见误区</strong>
+          <strong>04 · 实战看点与常见误区</strong>
           <p>${g.pitfalls}</p>
         </div>
       </div>

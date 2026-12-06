@@ -1558,3 +1558,204 @@ indicators:
       adapter: fred
       series_id: GVZCLS
     desc: 衡量黄金 ETF（GLD）未来 30 天隐含波动率，被称为“黄金恐慌/情绪指数”，捕捉避险情绪与金价剧震。
+
+  # ================= 第四批扩充（全球核心股市、现货贵金属、中国超长债与消费财政，100 -> 112） =================
+  # --- 全球/中国核心股市 (+5 -> 金融与风险 14) ---
+  - id: cn_csi300
+    group: 金融与风险
+    region: 中国
+    name: 沪深 300 指数
+    freq: D
+    unit: 点
+    source: 中证指数（via 东方财富）
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney_kline
+      secid: "1.000300"
+      beg: "20050101"
+    desc: A 股沪深两市最具代表性的 300 只大盘蓝筹股综合指数，与中债 10Y 收益率对照可观测中国股债跷跷板与风险溢价。
+
+  - id: hk_hsi
+    group: 金融与风险
+    region: 香港
+    name: 恒生指数
+    freq: D
+    unit: 点
+    source: 恒生指数公司（via 东方财富）
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney_kline
+      secid: "100.HSI"
+      beg: "20050101"
+    desc: 香港股市与离岸中国资产核心基准，同时受中国盈利周期与美联储美元流动性双重定价。
+
+  - id: hk_hstech
+    group: 金融与风险
+    region: 香港
+    name: 恒生科技指数
+    freq: D
+    unit: 点
+    source: 恒生指数公司（via 东方财富）
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney_kline
+      secid: "124.HSTECH"
+      beg: "20141231"
+    desc: 追踪港股前 30 大科技与互联网龙头，对全球无风险利率与离岸风险偏好变化高度敏感。
+
+  - id: jp_nikkei225
+    group: 金融与风险
+    region: 日本
+    name: 日经 225 指数
+    freq: D
+    unit: 点
+    source: 日经指数（via 东方财富）
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney_kline
+      secid: "100.N225"
+      beg: "20050101"
+    desc: 日本东京证券交易所核心蓝筹股指，是观察日元汇率、套息交易与日央行货币正常化的关键权益映射。
+
+  - id: eu_dax
+    group: 金融与风险
+    region: 欧元区
+    name: 德国 DAX 30 指数
+    freq: D
+    unit: 点
+    source: 德意志交易所（via 东方财富）
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney_kline
+      secid: "100.GDAXI"
+      beg: "20050101"
+    desc: 欧洲最大经济体德国的旗舰股指（含股息再投资总回报口径），反映欧洲工业制造与全球贸易景气度。
+
+  # --- 现货贵金属与市场美元 (+3 -> 大宗与汇率 23) ---
+  - id: global_gold
+    group: 大宗与汇率
+    region: 全球
+    name: 伦敦现货黄金 (XAU/USD)
+    freq: D
+    unit: 美元/盎司
+    source: 伦敦金银市场（via 东方财富）
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney_kline
+      secid: "122.XAU"
+      beg: "20050101"
+    fallback_upstreams:
+      - adapter: eastmoney_kline
+        secid: "101.GC00Y"
+        beg: "20050101"
+    desc: 国际现货黄金美元计价基准（美元/盎司），与美债 10Y TIPS 实际利率及全球央行购金周期共同定价。
+
+  - id: global_silver
+    group: 大宗与汇率
+    region: 全球
+    name: 伦敦现货白银 (XAG/USD)
+    freq: D
+    unit: 美元/盎司
+    source: 伦敦金银市场（via 东方财富）
+    important: false
+    default_chart: line
+    upstream:
+      adapter: eastmoney_kline
+      secid: "122.XAG"
+      beg: "20050101"
+    fallback_upstreams:
+      - adapter: eastmoney_kline
+        secid: "101.SI00Y"
+        beg: "20110722"
+    desc: 国际现货白银美元报价，兼具工业制造（光伏/电子）与贵金属金融属性，与黄金共同构成金银比周期。
+
+  - id: us_dxy_ice
+    group: 大宗与汇率
+    region: 全球
+    name: ICE 美元指数 (DXY)
+    freq: D
+    unit: 点
+    source: ICE（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney_kline
+      secid: "100.UDI"
+      beg: "20050101"
+    desc: 华尔街市场实时定价的六大发达货币美元指数（欧元权重 57.6%），与美联储贸易加权广义美元指数互补。
+
+  # --- 中国超长债与期限利差 (+2 -> 利率与债券 23) ---
+  - id: cn_30y_yield
+    group: 利率与债券
+    region: 中国
+    name: 中国 30 年期国债收益率
+    freq: D
+    unit: "%"
+    source: 中债估值（via 东方财富）
+    important: true
+    default_chart: line
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_TREASURYYIELD
+      date_col: SOLAR_DATE
+      value_col: EMM00166469
+    desc: 中国超长期无风险利率与险资久期配置核心锚，对标美债 30 年期并直接反映长期名义增速预期。
+
+  - id: cn_10y2y_spread
+    group: 利率与债券
+    region: 中国
+    name: 中国 10Y-2Y 国债期限利差
+    freq: D
+    unit: "%"
+    source: 中债估值（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_TREASURYYIELD
+      date_col: SOLAR_DATE
+      value_col: EMM01276014
+    desc: 中国 10 年期与 2 年期国债收益率之差，观测国内货币宽松节奏与债市牛陡/熊平周期转换。
+
+  # --- 中国消费信心与财政收入 (+2 -> 中国宏观 24) ---
+  - id: cn_consumer_conf
+    group: 中国宏观
+    region: 中国
+    name: 中国消费者信心指数
+    freq: M
+    unit: 点
+    source: 中国国家统计局
+    important: true
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_FAITH_INDEX
+      date_col: REPORT_DATE
+      value_col: CONSUMERS_FAITH_INDEX
+    desc: 衡量居民对当前及未来就业、收入与消费意愿的综合景气度（100 为中性荣枯线），对标美国密歇根消费者信心。
+
+  - id: cn_fiscal_rev_yoy
+    group: 中国宏观
+    region: 中国
+    name: 中国全国财政收入累计同比
+    freq: M
+    unit: "%"
+    source: 中国财政部（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_INCOME
+      date_col: REPORT_DATE
+      value_col: ACCUMULATE_SAME
+    desc: 全国一般公共预算收入年初至今累计同比增速，衡量名义经济税收弹性与广义财政逆周期空间。

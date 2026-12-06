@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build data/global_economy.json from World Bank Open Data API v2."""
 import argparse
+import json
 import sys
 import time
 from datetime import datetime, timezone
@@ -11,6 +12,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from adapters.imf import fetch_imf_weo_indicator
 from adapters.worldbank import fetch_wb_countries, fetch_wb_indicator
 from validator import atomic_write_json
 
@@ -176,11 +178,17 @@ def _groups_for(iso3: str, continent: str) -> List[str]:
 
 
 def _latest_value(
-    series: Dict[int, float], scale: float, decimals: int
+    series: Dict[int, float],
+    scale: float,
+    decimals: int,
+    max_year: Optional[int] = None,
 ) -> Tuple[Optional[int], Optional[float]]:
     if not series:
         return None, None
-    latest_y = max(series.keys())
+    keys = [y for y in series.keys() if max_year is None or y <= max_year]
+    if not keys:
+        return None, None
+    latest_y = max(keys)
     val = round(series[latest_y] * scale, decimals)
     if decimals == 0:
         val = int(val)
@@ -209,6 +217,8 @@ def build_global_economy_payload(
     start_year: int = 1980,
     top_n: int = 80,
     race_top_k: int = 20,
+    imf_debt_data: Optional[Dict[str, Dict[int, float]]] = None,
+    imf_vintage: str = "",
 ) -> Dict[str, Any]:
     gdp_map = indicator_data.get("gdp_usd_bn") or {}
     growth_map = indicator_data.get("gdp_growth") or {}
@@ -242,10 +252,21 @@ def build_global_economy_payload(
         for key, (_, scale, decimals) in WB_INDICATORS.items():
             if key == "gdp_usd_bn":
                 continue
+            if key == "debt_gdp" and imf_debt_data:
+                y_imf, v_imf = _latest_value(
+                    imf_debt_data.get(iso3) or {}, scale, decimals, max_year=latest_year
+                )
+                if v_imf is not None and y_imf is not None:
+                    latest_block["debt_gdp"] = v_imf
+                    latest_block["year_debt_gdp"] = y_imf
+                    latest_block["debt_source"] = "IMF WEO"
+                    continue
             y_m, v_m = _latest_value((indicator_data.get(key) or {}).get(iso3) or {}, scale, decimals)
             latest_block[key] = v_m
             if y_m is not None:
                 latest_block[f"year_{key}"] = y_m
+                if key == "debt_gdp":
+                    latest_block["debt_source"] = "World Bank"
 
         country_entries.append(
             {
@@ -299,10 +320,16 @@ def build_global_economy_payload(
             }
         )
 
+    source_label = (
+        f"World Bank Open Data (CC BY 4.0) · IMF {imf_vintage or 'WEO'} (via DBnomics)"
+        if imf_debt_data
+        else "World Bank Open Data (CC BY 4.0)"
+    )
+
     return {
         "updated_at": updated_at,
         "latest_year": latest_year,
-        "source": "World Bank Open Data (CC BY 4.0)",
+        "source": source_label,
         "countries": top_countries,
         "race": {
             "years": race_years,
@@ -311,16 +338,72 @@ def build_global_economy_payload(
     }
 
 
+def patch_global_economy_imf_debt(
+    existing: Dict[str, Any],
+    imf_debt_data: Dict[str, Dict[int, float]],
+    imf_vintage: str,
+    updated_at: str,
+) -> Dict[str, Any]:
+    """Patch an existing global_economy.json payload with IMF WEO General Government Debt."""
+    latest_year = int(existing.get("latest_year") or 2025)
+    patched = dict(existing)
+    countries = []
+    for c in existing.get("countries") or []:
+        c_copy = dict(c)
+        latest = dict(c.get("latest") or {})
+        iso3 = str(c.get("iso3") or "").upper()
+        y_imf, v_imf = _latest_value(imf_debt_data.get(iso3) or {}, 1.0, 1, max_year=latest_year)
+        if v_imf is not None and y_imf is not None:
+            latest["debt_gdp"] = v_imf
+            latest["year_debt_gdp"] = y_imf
+            latest["debt_source"] = "IMF WEO"
+        elif latest.get("debt_gdp") is not None and "debt_source" not in latest:
+            latest["debt_source"] = "World Bank"
+        c_copy["latest"] = latest
+        countries.append(c_copy)
+    patched["updated_at"] = updated_at
+    patched["source"] = (
+        f"World Bank Open Data (CC BY 4.0) · IMF {imf_vintage or 'WEO'} (via DBnomics)"
+    )
+    patched["countries"] = countries
+    return patched
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build global_economy.json from World Bank API.")
+    parser = argparse.ArgumentParser(description="Build global_economy.json from World Bank & IMF WEO APIs.")
     parser.add_argument(
         "--output", type=Path, default=ROOT_DIR / "data" / "global_economy.json"
     )
     parser.add_argument("--start-year", type=int, default=1980)
     parser.add_argument("--timeout", type=int, default=30)
+    parser.add_argument(
+        "--patch-imf-debt",
+        action="store_true",
+        help="Fast incremental mode: keep existing WB indicators and refresh debt_gdp from live IMF WEO.",
+    )
     args = parser.parse_args()
 
     t0 = time.monotonic()
+    if args.patch_imf_debt:
+        existing = json.loads(args.output.read_text(encoding="utf-8"))
+        t_imf = time.monotonic()
+        imf_vintage, imf_debt_data = fetch_imf_weo_indicator(
+            "GGXWDG_NGDP", start_year=args.start_year, timeout=args.timeout
+        )
+        ms_imf = int((time.monotonic() - t_imf) * 1000)
+        print(
+            f"[OK]   {'debt_gdp_imf':<16} ({imf_vintage + '/GGXWDG':<18}) "
+            f"countries={len(imf_debt_data)} [{ms_imf}ms]"
+        )
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        payload = patch_global_economy_imf_debt(existing, imf_debt_data, imf_vintage, now_iso)
+        atomic_write_json(args.output, payload)
+        covered = sum(1 for c in payload["countries"] if c["latest"].get("debt_gdp") is not None)
+        print(
+            f"\n[DONE] Patched {args.output} (debt_gdp={covered}/{len(payload['countries'])}) "
+            f"in {time.monotonic() - t0:.1f}s"
+        )
+        return 0
     print("[INFO] Fetching World Bank sovereign countries metadata...")
     countries_meta = fetch_wb_countries(timeout=args.timeout)
     print(f"[OK]   Loaded {len(countries_meta)} sovereign countries/territories")
@@ -333,12 +416,24 @@ def main() -> int:
         ms = int((time.monotonic() - t1) * 1000)
         print(f"[OK]   {metric_key:<16} ({wb_code:<18}) countries={len(data)} [{ms}ms]")
 
+    t_imf = time.monotonic()
+    imf_vintage, imf_debt_data = fetch_imf_weo_indicator(
+        "GGXWDG_NGDP", start_year=args.start_year, timeout=args.timeout
+    )
+    ms_imf = int((time.monotonic() - t_imf) * 1000)
+    print(
+        f"[OK]   {'debt_gdp_imf':<16} ({imf_vintage + '/GGXWDG':<18}) "
+        f"countries={len(imf_debt_data)} [{ms_imf}ms]"
+    )
+
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload = build_global_economy_payload(
         countries_meta=countries_meta,
         indicator_data=indicator_data,
         updated_at=now_iso,
         start_year=args.start_year,
+        imf_debt_data=imf_debt_data,
+        imf_vintage=imf_vintage,
     )
     atomic_write_json(args.output, payload)
     size_kb = args.output.stat().st_size / 1024.0

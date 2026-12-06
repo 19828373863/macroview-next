@@ -14,7 +14,9 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from adapters import eastmoney, fred
+from adapters.eastmoney_kline import parse_eastmoney_kline_response
 from adapters.fred import _apply_mom_diff, _apply_yoy_pct, merge_usrec_recessions
+from adapters.imf import parse_imf_weo_response
 from adapters.worldbank import parse_wb_countries_response, parse_wb_indicator_response
 from build_global_economy import build_global_economy_payload
 from config_loader import load_indicators_config
@@ -230,10 +232,27 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
             self.assertAlmostEqual(pts_filtered[0][1], 1.255, places=6)
             self.assertEqual(len(calls), 3)
 
-    def test_project_indicators_yaml_has_100_complete_unique_entries(self):
+    def test_parse_eastmoney_kline_response(self):
+        payload = {
+            "data": {
+                "name": "沪深300",
+                "klines": [
+                    "2004-12-31,1000.0,990.0,1005.0,985.0",
+                    "2026-12-03,4010.0,4050.5,4060.0,4000.0",
+                    "2026-12-04,4085.97,4005.79,4085.97,3992.69",
+                    "bad-row",
+                ],
+            }
+        }
+        pts = parse_eastmoney_kline_response(payload, min_date="2005-01-01")
+        self.assertEqual(pts, [("2026-12-03", 4050.5), ("2026-12-04", 4005.79)])
+        scaled = parse_eastmoney_kline_response(payload, value_index=2, scale=0.1, min_date="2026-12-04")
+        self.assertAlmostEqual(scaled[0][1], 400.579, places=4)
+
+    def test_project_indicators_yaml_has_112_complete_unique_entries(self):
         cfg_path = ROOT_DIR / "config" / "indicators.yaml"
         specs = load_indicators_config(cfg_path)
-        self.assertEqual(len(specs), 100)
+        self.assertEqual(len(specs), 112)
         ids = [s["id"] for s in specs]
         self.assertEqual(len(ids), len(set(ids)), "Duplicate indicator IDs found")
 
@@ -245,7 +264,7 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
             self.assertIn(spec["freq"], ("D", "W", "M", "Q", "Y"))
             self.assertIn(
                 spec["upstream"].get("adapter"),
-                ("eastmoney", "dbnomics", "us_treasury", "fred"),
+                ("eastmoney", "eastmoney_kline", "dbnomics", "us_treasury", "fred"),
             )
 
         by_id = {s["id"]: s for s in specs}
@@ -301,6 +320,58 @@ class TestWorldBankAndGlobalEconomy(unittest.TestCase):
         )
         self.assertEqual(payload["latest_year"], 2025)
         self.assertEqual([c["iso3"] for c in payload["countries"]], ["USA", "CHN", "JPN"])
+
+    def test_parse_imf_weo_response_and_debt_backfill(self):
+        raw = {
+            "series": {
+                "num_found": 2,
+                "docs": [
+                    {
+                        "series_code": "CHN.GGXWDG_NGDP.pcent_gdp",
+                        "period": ["2024", "2025", "2029"],
+                        "value": [88.327, 96.306, 118.5],
+                    },
+                    {
+                        "series_code": "JPN.GGXWDG_NGDP.pcent_gdp",
+                        "period": ["2024", "2025", "2028"],
+                        "value": [236.66, "NA", 230.0],
+                    },
+                ],
+            }
+        }
+        num_found, imf_debt = parse_imf_weo_response(raw, start_year=1980)
+        self.assertEqual(num_found, 2)
+        self.assertAlmostEqual(imf_debt["CHN"][2025], 96.306, places=3)
+        self.assertNotIn(2025, imf_debt["JPN"])
+
+        countries_meta = {
+            "USA": {"iso3": "USA", "iso2": "US", "name_en": "United States", "region_id": "NAC", "region": "North America"},
+            "CHN": {"iso3": "CHN", "iso2": "CN", "name_en": "China", "region_id": "EAS", "region": "East Asia & Pacific"},
+            "JPN": {"iso3": "JPN", "iso2": "JP", "name_en": "Japan", "region_id": "EAS", "region": "East Asia & Pacific"},
+        }
+        indicator_data = {
+            "gdp_usd_bn": {"USA": {2025: 3.05e13}, "CHN": {2025: 1.95e13}, "JPN": {2025: 4.18e12}},
+            "debt_gdp": {"USA": {2024: 115.8}},
+        }
+        payload = build_global_economy_payload(
+            countries_meta=countries_meta,
+            indicator_data=indicator_data,
+            updated_at="2026-12-06T02:00:00Z",
+            imf_debt_data=imf_debt,
+            imf_vintage="WEO:2025-04",
+        )
+        by_iso = {c["iso3"]: c["latest"] for c in payload["countries"]}
+        # CHN uses IMF WEO capped at <= latest_year (2025), NOT 2029 forecast
+        self.assertAlmostEqual(by_iso["CHN"]["debt_gdp"], 96.3, places=1)
+        self.assertEqual(by_iso["CHN"]["year_debt_gdp"], 2025)
+        self.assertEqual(by_iso["CHN"]["debt_source"], "IMF WEO")
+        # JPN uses IMF WEO latest valid <= 2025 (2024, skipping NA 2025 & 2028)
+        self.assertAlmostEqual(by_iso["JPN"]["debt_gdp"], 236.7, places=1)
+        self.assertEqual(by_iso["JPN"]["year_debt_gdp"], 2024)
+        # USA absent in mock IMF falls back cleanly to World Bank
+        self.assertAlmostEqual(by_iso["USA"]["debt_gdp"], 115.8, places=1)
+        self.assertEqual(by_iso["USA"]["debt_source"], "World Bank")
+        self.assertIn("IMF WEO:2025-04", payload["source"])
 
 
 class TestCnProvincesOutput(unittest.TestCase):

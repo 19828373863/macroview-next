@@ -4,6 +4,8 @@
 
 const FAV_KEY = "mv_favorites_v1";
 const THEME_KEY = "mv_theme_v1";
+const ACADEMY_KEY = "mv_academy_progress_v1";
+const STUDIO_PRESETS_KEY = "mv_studio_presets_v1";
 
 class DataStore {
   constructor() {
@@ -17,6 +19,25 @@ class DataStore {
     this._opsDigestCache = null;
     this._byId = new Map();
     this._favorites = this._readFavorites();
+    this._academyProgress = this._readAcademyProgress();
+    this._studioPresets = this._readStudioPresets();
+    this._userStateListeners = new Set();
+    this._activeFetches = 0;
+    this._fetchQueue = [];
+  }
+
+  _acquireSlot() {
+    if (this._activeFetches < 4) {
+      this._activeFetches++;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => this._fetchQueue.push(resolve));
+  }
+
+  _releaseSlot() {
+    const next = this._fetchQueue.shift();
+    if (next) next();
+    else this._activeFetches--;
   }
 
   _readFavorites() {
@@ -37,6 +58,57 @@ class DataStore {
     }
   }
 
+  _readAcademyProgress() {
+    try {
+      const raw = localStorage.getItem(ACADEMY_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  _saveAcademyProgress() {
+    try {
+      localStorage.setItem(ACADEMY_KEY, JSON.stringify(this._academyProgress));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }
+
+  _readStudioPresets() {
+    try {
+      const raw = localStorage.getItem(STUDIO_PRESETS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  _saveStudioPresets() {
+    try {
+      localStorage.setItem(STUDIO_PRESETS_KEY, JSON.stringify(this._studioPresets));
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }
+
+  onUserStateChange(fn) {
+    this._userStateListeners.add(fn);
+    return () => this._userStateListeners.delete(fn);
+  }
+
+  _emitUserStateMutation(kind) {
+    for (const fn of this._userStateListeners) {
+      try {
+        fn(kind);
+      } catch {
+        // Isolate subscriber errors
+      }
+    }
+  }
+
   isFavorite(id) {
     return this._favorites.has(id);
   }
@@ -48,11 +120,78 @@ class DataStore {
       this._favorites.add(id);
     }
     this._saveFavorites();
+    this._emitUserStateMutation("favorites");
     return this._favorites.has(id);
   }
 
   getFavorites() {
     return [...this._favorites];
+  }
+
+  getAcademyProgress() {
+    return JSON.parse(JSON.stringify(this._academyProgress));
+  }
+
+  setAcademyProgress(prog) {
+    this._academyProgress = prog && typeof prog === "object" && !Array.isArray(prog) ? prog : {};
+    this._saveAcademyProgress();
+    this._emitUserStateMutation("academy_progress");
+    return this.getAcademyProgress();
+  }
+
+  getStudioPresets() {
+    return this._studioPresets.map((p) => ({ ...p }));
+  }
+
+  saveStudioPreset(preset) {
+    if (!preset || !preset.id) return this.getStudioPresets();
+    const rest = this._studioPresets.filter((p) => p.id !== preset.id);
+    this._studioPresets = [{ ...preset, updated_at: preset.updated_at || new Date().toISOString() }, ...rest].slice(0, 20);
+    this._saveStudioPresets();
+    this._emitUserStateMutation("studio_presets");
+    return this.getStudioPresets();
+  }
+
+  deleteStudioPreset(id) {
+    this._studioPresets = this._studioPresets.filter((p) => p.id !== id);
+    this._saveStudioPresets();
+    this._emitUserStateMutation("studio_presets");
+    return this.getStudioPresets();
+  }
+
+  exportUserStateSnapshot() {
+    return {
+      favorites: this.getFavorites(),
+      academy_progress: this.getAcademyProgress(),
+      studio_presets: this.getStudioPresets(),
+      theme: this.getTheme(),
+    };
+  }
+
+  applySyncedUserState(snapshot) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    if (Array.isArray(snapshot.favorites)) {
+      this._favorites = new Set(snapshot.favorites.filter((x) => typeof x === "string" && x));
+      this._saveFavorites();
+    }
+    if (snapshot.academy_progress && typeof snapshot.academy_progress === "object" && !Array.isArray(snapshot.academy_progress)) {
+      this._academyProgress = snapshot.academy_progress;
+      this._saveAcademyProgress();
+    }
+    if (Array.isArray(snapshot.studio_presets)) {
+      this._studioPresets = snapshot.studio_presets.slice(0, 20);
+      this._saveStudioPresets();
+    }
+    if (snapshot.theme === "light" || snapshot.theme === "dark") {
+      try {
+        localStorage.setItem(THEME_KEY, snapshot.theme);
+      } catch {
+        // Ignore
+      }
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("mv-user-state-sync", { detail: this.exportUserStateSnapshot() }));
+    }
   }
 
   getTheme() {
@@ -68,22 +207,30 @@ class DataStore {
     return "light";
   }
 
-  setTheme(theme) {
+  setTheme(theme, opts = {}) {
     const val = theme === "dark" ? "dark" : "light";
     try {
       localStorage.setItem(THEME_KEY, val);
     } catch {
       // Ignore
     }
+    if (!opts.silent) {
+      this._emitUserStateMutation("theme");
+    }
     return val;
   }
 
   async _fetchJson(url) {
-    const res = await fetch(url, { cache: "no-cache" });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} (${url})`);
+    await this._acquireSlot();
+    try {
+      const res = await fetch(url, { cache: "no-cache" });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} (${url})`);
+      }
+      return await res.json();
+    } finally {
+      this._releaseSlot();
     }
-    return res.json();
   }
 
   async loadManifest(force = false) {

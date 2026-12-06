@@ -4,6 +4,8 @@
  */
 import { computeRangeCutoff, formatNum, parseIsoDate } from "../analytics.js";
 import { renderTimeSeriesChart } from "../charts.js";
+import { icon } from "../icons.js";
+import { bindCollapsibleRail, syncGlidersIn } from "../motion.js";
 import { store } from "../store.js";
 
 const STUDIO_COLORS = ["#2563eb", "#d94848", "#0d9488", "#6366f1", "#ca8a04", "#64748b"];
@@ -327,42 +329,61 @@ export async function mountStudioView(container, ctx, routeState = {}) {
       ${STUDIO_TEMPLATES.map((t) => `<button type="button" class="mv-preset-chip" data-tpl="${t.key}">${t.label}</button>`).join("")}
     </div>
 
-    <div class="mv-studio-layout mv-fade-in">
+    <div class="mv-workspace-shell mv-workspace-wide mv-fade-in" id="studioShell">
       <!-- Left Config Panel -->
-      <aside class="mv-card mv-studio-panel">
-        <div class="mv-studio-block">
-          <h3 class="mv-studio-heading">1. 组合序列（最多 4 条）</h3>
-          <div style="display:flex;gap:6px">
-            <select id="selAddSeries" class="mv-select" style="flex:1;min-width:0">
-              ${indicators.map((i) => `<option value="${i.id}">${i.name} (${i.unit})</option>`).join("")}
-            </select>
-            <button type="button" id="btnAddSeries" class="mv-btn mv-btn-primary">+ 添加</button>
-          </div>
-          <div id="studioSeriesList" class="mv-studio-list"></div>
+      <aside class="mv-vrail">
+        <div class="mv-rail-head">
+          <span class="mv-rail-title">STUDIO · CONFIG</span>
+          <button type="button" class="mv-rail-toggle" data-rail-toggle aria-expanded="true"></button>
         </div>
+        <div class="mv-vrail-body" id="studioRailBody">
+          <details class="mv-rail-acc" open>
+            <summary><span>01 · 组合序列（最多 4 条）</span><span class="mv-drawer-caret">▾</span></summary>
+            <div class="mv-studio-block" style="padding-top:8px">
+              <div style="display:flex;gap:6px">
+                <select id="selAddSeries" class="mv-select" style="flex:1;min-width:0">
+                  ${indicators.map((i) => `<option value="${i.id}">${i.name} (${i.unit})</option>`).join("")}
+                </select>
+                <button type="button" id="btnAddSeries" class="mv-btn mv-btn-primary">+ 添加</button>
+              </div>
+              <div id="studioSeriesList" class="mv-studio-list"></div>
+            </div>
+          </details>
 
-        <div class="mv-studio-block">
-          <h3 class="mv-studio-heading">2. 出版级海报标题与风格</h3>
-          <input id="inpStudioTitle" type="text" class="mv-input" style="width:100%" value="${state.title.replace(/"/g, "&quot;")}" placeholder="主标题" />
-          <input id="inpStudioSub" type="text" class="mv-input" style="width:100%;margin-top:6px" value="${state.subtitle.replace(/"/g, "&quot;")}" placeholder="副标题 / 轴说明" />
-          <div class="mv-seg" id="posterThemeSeg" style="margin-top:6px;width:100%">
-            ${Object.values(POSTER_THEMES)
-              .map(
-                (pt) =>
-                  `<button type="button" class="mv-seg-btn ${pt.key === state.posterTheme ? "active" : ""}" data-ptheme="${pt.key}" style="flex:1;font-size:11px;padding:5px 4px">${pt.label.split(" ")[0]}</button>`
-              )
-              .join("")}
-          </div>
-        </div>
+          <details class="mv-rail-acc" id="studioStyleAcc">
+            <summary><span>02 · 海报标题与出版风格</span><span class="mv-drawer-caret">▾</span></summary>
+            <div class="mv-studio-block" style="padding-top:8px">
+              <input id="inpStudioTitle" type="text" class="mv-input" style="width:100%" value="${state.title.replace(/"/g, "&quot;")}" placeholder="主标题" />
+              <input id="inpStudioSub" type="text" class="mv-input" style="width:100%;margin-top:6px" value="${state.subtitle.replace(/"/g, "&quot;")}" placeholder="副标题 / 轴说明" />
+              <div class="mv-seg" id="posterThemeSeg" style="margin-top:6px;width:100%">
+                ${Object.values(POSTER_THEMES)
+                  .map(
+                    (pt) =>
+                      `<button type="button" class="mv-seg-btn ${pt.key === state.posterTheme ? "active" : ""}" data-ptheme="${pt.key}" style="flex:1;font-size:11px;padding:5px 4px">${pt.label.split(" ")[0]}</button>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+          </details>
 
-        <div class="mv-studio-block">
-          <h3 class="mv-studio-heading">3. 政策与历史事件标注线</h3>
-          <div id="studioEventChecks" class="mv-event-chips"></div>
-          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-            <input id="inpCustomEvDate" type="date" class="mv-input num" style="flex:1;min-width:120px" />
-            <input id="inpCustomEvLabel" type="text" class="mv-input" style="flex:1;min-width:100px" placeholder="事件短标签" maxlength="16" />
-            <button type="button" id="btnAddCustomEv" class="mv-btn mv-btn-sm">+ 标注</button>
-          </div>
+          <details class="mv-rail-acc">
+            <summary><span>03 · 政策与历史事件标注线</span><span class="mv-drawer-caret">▾</span></summary>
+            <div class="mv-studio-block" style="padding-top:8px">
+              <div id="studioEventChecks" class="mv-event-chips"></div>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+                <input id="inpCustomEvDate" type="date" class="mv-input num" style="flex:1;min-width:120px" />
+                <input id="inpCustomEvLabel" type="text" class="mv-input" style="flex:1;min-width:100px" placeholder="事件短标签" maxlength="16" />
+                <button type="button" id="btnAddCustomEv" class="mv-btn mv-btn-sm">+ 标注</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="mv-rail-acc" id="studioSavedAcc">
+            <summary><span>04 · 我的云端方案</span><span class="mv-drawer-caret">▾</span></summary>
+            <div class="mv-studio-block" style="padding-top:8px">
+              <div id="studioSavedList" class="mv-studio-saved-list"></div>
+            </div>
+          </details>
         </div>
       </aside>
 
@@ -380,8 +401,9 @@ export async function mountStudioView(container, ctx, routeState = {}) {
             <label class="mv-btn mv-btn-sm" style="cursor:pointer">
               <input id="chkStudioRec" type="checkbox" ${state.showRecessions ? "checked" : ""} style="margin:0" /> 衰退带
             </label>
-            <button type="button" id="btnShareStudio" class="mv-btn mv-btn-sm">🔗 复制分享链接</button>
-            <button type="button" id="btnExportStudioPng" class="mv-btn mv-btn-primary">🖼 导出 2x 出版级海报</button>
+            <button type="button" id="btnSaveStudioPreset" class="mv-btn mv-btn-sm">${icon("save", 13)} 保存方案</button>
+            <button type="button" id="btnShareStudio" class="mv-btn mv-btn-sm">${icon("link", 13)} 复制分享链接</button>
+            <button type="button" id="btnExportStudioPng" class="mv-btn mv-btn-primary">${icon("image", 13)} 导出 2× 海报</button>
           </div>
         </div>
 
@@ -402,6 +424,11 @@ export async function mountStudioView(container, ctx, routeState = {}) {
   const eventChecksEl = container.querySelector("#studioEventChecks");
   const studioCanvas = container.querySelector("#studioCanvas");
   const studioTooltip = container.querySelector("#studioTooltip");
+  bindCollapsibleRail(container.querySelector("#studioShell"), "studio");
+  container.querySelector("#studioStyleAcc")?.addEventListener("toggle", () => {
+    requestAnimationFrame(() => syncGlidersIn(container));
+  });
+  requestAnimationFrame(() => syncGlidersIn(container));
 
   const renderControls = () => {
     seriesListEl.innerHTML = state.items
@@ -414,7 +441,7 @@ export async function mountStudioView(container, ctx, routeState = {}) {
                 <input type="checkbox" data-act="vis" ${item.visible ? "checked" : ""} />
                 <span class="mv-tree-item-name" style="font-weight:600;font-size:12.5px">${meta?.name || item.id}</span>
               </label>
-              <button type="button" class="mv-icon-btn" style="width:24px;height:24px;font-size:12px" data-act="rm" aria-label="移除">✕</button>
+              <button type="button" class="mv-icon-btn" style="min-inline-size:24px;min-block-size:24px;padding:2px" data-act="rm" aria-label="移除">${icon("close", 12)}</button>
             </div>
             <div class="mv-studio-row-opts">
               <input type="color" value="${item.color}" data-act="color" style="width:26px;height:24px;border:0;background:transparent;cursor:pointer" />
@@ -495,6 +522,87 @@ export async function mountStudioView(container, ctx, routeState = {}) {
   };
 
   // Event bindings
+  const savedListEl = container.querySelector("#studioSavedList");
+  const renderSavedPresets = () => {
+    if (!savedListEl) return;
+    const list = store.getStudioPresets();
+    if (!list.length) {
+      savedListEl.innerHTML = `<div class="mv-muted" style="font-size:0.75rem;padding:4px 2px">暂无已存方案，点击右上角「保存方案」可本地保存并在登录后自动云同步。</div>`;
+      return;
+    }
+    savedListEl.innerHTML = list
+      .map(
+        (p) => `
+          <div class="mv-studio-saved-row" data-pid="${p.id}">
+            <button type="button" class="mv-studio-saved-load" data-load-preset="${p.id}" title="${(p.title || "").replace(/"/g, "&quot;")}">
+              <span>${p.title || "未命名方案"}</span>
+              <span class="mv-muted mono">${(p.items || []).length} 条 · ${p.range || "5Y"}</span>
+            </button>
+            <button type="button" class="mv-icon-btn" data-del-preset="${p.id}" aria-label="删除方案" title="删除方案">${icon("trash", 12)}</button>
+          </div>
+        `
+      )
+      .join("");
+  };
+  renderSavedPresets();
+
+  container.querySelector("#btnSaveStudioPreset")?.addEventListener("click", () => {
+    if (!state.items.length) {
+      ctx.toast("请先至少添加 1 条指标序列");
+      return;
+    }
+    const preset = {
+      id: `st_${Date.now().toString(36)}`,
+      title: (state.title || "自定义宏观画布").trim().slice(0, 60),
+      subtitle: (state.subtitle || "").trim().slice(0, 100),
+      range: state.range,
+      posterTheme: state.posterTheme,
+      showRecessions: Boolean(state.showRecessions),
+      items: state.items.map((x) => ({ ...x })),
+      events: state.events.map((e) => ({ ...e })),
+      updated_at: new Date().toISOString(),
+    };
+    store.saveStudioPreset(preset);
+    renderSavedPresets();
+    const acc = container.querySelector("#studioSavedAcc");
+    if (acc) acc.open = true;
+    ctx.toast("已保存至「我的云端方案」");
+  });
+
+  savedListEl?.addEventListener("click", (e) => {
+    const delBtn = e.target.closest("[data-del-preset]");
+    if (delBtn) {
+      store.deleteStudioPreset(delBtn.dataset.delPreset);
+      renderSavedPresets();
+      ctx.toast("已删除该方案");
+      return;
+    }
+    const loadBtn = e.target.closest("[data-load-preset]");
+    if (!loadBtn) return;
+    const preset = store.getStudioPresets().find((p) => p.id === loadBtn.dataset.loadPreset);
+    if (!preset) return;
+    state.title = preset.title || state.title;
+    state.subtitle = preset.subtitle || "";
+    state.range = preset.range || "5Y";
+    state.posterTheme = POSTER_THEMES[preset.posterTheme] ? preset.posterTheme : state.posterTheme;
+    state.showRecessions = Boolean(preset.showRecessions);
+    state.items = (preset.items || []).map((x) => ({ ...x }));
+    if (Array.isArray(preset.events) && preset.events.length) {
+      state.events = preset.events.map((ev) => ({ ...ev }));
+    }
+    container.querySelector("#inpStudioTitle").value = state.title;
+    container.querySelector("#inpStudioSub").value = state.subtitle;
+    container.querySelector("#previewTitle").textContent = state.title;
+    container.querySelector("#previewSub").textContent = state.subtitle;
+    container.querySelector("#chkStudioRec").checked = state.showRecessions;
+    container.querySelectorAll("#studioRangeSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.srange === state.range));
+    container.querySelectorAll("#posterThemeSeg .mv-seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.ptheme === state.posterTheme));
+    container.querySelector("#posterThemeHint").textContent = `当前导出风格：${POSTER_THEMES[state.posterTheme].label}`;
+    renderControls();
+    renderChart();
+    ctx.toast(`已载入方案：${state.title}`);
+  });
+
   container.querySelector("#studioTemplates").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-tpl]");
     if (!btn) return;

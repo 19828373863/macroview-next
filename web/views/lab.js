@@ -1,10 +1,10 @@
 /**
  * View 5: Macro Analysis Lab v2.0 — 4 Institutional Research Desks (11 Models)
  *
- * Desk 1 (cycle):       🧭 周期与脉冲  — China Credit Impulse | CN-US 3-Pillar Momentum | 20Y Empirical Clock Playbook
- * Desk 2 (centralbank): 🏛 央行与流动性 — Fed WALCL & Taylor Rule | 5 Central Banks & Real Rates | US-CN Yield Curves
- * Desk 3 (stress):      🛡️ 衰退与压力  — Sahm Rule & Recession Radar | 6-Factor Global Financial Stress | China 3 Scissors
- * Desk 4 (quant):       🔬 量化与情景  — Macro Shock Simulator (OLS) | Historical Analogs | Lead-Lag | 12x12 Matrix
+ * Desk 1 (cycle):       01 周期与脉冲  — China Credit Impulse | CN-US 3-Pillar Momentum | 20Y Empirical Clock Playbook
+ * Desk 2 (centralbank): 02 央行与流动性 — Fed WALCL & Taylor Rule | 5 Central Banks & Real Rates | US-CN Yield Curves
+ * Desk 3 (stress):      03 衰退与压力  — Sahm Rule & Recession Radar | 6-Factor Global Financial Stress | China 3 Scissors
+ * Desk 4 (quant):       04 量化与情景  — Macro Shock Simulator (OLS) | Historical Analogs | Lead-Lag | 12x12 Matrix
  */
 import {
   alignSeriesWindow,
@@ -37,12 +37,13 @@ import {
   renderYieldCurveChart,
 } from "../charts.js";
 import { renderModelGuideCard } from "../knowledge.js";
+import { animateStageSwap, bindCollapsibleRail, syncGlidersIn } from "../motion.js";
 import { store, syncUrlState } from "../store.js";
 
 const DESKS = [
   {
     key: "cycle",
-    label: "🧭 周期与脉冲",
+    label: "01 周期与脉冲",
     subs: [
       { key: "credit", label: "中国信贷脉冲", guide: "model_credit_impulse" },
       { key: "momentum", label: "中美三支柱景气", guide: "cycle_clock" },
@@ -52,7 +53,7 @@ const DESKS = [
   },
   {
     key: "centralbank",
-    label: "🏛 央行与流动性",
+    label: "02 央行与流动性",
     subs: [
       { key: "fed", label: "联储 WALCL 与泰勒规则", guide: "model_fed_liquidity" },
       { key: "realrate", label: "五大央行与实际利率", guide: "real_rate" },
@@ -61,7 +62,7 @@ const DESKS = [
   },
   {
     key: "stress",
-    label: "🛡️ 衰退与压力",
+    label: "03 衰退与压力",
     subs: [
       { key: "recession", label: "萨姆规则与衰退雷达", guide: "recession_radar" },
       { key: "fstress", label: "6因子金融压力", guide: "stress_curve" },
@@ -71,7 +72,7 @@ const DESKS = [
   },
   {
     key: "quant",
-    label: "🔬 量化与情景",
+    label: "04 量化与情景",
     subs: [
       { key: "shock", label: "宏观冲击模拟器", guide: "model_shock_simulator" },
       { key: "analog", label: "历史相似周期", guide: "historical_analog" },
@@ -142,6 +143,9 @@ const ANALOG_PROFILES = {
 
 const ANALOG_TARGETS = [
   { id: "us_sp500", label: "标普 500", unit: "%" },
+  { id: "cn_csi300", label: "沪深 300", unit: "%" },
+  { id: "hk_hsi", label: "恒生指数", unit: "%" },
+  { id: "global_gold", label: "伦敦黄金", unit: "%" },
   { id: "us_10y_yield", label: "美债 10Y", unit: "pct" },
   { id: "cn_10y_yield", label: "中债 10Y", unit: "pct" },
   { id: "us_usdcny", label: "美元兑人民币", unit: "%" },
@@ -151,10 +155,10 @@ const ANALOG_TARGETS = [
 ];
 
 const SHOCK_SCENARIOS = [
-  { key: "hawkish_oil", label: "🔥 2022 鹰派加息+油价冲击", fedBp: 150, oilPct: 35, creditSigma: -0.5, vixPts: 10 },
-  { key: "cn_easing", label: "🇨🇳 中国强力宽信用", fedBp: -25, oilPct: 10, creditSigma: 1.5, vixPts: -4 },
-  { key: "risk_off", label: "⚡ 全球避险 VIX 飙升", fedBp: -50, oilPct: -20, creditSigma: 0.0, vixPts: 18 },
-  { key: "soft_cut", label: "🕊️ 美联储预防式降息", fedBp: -100, oilPct: -5, creditSigma: 0.5, vixPts: -5 },
+  { key: "hawkish_oil", label: "2022 鹰派加息+油价冲击", fedBp: 150, oilPct: 35, creditSigma: -0.5, vixPts: 10 },
+  { key: "cn_easing", label: "中国宽信用扩张情景", fedBp: -25, oilPct: 10, creditSigma: 1.5, vixPts: -4 },
+  { key: "risk_off", label: "全球避险 VIX 飙升", fedBp: -50, oilPct: -20, creditSigma: 0.0, vixPts: 18 },
+  { key: "soft_cut", label: "美联储预防式降息", fedBp: -100, oilPct: -5, creditSigma: 0.5, vixPts: -5 },
 ];
 
 function shiftYm(ym, delta) {
@@ -213,23 +217,55 @@ export async function mountLabView(container, ctx, routeState) {
   };
 
   container.innerHTML = `
-    <div class="mv-desk-nav">
-      <div class="mv-seg" id="labDeskSeg">
-        ${DESKS.map((d) => `<button type="button" class="mv-seg-btn ${d.key === activeDesk ? "active" : ""}" data-desk="${d.key}">${d.label}</button>`).join("")}
+    <div class="mv-workspace-shell" id="labShell">
+      <aside class="mv-vrail" aria-label="机构分析模型目录">
+        <div class="mv-rail-head">
+          <span class="mv-rail-title">MODELS · ${DESKS.reduce((acc, d) => acc + d.subs.length, 0)}</span>
+          <button type="button" class="mv-rail-toggle" data-rail-toggle aria-expanded="true"></button>
+        </div>
+        <div class="mv-vrail-body" id="labRailNav">
+          ${DESKS.map(
+            (d) => `
+            <details class="mv-rail-acc" name="lab-desk-acc" data-desk-group="${d.key}" ${d.key === activeDesk ? "open" : ""}>
+              <summary>
+                <span>${d.label}</span>
+                <span class="mono mv-muted" style="font-size:0.7rem">${d.subs.length} <span class="mv-drawer-caret">▾</span></span>
+              </summary>
+              <nav class="mv-vnav" style="margin-top:4px">
+                ${d.subs
+                  .map(
+                    (s) =>
+                      `<button type="button" class="mv-vnav-btn ${d.key === activeDesk && s.key === activeSub ? "active" : ""}" data-desk="${d.key}" data-sub="${s.key}"><span>${s.label}</span></button>`
+                  )
+                  .join("")}
+              </nav>
+            </details>`
+          ).join("")}
+        </div>
+      </aside>
+      <div style="min-width:0">
+        <div class="mv-stage-bar">
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+            <span id="labCrumbDesk" class="mono mv-muted" style="font-size:0.74rem"></span>
+            <span class="mv-muted">/</span>
+            <strong id="labCrumbSub" style="font-size:0.9rem"></strong>
+          </div>
+          <div class="mv-btn-group">
+            <span class="mv-muted mono mv-hide-xs" style="font-size:0.72rem">${indicators.length} OFFICIAL SERIES</span>
+            <button type="button" id="btnLabGuide" class="mv-btn mv-btn-sm">当前模型原理 (?)</button>
+          </div>
+        </div>
+        <div id="labRoot" class="mv-fade-in">
+          <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载机构级宏观研报台…</p></div>
+        </div>
       </div>
-      <button type="button" id="btnLabGuide" class="mv-btn mv-btn-sm">📖 当前模型原理 (?)</button>
-    </div>
-    <div class="mv-desk-subnav">
-      <div class="mv-seg" id="labSubSeg"></div>
-      <span id="labDeskHint" class="mv-muted" style="font-size:12px">13 大机构级分析模型 · 100 项官方实盘计算</span>
-    </div>
-    <div id="labRoot" class="mv-fade-in">
-      <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载机构级宏观研报台…</p></div>
     </div>
   `;
 
+  const labShell = container.querySelector("#labShell");
+  const labRailNav = container.querySelector("#labRailNav");
   const labRoot = container.querySelector("#labRoot");
-  const labSubSeg = container.querySelector("#labSubSeg");
+  bindCollapsibleRail(labShell, "lab");
 
   const getCurrentGuideKey = () => {
     const desk = DESKS.find((d) => d.key === activeDesk);
@@ -237,15 +273,19 @@ export async function mountLabView(container, ctx, routeState) {
     return sub?.guide || "model_credit_impulse";
   };
 
-  const renderSubNav = () => {
+  const syncLabRailUi = () => {
     const desk = DESKS.find((d) => d.key === activeDesk) || DESKS[0];
     if (!desk.subs.some((s) => s.key === activeSub)) activeSub = desk.subs[0].key;
-    labSubSeg.innerHTML = desk.subs
-      .map(
-        (s) =>
-          `<button type="button" class="mv-seg-btn ${s.key === activeSub ? "active" : ""}" data-sub="${s.key}">${s.label}</button>`
-      )
-      .join("");
+    const sub = desk.subs.find((s) => s.key === activeSub) || desk.subs[0];
+    container.querySelector("#labCrumbDesk").textContent = desk.label;
+    container.querySelector("#labCrumbSub").textContent = sub.label;
+    labRailNav.querySelectorAll("details[data-desk-group]").forEach((det) => {
+      if (det.dataset.deskGroup === activeDesk && !det.open) det.open = true;
+    });
+    labRailNav.querySelectorAll(".mv-vnav-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.desk === activeDesk && b.dataset.sub === activeSub);
+    });
+    requestAnimationFrame(() => syncGlidersIn(labShell));
   };
 
   // ==================== DESK 1.1: CHINA CREDIT IMPULSE ====================
@@ -254,6 +294,8 @@ export async function mountLabView(container, ctx, routeState) {
     labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在计算中国 12M 滚动信贷脉冲与领先平移相关…</p></div>`;
     const targets = [
       { id: "global_copper", label: "全球铜价同比 (%)", transform: "yoy", unitOverride: "%" },
+      { id: "cn_csi300", label: "沪深 300 同比 (%)", transform: "yoy", unitOverride: "%" },
+      { id: "hk_hsi", label: "恒生指数同比 (%)", transform: "yoy", unitOverride: "%" },
       { id: "cn_ind_yoy", label: "中国工业增加值同比", transform: "raw" },
       { id: "cn_ppi_yoy", label: "中国 PPI 同比", transform: "raw" },
       { id: "cn_pmi_mfg", label: "中国制造业 PMI", transform: "raw" },
@@ -301,24 +343,23 @@ export async function mountLabView(container, ctx, routeState) {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <h2>中国信贷脉冲（提前平移）vs 实体/商品周期验证</h2>
-              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_credit_impulse">📖 原理</button>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_credit_impulse">原理</button>
             </div>
             <div id="ciLegend"></div>
           </div>
           <div class="mv-btn-group">
+            <select id="selCiTarget" class="mv-select" aria-label="右轴验证目标">
+              ${targets.map((t) => `<option value="${t.id}" ${t.id === targetId ? "selected" : ""}>右轴：${t.label}</option>`).join("")}
+            </select>
             <div class="mv-seg" id="ciLeadSeg">
               ${[0, 6, 9, 12]
-                .map((m) => `<button type="button" class="mv-seg-btn ${m === leadMonths ? "active" : ""}" data-lead="${m}">${m === 0 ? "同期 0M" : `领先 +${m}M`}</button>`)
+                .map((m) => `<button type="button" class="mv-seg-btn ${m === leadMonths ? "active" : ""}" data-lead="${m}">${m === 0 ? "同期 0M" : `+${m}M`}</button>`)
                 .join("")}
             </div>
             <div class="mv-seg" id="ciRangeSeg">
               ${["5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-cir="${r}">${r}</button>`).join("")}
             </div>
           </div>
-        </div>
-        <div class="mv-preset-bar" id="ciTgtSeg" style="margin-bottom:10px">
-          <span class="mv-muted" style="font-weight:600">右轴验证目标：</span>
-          ${targets.map((t) => `<button type="button" class="mv-preset-chip ${t.id === targetId ? "active" : ""}" data-cit="${t.id}">${t.label}</button>`).join("")}
         </div>
         <div class="mv-chart-wrap" id="ciWrap" style="height:320px">
           <canvas id="ciCanvas"></canvas>
@@ -388,11 +429,8 @@ export async function mountLabView(container, ctx, routeState) {
       labRoot.querySelectorAll("#ciRangeSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
       draw();
     });
-    labRoot.querySelector("#ciTgtSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-cit]");
-      if (!b) return;
-      targetId = b.dataset.cit;
-      labRoot.querySelectorAll("#ciTgtSeg .mv-preset-chip").forEach((x) => x.classList.toggle("active", x === b));
+    labRoot.querySelector("#selCiTarget").addEventListener("change", (e) => {
+      targetId = e.target.value;
       draw();
     });
 
@@ -467,7 +505,7 @@ export async function mountLabView(container, ctx, routeState) {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <h2>中美三支柱宏观景气合成指数（10Y 滚动 Z-Score）</h2>
-              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="cycle_clock">📖 原理</button>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="cycle_clock">原理</button>
             </div>
             ${inlineLegendHtml([
               { color: "--mv-series-1", label: "中国宏观景气合成 (σ)" },
@@ -530,10 +568,11 @@ export async function mountLabView(container, ctx, routeState) {
   // ==================== DESK 1.3: 20-YEAR EMPIRICAL MERRILL LYNCH CLOCK PLAYBOOK ====================
   const renderEmpiricalClockModel = async () => {
     clearObservers();
-    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在回测近 20 年 8 大类资产在美林四象限的实证胜率…</p></div>`;
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在回测近 20 年 11 大类资产在美林四象限的实证胜率…</p></div>`;
     const ids = [
       "us_indpro_yoy", "us_cpi_yoy", "cn_pmi_mfg", "cn_cpi_yoy",
-      "us_sp500", "us_nasdaq", "us_wti_crude", "global_brent",
+      "us_sp500", "us_nasdaq", "cn_csi300", "hk_hsi", "global_gold",
+      "us_wti_crude", "global_brent",
       "global_copper", "us_dxy_broad", "us_10y_yield", "cn_10y_yield",
     ];
     const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
@@ -551,13 +590,13 @@ export async function mountLabView(container, ctx, routeState) {
             <div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <h2>20 年实证美林时钟大类资产胜率矩阵（${pb.totalMonths} 个月真实回测）</h2>
-                <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_empirical_clock">📖 原理</button>
+                <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_empirical_clock">原理</button>
               </div>
               <span class="mv-muted">当前实盘基准月 <strong class="num">${pb.currentYm}</strong> 处于 <span class="mv-badge mv-badge-brand">${curQObj?.label || pb.currentQuad}</span>（高亮列）</span>
             </div>
             <div class="mv-seg" id="ecRegSeg">
-              <button type="button" class="mv-seg-btn ${region === "US" ? "active" : ""}" data-ecreg="US">🇺🇸 美国周期视角</button>
-              <button type="button" class="mv-seg-btn ${region === "CN" ? "active" : ""}" data-ecreg="CN">🇨🇳 中国周期视角</button>
+              <button type="button" class="mv-seg-btn ${region === "US" ? "active" : ""}" data-ecreg="US">US · 美国周期视角</button>
+              <button type="button" class="mv-seg-btn ${region === "CN" ? "active" : ""}" data-ecreg="CN">CN · 中国周期视角</button>
             </div>
           </div>
 
@@ -570,7 +609,7 @@ export async function mountLabView(container, ctx, routeState) {
                     .map(
                       (q) =>
                         `<th class="mv-clock-matrix-cell ${q.id === pb.currentQuad ? "mv-clock-matrix-active" : ""}">` +
-                        `<div>${q.label}${q.id === pb.currentQuad ? " ★" : ""}</div>` +
+                        `<div>${q.label}${q.id === pb.currentQuad ? " [当前]" : ""}</div>` +
                         `<div class="mv-muted" style="font-size:10.5px;font-weight:500">${q.desc} (N=${pb.quadCounts[q.id]})</div>` +
                         `</th>`
                     )
@@ -689,24 +728,24 @@ export async function mountLabView(container, ctx, routeState) {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <h2>美联储真实净流动性 vs 风险资产（标普 500 / 纳指）</h2>
-              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_fed_liquidity">📖 原理</button>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_fed_liquidity">原理</button>
             </div>
             <div id="fedEqLegend"></div>
           </div>
           <div class="mv-btn-group">
-            <div class="mv-seg" id="fedLiqSeg">
-              <button type="button" class="mv-seg-btn ${liqMode === "netliq" ? "active" : ""}" data-fliq="netliq" ${nl.available ? "" : "disabled"}>真实净流动性</button>
-              <button type="button" class="mv-seg-btn ${liqMode === "walcl" ? "active" : ""}" data-fliq="walcl">WALCL 总资产</button>
-              <button type="button" class="mv-seg-btn ${liqMode === "reserves" ? "active" : ""}" data-fliq="reserves" ${rv.available ? "" : "disabled"}>银行准备金</button>
-            </div>
-            <div class="mv-seg" id="fedEqSeg">
-              <button type="button" class="mv-seg-btn active" data-feq="us_nasdaq">纳斯达克</button>
-              <button type="button" class="mv-seg-btn" data-feq="us_sp500">标普 500</button>
-            </div>
+            <select id="selFedEq" class="mv-select" aria-label="右轴风险资产">
+              <option value="us_nasdaq" selected>右轴：纳斯达克</option>
+              <option value="us_sp500">右轴：标普 500</option>
+            </select>
             <div class="mv-seg" id="fedRangeSeg">
               ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-fr="${r}">${r}</button>`).join("")}
             </div>
           </div>
+        </div>
+        <div class="mv-underline-tabs" id="fedLiqSeg" style="margin-bottom:10px">
+          <button type="button" class="mv-utab ${liqMode === "netliq" ? "active" : ""}" data-fliq="netliq" ${nl.available ? "" : "disabled"}>真实净流动性 (WALCL−TGA−RRP)</button>
+          <button type="button" class="mv-utab ${liqMode === "walcl" ? "active" : ""}" data-fliq="walcl">美联储总资产 WALCL</button>
+          <button type="button" class="mv-utab ${liqMode === "reserves" ? "active" : ""}" data-fliq="reserves" ${rv.available ? "" : "disabled"}>商业银行准备金</button>
         </div>
         <div class="mv-chart-wrap" id="fedWalclWrap" style="height:295px">
           <canvas id="fedWalclCanvas"></canvas>
@@ -789,14 +828,12 @@ export async function mountLabView(container, ctx, routeState) {
       const b = e.target.closest("[data-fliq]");
       if (!b || b.disabled) return;
       liqMode = b.dataset.fliq;
-      labRoot.querySelectorAll("#fedLiqSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      labRoot.querySelectorAll("#fedLiqSeg .mv-utab").forEach((x) => x.classList.toggle("active", x === b));
+      requestAnimationFrame(() => syncGlidersIn(labRoot));
       drawAll();
     });
-    labRoot.querySelector("#fedEqSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-feq]");
-      if (!b) return;
-      eqTarget = b.dataset.feq;
-      labRoot.querySelectorAll("#fedEqSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    labRoot.querySelector("#selFedEq").addEventListener("change", (e) => {
+      eqTarget = e.target.value;
       drawAll();
     });
     labRoot.querySelector("#fedRangeSeg").addEventListener("click", (e) => {
@@ -1005,7 +1042,7 @@ export async function mountLabView(container, ctx, routeState) {
     labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载美中收益率曲线与 10Y-3M / TIPS 真实利率…</p></div>`;
     const ids = [
       "us_fed_funds", "us_2y_yield", "us_10y_yield", "us_30y_yield",
-      "cn_shibor_on", "cn_2y_yield", "cn_10y_yield",
+      "cn_shibor_on", "cn_2y_yield", "cn_10y_yield", "cn_30y_yield",
       "us_10y3m_spread", "us_real_10y_tips", "us_breakeven_10y",
     ];
     const loaded = await Promise.all(ids.map((id) => store.loadSeries(id)));
@@ -1019,9 +1056,9 @@ export async function mountLabView(container, ctx, routeState) {
     const us1y = [getValueAtOrBefore(sMap.get("us_fed_funds"), date1yAgo), getValueAtOrBefore(sMap.get("us_2y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("us_10y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("us_30y_yield"), date1yAgo)];
     const us3y = [getValueAtOrBefore(sMap.get("us_fed_funds"), date3yAgo), getValueAtOrBefore(sMap.get("us_2y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("us_10y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("us_30y_yield"), date3yAgo)];
 
-    const cnNow = [getValueAtOrBefore(sMap.get("cn_shibor_on")), getValueAtOrBefore(sMap.get("cn_2y_yield")), getValueAtOrBefore(sMap.get("cn_10y_yield")), null];
-    const cn1y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date1yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date1yAgo), null];
-    const cn3y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date3yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date3yAgo), null];
+    const cnNow = [getValueAtOrBefore(sMap.get("cn_shibor_on")), getValueAtOrBefore(sMap.get("cn_2y_yield")), getValueAtOrBefore(sMap.get("cn_10y_yield")), getValueAtOrBefore(sMap.get("cn_30y_yield"))];
+    const cn1y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date1yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date1yAgo), getValueAtOrBefore(sMap.get("cn_30y_yield"), date1yAgo)];
+    const cn3y = [getValueAtOrBefore(sMap.get("cn_shibor_on"), date3yAgo), getValueAtOrBefore(sMap.get("cn_2y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("cn_10y_yield"), date3yAgo), getValueAtOrBefore(sMap.get("cn_30y_yield"), date3yAgo)];
 
     const usDiag = diagnoseCurveShape(usNow[0], usNow[1], usNow[2]);
     const cnDiag = diagnoseCurveShape(cnNow[0], cnNow[1], cnNow[2]);
@@ -1533,7 +1570,7 @@ export async function mountLabView(container, ctx, routeState) {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <h2>交互式宏观冲击传导与情景模拟器（20Y 实证 OLS）</h2>
-              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_shock_simulator">📖 原理</button>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_shock_simulator">原理</button>
             </div>
             <span class="mv-muted">自动择优滞后阶 L∈[0,6] 月 · 拖动滑块或点击经典情景实时测算 6 大资产 ±1 SE 响应</span>
           </div>
@@ -1591,7 +1628,7 @@ export async function mountLabView(container, ctx, routeState) {
         </div>
 
         <div class="mv-banner mv-banner-warn" style="border-radius:10px;font-size:12px">
-          <strong>⚠️ 线性回归局限提示：</strong>上述预测完全基于近 20 年真实月度序列的局部线性 OLS 回归叠加（自动择优滞后阶 L∈[0,6]），不代表极端金融危机中的非线性踩踏、政策突变或跨因子高阶交互项，仅供宏观压力测试与直觉推演。
+          <strong>线性回归局限提示：</strong>上述预测完全基于近 20 年真实月度序列的局部线性 OLS 回归叠加（自动择优滞后阶 L∈[0,6]），不代表极端金融危机中的非线性踩踏、政策突变或跨因子高阶交互项，仅供宏观压力测试与直觉推演。
         </div>
       </section>
 
@@ -1752,8 +1789,8 @@ export async function mountLabView(container, ctx, routeState) {
     labRoot.innerHTML = `
       <div class="mv-radar-toolbar">
         <div class="mv-seg" id="anRegionSeg">
-          <button type="button" class="mv-seg-btn active" data-areg="us">🇺🇸 美国宏观指纹 (5维)</button>
-          <button type="button" class="mv-seg-btn" data-areg="cn">🇨🇳 中国宏观指纹 (5维)</button>
+          <button type="button" class="mv-seg-btn active" data-areg="us">US · 美国宏观指纹 (5维)</button>
+          <button type="button" class="mv-seg-btn" data-areg="cn">CN · 中国宏观指纹 (5维)</button>
         </div>
         <span id="anAnchorInfo" class="mv-muted num">正在扫描全历史 Z-Score 相似度…</span>
       </div>
@@ -1766,9 +1803,9 @@ export async function mountLabView(container, ctx, routeState) {
             <h2>历史相似期后 12 个月真实资产演变回放（T+0 → T+12M）</h2>
             <div id="anPathLegend"></div>
           </div>
-          <div class="mv-seg" id="anTargetSeg">
-            ${ANALOG_TARGETS.map((t) => `<button type="button" class="mv-seg-btn ${t.id === targetId ? "active" : ""}" data-atgt="${t.id}">${t.label}</button>`).join("")}
-          </div>
+          <select id="selAnTarget" class="mv-select" aria-label="回放资产目标">
+            ${ANALOG_TARGETS.map((t) => `<option value="${t.id}" ${t.id === targetId ? "selected" : ""}>资产回放：${t.label}</option>`).join("")}
+          </select>
         </div>
         <div id="anOutcomeSummary" class="mv-guide-summary-banner" style="margin-bottom:10px">—</div>
         <div class="mv-chart-wrap" id="anCanvasWrap" style="height:310px">
@@ -1855,14 +1892,12 @@ export async function mountLabView(container, ctx, routeState) {
       regionKey = b.dataset.areg;
       targetId = ANALOG_PROFILES[regionKey].defaultTarget;
       labRoot.querySelectorAll("#anRegionSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-      labRoot.querySelectorAll("#anTargetSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.atgt === targetId));
+      const selAn = labRoot.querySelector("#selAnTarget");
+      if (selAn) selAn.value = targetId;
       runAnalog();
     });
-    labRoot.querySelector("#anTargetSeg").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-atgt]");
-      if (!b) return;
-      targetId = b.dataset.atgt;
-      labRoot.querySelectorAll("#anTargetSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    labRoot.querySelector("#selAnTarget").addEventListener("change", (e) => {
+      targetId = e.target.value;
       runAnalog();
     });
 
@@ -2089,7 +2124,7 @@ export async function mountLabView(container, ctx, routeState) {
           <div class="mv-muted" style="margin-top:3px">呈现${str}${dir}；若存在数月传导时滞，建议点击右侧测领先-滞后关系。</div>
         </div>
         <div class="mv-btn-group">
-          <button type="button" class="mv-btn mv-btn-sm" id="btnMxExp">📊 去数据浏览器双轴对比</button>
+          <button type="button" class="mv-btn mv-btn-sm" id="btnMxExp">数据浏览器双轴对比 →</button>
           <button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnMxLL">⏱ 测领先-滞后时滞</button>
         </div>
       `;
@@ -2202,7 +2237,7 @@ export async function mountLabView(container, ctx, routeState) {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <h2>全球 10 大 G10+EM 币种对美元强弱矩阵（统一口径）</h2>
-              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_fx_commodity_radar">📖 原理</button>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_fx_commodity_radar">原理</button>
             </div>
             <span class="mv-muted">已全部换算为相对美元涨跌幅：正值（暖红）= 该货币升值，负值（青绿）= 贬值 · 点击任意行直达数据浏览器</span>
           </div>
@@ -2416,7 +2451,7 @@ export async function mountLabView(container, ctx, routeState) {
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <h2>北上广深一线四城二手房价格同比周期（100 荣枯线）</h2>
-              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_cn_property_trade">📖 原理</button>
+              <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_cn_property_trade">原理</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
               <span class="mv-badge num">一线四城均值 ${formatNum(prop.avgLatest, 1)}</span>
@@ -2538,11 +2573,8 @@ export async function mountLabView(container, ctx, routeState) {
   };
 
   // ==================== DESK & SUB-MODEL ROUTER ====================
-  const renderActive = async () => {
-    container.querySelectorAll("#labDeskSeg .mv-seg-btn").forEach((b) =>
-      b.classList.toggle("active", b.dataset.desk === activeDesk)
-    );
-    renderSubNav();
+  const renderActive = async (animate = false) => {
+    syncLabRailUi();
     syncUrlState({
       view: "lab",
       tab: activeSub,
@@ -2565,27 +2597,30 @@ export async function mountLabView(container, ctx, routeState) {
     else if (activeSub === "analog") await renderAnalogModel();
     else if (activeSub === "leadlag") await renderLeadLagModel();
     else if (activeSub === "matrix") await renderMatrixModel();
+
+    requestAnimationFrame(() => syncGlidersIn(labRoot));
+    if (animate) animateStageSwap(labRoot);
   };
 
-  container.querySelector("#labDeskSeg").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-desk]");
-    if (!btn) return;
-    activeDesk = btn.dataset.desk;
-    const desk = DESKS.find((d) => d.key === activeDesk);
-    activeSub = desk?.subs[0]?.key || "credit";
-    renderActive();
-  });
+  labRailNav.addEventListener("toggle", () => {
+    requestAnimationFrame(() => syncGlidersIn(labShell));
+  }, true);
 
-  labSubSeg.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-sub]");
+  labRailNav.addEventListener("click", (e) => {
+    const btn = e.target.closest(".mv-vnav-btn");
     if (!btn) return;
+    if (btn.dataset.desk === activeDesk && btn.dataset.sub === activeSub) return;
+    activeDesk = btn.dataset.desk;
     activeSub = btn.dataset.sub;
-    renderActive();
+    renderActive(true);
   });
 
   labRoot.addEventListener("click", (e) => {
     const gbtn = e.target.closest("[data-open-guide]");
     if (gbtn) ctx.openKnowledge(gbtn.dataset.openGuide);
+    if (e.target.closest(".mv-seg-btn")) {
+      requestAnimationFrame(() => syncGlidersIn(labRoot));
+    }
   });
 
   container.querySelector("#btnLabGuide").addEventListener("click", () => ctx.openKnowledge(getCurrentGuideKey()));

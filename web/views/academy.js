@@ -1,14 +1,14 @@
 /**
- * View 6: Macro Academy (「🎓 宏观学院」)
+ * View 6: Macro Academy (宏观学院)
  * 6 interactive real-data macro courses with live indicator KPI cards, mini Canvas trend charts,
  * causal transmission chains, direct Lab/Explorer jumps, and 18 interactive quizzes (3 per course)
  * with instant explanations & localStorage progress/mastery tracking.
  */
 import { alignSeriesWindow, formatDelta, formatNum, freqLabel } from "../analytics.js";
 import { renderTimeSeriesChart } from "../charts.js";
+import { icon } from "../icons.js";
+import { animateStageSwap, bindCollapsibleRail, syncGlidersIn } from "../motion.js";
 import { store, syncUrlState } from "../store.js";
-
-const PROGRESS_KEY = "mv_academy_progress_v1";
 
 const COURSES = [
   {
@@ -322,21 +322,11 @@ const COURSES = [
 ];
 
 function loadProgress() {
-  try {
-    const raw = localStorage.getItem(PROGRESS_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return typeof parsed === "object" && parsed !== null ? parsed : {};
-  } catch {
-    return {};
-  }
+  return store.getAcademyProgress();
 }
 
 function saveProgress(prog) {
-  try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(prog));
-  } catch {
-    // ignore storage errors
-  }
+  store.setAcademyProgress(prog);
 }
 
 export async function mountAcademyView(container, ctx, routeState = {}) {
@@ -374,48 +364,52 @@ export async function mountAcademyView(container, ctx, routeState = {}) {
   };
 
   container.innerHTML = `
-    <section class="mv-academy-hero mv-fade-in">
-      <div>
-        <div class="mv-masthead-kicker"><span>🎓 MACROVIEW ACADEMY · 实时数据实战教材</span></div>
-        <h1 class="mv-masthead-headline" style="font-size:clamp(18px,2vw,23px)">边看 ${indCount} 项实盘数据，边掌握华尔街与央行机构级宏观分析框架</h1>
-        <p class="mv-masthead-sub">6 门专题课 · 真实指标实时注入 · 18 道概念实战自测题（进度自动保存于本地）</p>
-      </div>
-      <div class="mv-masthead-right">
-        <span id="acadProgressPill" class="mv-masthead-stat num">已完成 0 / 6 课 · 测验掌握度 0%</span>
-        <button type="button" id="btnAcadReset" class="mv-glass-btn">↺ 重置学习进度</button>
-      </div>
-    </section>
+    <div class="mv-workspace-shell mv-fade-in" id="acadShell">
+      <aside class="mv-vrail" aria-label="宏观学院课程目录">
+        <div class="mv-rail-head">
+          <span class="mv-rail-title">ACADEMY · 06</span>
+          <button type="button" class="mv-rail-toggle" data-rail-toggle aria-expanded="true"></button>
+        </div>
+        <div class="mv-vrail-body">
+          <nav class="mv-vnav" id="acadCourseGrid"></nav>
+          <div class="mv-rail-section" style="display:flex;flex-direction:column;gap:6px">
+            <span id="acadProgressPill" class="mv-regime-stat">已完成 0 / 6 课 · 掌握度 0%</span>
+            <button type="button" id="btnAcadReset" class="mv-btn mv-btn-sm" style="justify-content:center">↺ 重置进度</button>
+          </div>
+        </div>
+      </aside>
 
-    <section class="mv-course-grid mv-fade-in" id="acadCourseGrid"></section>
-
-    <section id="acadLessonHost" class="mv-fade-in"></section>
+      <div style="min-width:0">
+        <section id="acadLessonHost" class="mv-fade-in"></section>
+      </div>
+    </div>
   `;
 
+  const acadShell = container.querySelector("#acadShell");
   const progressPill = container.querySelector("#acadProgressPill");
   const courseGrid = container.querySelector("#acadCourseGrid");
   const lessonHost = container.querySelector("#acadLessonHost");
+  bindCollapsibleRail(acadShell, "academy");
 
   const renderProgressAndTabs = () => {
     const gp = getGlobalProgress();
-    progressPill.textContent = `已完成 ${gp.doneCourses} / ${gp.totalCourses} 课 · 测验掌握度 ${gp.masteryPct}% (${gp.totalCorrect}/${gp.totalQ})`;
+    progressPill.textContent = `已完成 ${gp.doneCourses}/${gp.totalCourses} 课 · 掌握度 ${gp.masteryPct}% (${gp.totalCorrect}/${gp.totalQ})`;
 
     courseGrid.innerHTML = COURSES.map((c) => {
       const st = getCourseStats(c);
       const badge = st.done
-        ? `<span class="mv-badge mv-lamp-safe num">✓ ${st.correct}/${st.total}</span>`
+        ? `<span class="mv-badge mv-lamp-safe num">${st.correct}/${st.total}</span>`
         : st.answered > 0
-        ? `<span class="mv-badge mv-lamp-watch num">进行中 ${st.answered}/${st.total}</span>`
-        : `<span class="mv-badge num">第 ${c.num} 课</span>`;
+        ? `<span class="mv-badge mv-lamp-watch num">${st.answered}/${st.total}</span>`
+        : `<span class="mv-badge num">${String(c.num).padStart(2, "0")}</span>`;
       return `
-        <button type="button" class="mv-course-tab ${c.id === activeCourseId ? "active" : ""}" data-cid="${c.id}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px">
-            <strong style="font-size:13.5px">${c.num}. ${c.title}</strong>
-            ${badge}
-          </div>
-          <div class="mv-muted" style="font-size:12px;line-height:1.45">${c.subtitle}</div>
+        <button type="button" class="mv-vnav-btn ${c.id === activeCourseId ? "active" : ""}" data-cid="${c.id}">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${String(c.num).padStart(2, "0")} · ${c.title}</span>
+          ${badge}
         </button>
       `;
     }).join("");
+    requestAnimationFrame(() => syncGlidersIn(acadShell));
   };
 
   const renderActiveLesson = async () => {
@@ -434,7 +428,7 @@ export async function mountAcademyView(container, ctx, routeState = {}) {
         const sum = Number((tips + be).toFixed(2));
         identityBanner = `
           <div class="mv-guide-summary-banner num" style="margin-bottom:12px">
-            <strong>⚡ 实盘恒等式现场核验：</strong>
+            <strong>实盘恒等式核验：</strong>
             美债 10Y 名义利率 <strong>${formatNum(nom)}%</strong> ≈ 10Y TIPS 实际利率 <strong>${formatNum(tips)}%</strong> + 10Y 盈亏平衡通胀 <strong>${formatNum(be)}%</strong>（两者之和 = <strong>${formatNum(sum)}%</strong>）
           </div>
         `;
@@ -471,9 +465,9 @@ export async function mountAcademyView(container, ctx, routeState = {}) {
             <p class="mv-muted" style="margin:4px 0 0">${course.subtitle}</p>
           </div>
           <div class="mv-btn-group">
-            <button type="button" id="btnAcadGuide" class="mv-btn mv-btn-sm">📖 模型百科</button>
-            <button type="button" id="btnAcadExp" class="mv-btn mv-btn-sm">📊 去浏览器对比</button>
-            <button type="button" id="btnAcadLab" class="mv-btn mv-btn-sm mv-btn-primary">🔬 直达实验室模型 →</button>
+            <button type="button" id="btnAcadGuide" class="mv-btn mv-btn-sm">${icon("book", 12)} 模型原理</button>
+            <button type="button" id="btnAcadExp" class="mv-btn mv-btn-sm">${icon("chart", 12)} 浏览器对比</button>
+            <button type="button" id="btnAcadLab" class="mv-btn mv-btn-sm mv-btn-primary">打开分析模型 →</button>
           </div>
         </div>
 
@@ -534,7 +528,7 @@ export async function mountAcademyView(container, ctx, routeState = {}) {
                   </div>
                   ${
                     isAnswered
-                      ? `<div class="mv-quiz-explain"><strong>${picked === qz.ans ? "✅ 回答正确！" : "❌ 再复盘一下："}</strong>${qz.explain}</div>`
+                      ? `<div class="mv-quiz-explain"><strong>${picked === qz.ans ? "回答正确 · " : "复盘提示 · "}</strong>${qz.explain}</div>`
                       : ""
                   }
                 </div>
@@ -598,11 +592,12 @@ export async function mountAcademyView(container, ctx, routeState = {}) {
 
   courseGrid.addEventListener("click", (e) => {
     const b = e.target.closest("[data-cid]");
-    if (!b) return;
+    if (!b || b.dataset.cid === activeCourseId) return;
     activeCourseId = b.dataset.cid;
     syncUrlState({ view: "academy", course: activeCourseId }, true);
     renderProgressAndTabs();
     renderActiveLesson();
+    animateStageSwap(lessonHost);
   });
 
   container.querySelector("#btnAcadReset").addEventListener("click", () => {

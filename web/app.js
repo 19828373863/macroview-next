@@ -6,7 +6,11 @@
  * - Global keyboard shortcuts (1-5, Cmd/Ctrl+K, /, ?, T)
  */
 import { formatDelta, formatNum, freqLabel } from "./analytics.js";
+import { auth } from "./auth.js";
+import { initAuthUi } from "./auth_ui.js";
+import { icon } from "./icons.js";
 import { INDICATOR_GUIDES, MODEL_GUIDES, renderIndicatorGuideHtml } from "./knowledge.js";
+import { animateStageSwap, initNavGlider, syncGlidersIn } from "./motion.js";
 import { generateMacroBrief } from "./report.js";
 import { parseRouteState, store, syncUrlState } from "./store.js";
 import { mountAcademyView } from "./views/academy.js";
@@ -27,6 +31,7 @@ const reportDialog = document.getElementById("reportDialog");
 const encyclopediaDialog = document.getElementById("encyclopediaDialog");
 const healthDialog = document.getElementById("healthDialog");
 const commandDialog = document.getElementById("commandDialog");
+const authDialog = document.getElementById("authDialog");
 const toastEl = document.getElementById("mvToast");
 
 const ACADEMY_COURSES_INDEX = [
@@ -59,6 +64,7 @@ const MODEL_ROUTE_MAP = {
 let currentViewHandle = null;
 let currentViewName = "";
 let toastTimer = null;
+let syncTopNavGlider = () => {};
 
 function showToast(msg) {
   if (!toastEl) return;
@@ -68,15 +74,14 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2400);
 }
 
-function applyTheme(theme) {
-  const val = store.setTheme(theme);
+function applyTheme(theme, opts = {}) {
+  const val = store.setTheme(theme, opts);
   document.documentElement.dataset.theme = val;
   appEl.setAttribute("data-theme", val);
-  document.querySelectorAll(".mv-theme-btn").forEach((btn) => {
-    const on = btn.dataset.themeTarget === val;
-    btn.classList.toggle("active", on);
-    btn.setAttribute("aria-pressed", String(on));
-  });
+  const metaScheme = document.querySelector('meta[name="color-scheme"]');
+  if (metaScheme) metaScheme.content = val;
+  document.getElementById("themeIconSun")?.classList.toggle("hidden", val === "dark");
+  document.getElementById("themeIconMoon")?.classList.toggle("hidden", val !== "dark");
   window.dispatchEvent(new CustomEvent("mv-theme-change", { detail: { theme: val } }));
 }
 
@@ -129,18 +134,18 @@ async function openEncyclopediaModal() {
   encyclopediaDialog.innerHTML = `
     <div class="mv-modal-head">
       <div>
-        <h3>📖 MacroView 宏观百科全书 & 快捷检索台</h3>
-        <p class="mv-muted">一站式检索全站 ${indicators.length} 项官方宏观指标 + ${modelEntries.length} 大机构级分析模型 · 快捷键 ⌘K / Ctrl+K</p>
+        <h3>宏观指标与模型词典</h3>
+        <p class="mv-muted">覆盖 ${indicators.length} 项官方时间序列与 ${modelEntries.length} 项分析模型 · 快捷键 ⌘K</p>
       </div>
-      <button type="button" class="mv-icon-btn" id="btnCloseEnc" aria-label="关闭百科全书">✕</button>
+      <button type="button" class="mv-icon-btn" id="btnCloseEnc" aria-label="关闭百科全书">${icon("close", 14)}</button>
     </div>
-    <div class="mv-modal-body" style="display:flex;flex-direction:column;gap:10px">
-      <input id="encSearchInput" type="search" class="mv-input" placeholder="输入关键词秒搜指标、模型、地区或经济学概念（如：萨姆、剪刀差、TIPS、VIX、LPR）…" style="width:100%" />
-      <div class="mv-seg" id="encCatSeg">
+    <div class="mv-modal-body" style="display:flex;flex-direction:column;gap:12px">
+      <input id="encSearchInput" type="search" class="mv-input" placeholder="检索指标、模型、地区或概念（如：萨姆、剪刀差、TIPS、VIX、LPR）…" style="width:100%" />
+      <div class="mv-underline-tabs" id="encCatSeg">
         ${catList
           .map(
             (c) =>
-              `<button type="button" class="mv-seg-btn ${c === "ALL" ? "active" : ""}" data-ecat="${c}">${c === "ALL" ? "全部" : c} (${catCounts.get(c) || 0})</button>`
+              `<button type="button" class="mv-utab ${c === "ALL" ? "active" : ""}" data-ecat="${c}">${c === "ALL" ? "全部" : c} (${catCounts.get(c) || 0})</button>`
           )
           .join("")}
       </div>
@@ -175,8 +180,8 @@ async function openEncyclopediaModal() {
             : `<span class="mv-badge mv-badge-brand">分析模型</span>`;
         const jumpBtn =
           item.kind === "indicator"
-            ? `<button type="button" class="mv-btn mv-btn-sm" data-ejump-ind="${item.key}">📊 浏览器</button>`
-            : `<button type="button" class="mv-btn mv-btn-sm" data-ejump-mod="${item.key}">🔬 打开模型</button>`;
+            ? `<button type="button" class="mv-btn mv-btn-sm" data-ejump-ind="${item.key}">浏览器 →</button>`
+            : `<button type="button" class="mv-btn mv-btn-sm" data-ejump-mod="${item.key}">打开模型 →</button>`;
         return `
           <article class="mv-enc-card" data-eknow="${item.key}">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
@@ -187,7 +192,7 @@ async function openEncyclopediaModal() {
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
               <span class="mv-muted" style="font-size:11.5px">${item.group} · ${item.region}</span>
               <div class="mv-btn-group">
-                <button type="button" class="mv-btn mv-btn-sm" data-eknow-btn="${item.key}">📖 读百科</button>
+                <button type="button" class="mv-btn mv-btn-sm" data-eknow-btn="${item.key}">词条</button>
                 ${jumpBtn}
               </div>
             </div>
@@ -205,8 +210,10 @@ async function openEncyclopediaModal() {
     const b = e.target.closest("[data-ecat]");
     if (!b) return;
     activeCat = b.dataset.ecat;
-    encyclopediaDialog.querySelectorAll("#encCatSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    encyclopediaDialog.querySelectorAll("#encCatSeg .mv-utab").forEach((x) => x.classList.toggle("active", x === b));
+    requestAnimationFrame(() => syncGlidersIn(encyclopediaDialog));
     renderList();
+    animateStageSwap(gridEl);
   });
   searchEl.addEventListener("input", () => {
     query = searchEl.value;
@@ -240,6 +247,7 @@ async function openEncyclopediaModal() {
   if (!encyclopediaDialog.open && typeof encyclopediaDialog.showModal === "function") {
     encyclopediaDialog.showModal();
   }
+  requestAnimationFrame(() => syncGlidersIn(encyclopediaDialog));
   setTimeout(() => searchEl.focus(), 30);
 }
 
@@ -260,54 +268,54 @@ async function openCommandPalette() {
   const quickActions = [
     {
       cat: "快捷指令",
-      icon: "🌓",
-      title: "切换浅色 / 暗黑主题",
-      sub: "极简冷白机构版 ↔ 纯碳黑终端版",
+      icon: icon("sun", 14),
+      title: "切换浅色 / 暗色主题",
+      sub: "瑞士冷灰白版 ↔ 碳黑终端版",
       badge: "T",
       hay: "切换主题 浅色 暗黑 dark light theme bloomberg ft",
       run: () => applyTheme(appEl.getAttribute("data-theme") === "dark" ? "light" : "dark"),
     },
     {
       cat: "快捷指令",
-      icon: "📄",
+      icon: icon("doc", 14),
       title: "生成今日宏观投研简报 v2.1",
-      sub: "实时汇总全部官方指标与机构模型信号，支持打印/PDF",
+      sub: "汇总官方指标与模型信号，支持 A4 打印/PDF",
       badge: "研报",
       hay: "研报 简报 report pdf markdown 生成",
       run: () => openReportModal(),
     },
     {
       cat: "快捷指令",
-      icon: "🛰",
-      title: "打开数据源健康与血缘监控台",
-      sub: "查看全量指标同步状态、新鲜度 SLA 与备源降级明细",
-      badge: "运维",
+      icon: icon("sliders", 14),
+      title: "数据源健康与血缘监控",
+      sub: "查看同步状态、新鲜度 SLA 与备源降级明细",
+      badge: "SLA",
       hay: "健康 监控 血缘 health sla ops 运维",
       run: () => openHealthModal(),
     },
     {
       cat: "快捷指令",
-      icon: "📖",
-      title: `打开完整宏观百科全书（${indicators.length} 指标 + ${Object.keys(MODEL_GUIDES).length} 模型）`,
-      sub: "按分组深度阅读所有指标的经济学原理与阈值区间",
-      badge: "百科",
+      icon: icon("book", 14),
+      title: `打开宏观指标与模型词典（${indicators.length} 指标 + ${Object.keys(MODEL_GUIDES).length} 模型）`,
+      sub: "按分组查阅指标定义、统计口径与阈值区间",
+      badge: "词典",
       hay: "百科 知识 encyclopedia 指南",
       run: () => openEncyclopediaModal(),
     },
     {
       cat: "快捷指令",
-      icon: "🎨",
-      title: "进入制图工坊 Pro（出版级海报导出）",
-      sub: "4 序列自由叠图、FT/Bloomberg/打印 3 套主题与 URL 分享",
+      icon: icon("image", 14),
+      title: "进入制图工坊（2× 海报导出）",
+      sub: "4 序列自由叠图、3 套出版主题与链接分享",
       badge: "5",
       hay: "制图工坊 海报 studio png 导出 分享",
       run: () => renderRoute({ view: "studio" }, true),
     },
     {
       cat: "快捷指令",
-      icon: "🎓",
-      title: "进入宏观学院（6 课 18 题实战训练）",
-      sub: "结合实时数据拆解宏观传导链条并完成随堂测验",
+      icon: icon("terminal", 14),
+      title: "进入宏观学院（6 课 18 题推演）",
+      sub: "结合实盘数据拆解传导链条并完成随堂测验",
       badge: "6",
       hay: "宏观学院 课程 测验 academy 学习",
       run: () => renderRoute({ view: "academy" }, true),
@@ -316,27 +324,27 @@ async function openCommandPalette() {
 
   const modelItems = Object.entries(MODEL_GUIDES).map(([key, m]) => ({
     cat: "分析模型",
-    icon: "🔬",
+    icon: icon("sliders", 14),
     title: m.title,
     sub: m.tagline,
-    badge: "模型",
+    badge: "MOD",
     hay: `${m.title} ${m.tagline} ${key} 分析模型`,
     run: () => renderRoute(MODEL_ROUTE_MAP[key] || { view: "lab" }, true),
   }));
 
   const courseItems = ACADEMY_COURSES_INDEX.map((c) => ({
     cat: "宏观学院",
-    icon: "🎓",
+    icon: icon("book", 14),
     title: c.title,
     sub: c.desc,
-    badge: "课程",
+    badge: "CRS",
     hay: `${c.title} ${c.desc} ${c.id} 宏观学院 课程`,
     run: () => renderRoute({ view: "academy", course: c.id }, true),
   }));
 
   const indicatorItems = indicators.map((ind) => ({
     cat: "官方指标",
-    icon: "📊",
+    icon: icon("chart", 14),
     title: ind.name,
     sub: `${ind.group} · ${ind.region} · ${ind.source}`,
     badge: `${formatNum(ind.latest_value)} ${ind.unit}`,
@@ -346,7 +354,7 @@ async function openCommandPalette() {
 
   const countryItems = countries.map((c) => ({
     cat: "全球经济体",
-    icon: "🌍",
+    icon: icon("globe", 14),
     title: `${c.name_zh} (${c.iso3})`,
     sub: `${c.name_en} · ${c.region} · GDP $${formatNum(c.latest?.gdp_usd_bn, 0)}B`,
     badge: c.latest?.gdp_growth != null ? `增速 ${formatNum(c.latest.gdp_growth, 1)}%` : c.region,
@@ -356,7 +364,7 @@ async function openCommandPalette() {
 
   const provinceItems = provinces.map((p) => ({
     cat: "中国省市",
-    icon: "🗺",
+    icon: icon("globe", 14),
     title: `${p.name}（全国第 ${p.rank}）`,
     sub: `${p.region} · GDP ${formatNum(p.gdp_cny_100m, 0)} 亿元 · 人均 ¥${formatNum(p.gdp_per_capita_cny, 0)}`,
     badge: `增速 ${formatNum(p.gdp_yoy, 1)}%`,
@@ -380,7 +388,7 @@ async function openCommandPalette() {
     <div class="mv-cmd-head">
       <span class="mv-cmd-prompt" aria-hidden="true">⌘K</span>
       <input id="cmdInput" type="search" class="mv-cmd-input" placeholder="搜索 ${indicators.length} 指标 · ${modelItems.length} 模型 · ${courseItems.length} 课程 · ${countryItems.length} 国家 · ${provinceItems.length} 省市 或输入指令…" autocomplete="off" />
-      <button type="button" class="mv-icon-btn" id="btnCloseCmd" aria-label="关闭指令面板">✕</button>
+      <button type="button" class="mv-icon-btn" id="btnCloseCmd" aria-label="关闭指令面板">${icon("close", 14)}</button>
     </div>
     <div id="cmdList" class="mv-cmd-list" role="listbox"></div>
     <div class="mv-cmd-foot">
@@ -498,8 +506,8 @@ async function openReportModal() {
   if (!reportDialog) return;
   reportDialog.innerHTML = `
     <div class="mv-modal-head">
-      <div><h3>📄 正在生成今日宏观投研简报…</h3><p class="mv-muted">正在汇总全站官方真实数据与机构模型信号</p></div>
-      <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭">✕</button>
+      <div><h3>正在生成今日宏观投研简报…</h3><p class="mv-muted">正在汇总官方时间序列与模型信号</p></div>
+      <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭">${icon("close", 14)}</button>
     </div>
     <div class="mv-modal-body"><div class="mv-loading-screen" style="min-height:180px"><div class="mv-spinner"></div></div></div>
   `;
@@ -513,17 +521,17 @@ async function openReportModal() {
     reportDialog.innerHTML = `
       <div class="mv-modal-head mv-no-print">
         <div>
-          <h3>📄 MacroView Next 今日宏观投研简报</h3>
-          <p class="mv-muted">基于实时静态官方数据自动汇编 · 支持 A4 打印 / 另存 PDF 与 Markdown 导出</p>
+          <h3>MacroView Next 今日宏观投研简报</h3>
+          <p class="mv-muted">基于静态官方数据汇编 · 支持 A4 打印 / 另存 PDF 与 Markdown 导出</p>
         </div>
-        <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭简报">✕</button>
+        <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭简报">${icon("close", 14)}</button>
       </div>
       <div class="mv-modal-body mv-report-scroll">${brief.html}</div>
       <div class="mv-modal-foot mv-no-print">
-        <span class="mv-muted">可一键打印为干净白底黑字 PDF 研报</span>
+        <span class="mv-muted">打印时自动切换为 A4 白底黑字排版</span>
         <div class="mv-btn-group">
-          <button type="button" class="mv-btn" id="btnCopyRepMd">📋 复制 Markdown 研报</button>
-          <button type="button" class="mv-btn mv-btn-primary" id="btnPrintRep">🖨 打印 / 另存 PDF</button>
+          <button type="button" class="mv-btn" id="btnCopyRepMd">${icon("copy", 13)} 复制 Markdown</button>
+          <button type="button" class="mv-btn mv-btn-primary" id="btnPrintRep">${icon("print", 13)} 打印 / 另存 PDF</button>
         </div>
       </div>
     `;
@@ -564,18 +572,18 @@ function openKnowledge(key, liveContext = null) {
     knowledgeDialog.innerHTML = `
       <div class="mv-modal-head">
         <div>
-          <h3>📖 ${title}</h3>
+          <h3>${title}</h3>
           <div class="mv-btn-group" style="margin-top:4px">${badges}</div>
         </div>
-        <button type="button" class="mv-icon-btn" id="btnCloseKnow" aria-label="关闭百科">✕</button>
+        <button type="button" class="mv-icon-btn" id="btnCloseKnow" aria-label="关闭百科">${icon("close", 14)}</button>
       </div>
       <div class="mv-modal-body mv-know-scroll">
         ${renderIndicatorGuideHtml(key, meta, liveStr)}
       </div>
       <div class="mv-modal-foot">
-        <span class="mv-muted">点击关联指标可继续切换阅读百科</span>
+        <span class="mv-muted">点击关联指标可继续切换词条</span>
         <div class="mv-btn-group">
-          <button type="button" class="mv-btn mv-btn-primary" id="btnKnowGoExp">📊 去数据浏览器分析</button>
+          <button type="button" class="mv-btn mv-btn-primary" id="btnKnowGoExp">数据浏览器分析 →</button>
           <button type="button" class="mv-btn" id="btnKnowDone">关闭</button>
         </div>
       </div>
@@ -596,10 +604,10 @@ function openKnowledge(key, liveContext = null) {
     knowledgeDialog.innerHTML = `
       <div class="mv-modal-head">
         <div>
-          <h3>📖 ${m.title}</h3>
+          <h3>${m.title}</h3>
           <p class="mv-muted">${m.tagline}</p>
         </div>
-        <button type="button" class="mv-icon-btn" id="btnCloseKnow" aria-label="关闭百科">✕</button>
+        <button type="button" class="mv-icon-btn" id="btnCloseKnow" aria-label="关闭百科">${icon("close", 14)}</button>
       </div>
       <div class="mv-modal-body mv-know-scroll">
         <div class="mv-guide-grid">
@@ -693,14 +701,14 @@ async function openHealthModal() {
       <details class="mv-ops-digest-card" open>
         <summary class="mv-ops-digest-head">
           <div>
-            <strong>📋 今日自动化运维晨报 & 极值异动快照</strong>
+            <strong>自动化运维晨报与极值快照</strong>
             <span class="mv-muted num" style="margin-left:8px">生成于 ${(opsDigest.generated_at || "").replace("T", " ").replace("Z", " UTC")}</span>
           </div>
-          <button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnCopyOpsDigest">📋 复制 Markdown 运维晨报</button>
+          <button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnCopyOpsDigest">${icon("copy", 12)} 复制 Markdown</button>
         </summary>
         <div class="mv-ops-digest-body">
-          ${highPills.length ? `<div class="mv-ops-pill-row"><span class="mv-muted" style="font-weight:600;flex-shrink:0">🔺 近 5 年极高 (≥95%)：</span>${highPills.map((p) => `<button type="button" class="mv-alert-pill mv-alert-high" data-ops-jump="${p.id}">${p.name} <span class="num">${formatNum(p.latest_value)}${p.unit === "%" ? "%" : ""} (${formatNum(p.percentile_5y, 0)}%)</span></button>`).join("")}</div>` : ""}
-          ${lowPills.length ? `<div class="mv-ops-pill-row"><span class="mv-muted" style="font-weight:600;flex-shrink:0">🔻 近 5 年极低 (≤5%)：</span>${lowPills.map((p) => `<button type="button" class="mv-alert-pill mv-alert-low" data-ops-jump="${p.id}">${p.name} <span class="num">${formatNum(p.latest_value)}${p.unit === "%" ? "%" : ""} (${formatNum(p.percentile_5y, 0)}%)</span></button>`).join("")}</div>` : ""}
+          ${highPills.length ? `<div class="mv-ops-pill-row"><span class="mv-muted mono" style="font-weight:600;flex-shrink:0">HIGH ≥P95</span>${highPills.map((p) => `<button type="button" class="mv-alert-pill mv-alert-high" data-ops-jump="${p.id}">${p.name} <span class="num">${formatNum(p.latest_value)}${p.unit === "%" ? "%" : ""} (P${formatNum(p.percentile_5y, 0)})</span></button>`).join("")}</div>` : ""}
+          ${lowPills.length ? `<div class="mv-ops-pill-row"><span class="mv-muted mono" style="font-weight:600;flex-shrink:0">LOW ≤P5</span>${lowPills.map((p) => `<button type="button" class="mv-alert-pill mv-alert-low" data-ops-jump="${p.id}">${p.name} <span class="num">${formatNum(p.latest_value)}${p.unit === "%" ? "%" : ""} (P${formatNum(p.percentile_5y, 0)})</span></button>`).join("")}</div>` : ""}
         </div>
       </details>
     `
@@ -712,10 +720,10 @@ async function openHealthModal() {
   healthDialog.innerHTML = `
     <div class="mv-modal-head">
       <div>
-        <h3>🛰 数据源健康与血缘监控台</h3>
+        <h3>数据源健康与血缘监控台</h3>
         <p class="mv-muted num">上次同步：${genAt.replace("T", " ").replace("Z", " UTC")}（北京时间 ${formatBeijingTime(genAt)}）</p>
       </div>
-      <button type="button" class="mv-icon-btn" id="btnCloseHealth" aria-label="关闭监控台">✕</button>
+      <button type="button" class="mv-icon-btn" id="btnCloseHealth" aria-label="关闭监控台">${icon("close", 14)}</button>
     </div>
     <div class="mv-modal-body mv-health-scroll">
       ${opsDigestHtml}
@@ -730,13 +738,14 @@ async function openHealthModal() {
           ? `<div class="mv-adapter-grid">${Object.entries(adapters).map(([k, v]) => `<div class="mv-quad-box"><strong>${k}</strong><span class="num">成功 ${v.ok} / 失败 ${v.fail} · 均耗 ${v.avg_ms}ms</span></div>`).join("")}</div>`
           : ""
       }
+      <div class="mv-underline-tabs" id="healthFilterSeg" style="margin-bottom:10px">
+        <button type="button" class="mv-utab active" data-hf="ALL">全部 (${items.length})</button>
+        <button type="button" class="mv-utab" data-hf="FRESH">新鲜 (${s.fresh})</button>
+        <button type="button" class="mv-utab" data-hf="ATTN">预警/滞后 (${(s.warn || 0) + (s.stale || 0)})</button>
+        <button type="button" class="mv-utab" data-hf="FB">备源降级 (${s.fallback_used || 0})</button>
+      </div>
       <div class="mv-radar-toolbar" style="margin-bottom:10px">
-        <div class="mv-seg" id="healthFilterSeg">
-          <button type="button" class="mv-seg-btn active" data-hf="ALL">全部 (${items.length})</button>
-          <button type="button" class="mv-seg-btn" data-hf="FRESH">新鲜 (${s.fresh})</button>
-          <button type="button" class="mv-seg-btn" data-hf="ATTN">预警/滞后 (${(s.warn || 0) + (s.stale || 0)})</button>
-          <button type="button" class="mv-seg-btn" data-hf="FB">备源降级 (${s.fallback_used || 0})</button>
-        </div>
+        <span class="mv-muted">点击任意行直达数据浏览器复核原始序列</span>
         <input id="healthSearch" type="search" class="mv-input" placeholder="搜索指标名称 / ID / 数据源…" style="min-width:210px" />
       </div>
       <div class="mv-table-scroll">
@@ -809,12 +818,14 @@ async function openHealthModal() {
     const b = e.target.closest("[data-hf]");
     if (!b) return;
     filterMode = b.dataset.hf;
-    healthDialog.querySelectorAll("#healthFilterSeg .mv-seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+    healthDialog.querySelectorAll("#healthFilterSeg .mv-utab").forEach((x) => x.classList.toggle("active", x === b));
+    requestAnimationFrame(() => syncGlidersIn(healthDialog));
     renderRows();
   });
   healthDialog.querySelector("#healthSearch").addEventListener("input", (e) => { query = e.target.value; renderRows(); });
   renderRows();
   if (!healthDialog.open && typeof healthDialog.showModal === "function") healthDialog.showModal();
+  requestAnimationFrame(() => syncGlidersIn(healthDialog));
 }
 
 async function renderRoute(routePatch = null, pushHistory = false) {
@@ -826,11 +837,13 @@ async function renderRoute(routePatch = null, pushHistory = false) {
     currentViewHandle = null;
   }
 
+  const prevView = currentViewName;
   currentViewName = targetView;
 
   document.querySelectorAll(".mv-nav-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.nav === targetView);
   });
+  syncTopNavGlider();
   btnMobileMenu.classList.toggle("hidden", targetView !== "explorer");
 
   const ctx = {
@@ -856,6 +869,10 @@ async function renderRoute(routePatch = null, pushHistory = false) {
     } else if (targetView === "academy") {
       currentViewHandle = await mountAcademyView(viewRoot, ctx, route);
     }
+    if (prevView && prevView !== targetView) {
+      animateStageSwap(viewRoot);
+    }
+    requestAnimationFrame(() => syncGlidersIn(viewRoot));
   } catch (err) {
     viewRoot.innerHTML = `
       <div class="mv-card mv-stage-card">
@@ -874,10 +891,47 @@ function initShell() {
     document.getElementById("fileProtocolBanner")?.classList.remove("hidden");
   }
 
-  applyTheme(store.getTheme());
-  document.querySelectorAll(".mv-theme-btn").forEach((btn) => {
-    btn.addEventListener("click", () => applyTheme(btn.dataset.themeTarget));
+  applyTheme(store.getTheme(), { silent: true });
+  syncTopNavGlider = initNavGlider(document.querySelector(".mv-nav"));
+  document.addEventListener("click", (e) => {
+    const seg = e.target.closest(".mv-seg, .mv-underline-tabs");
+    if (seg) requestAnimationFrame(() => syncGlidersIn(seg.parentElement || document));
+    document.querySelectorAll(".mv-flyout-details[open]").forEach((det) => {
+      if (!det.contains(e.target)) det.open = false;
+    });
   });
+  if (typeof HTMLDetailsElement !== "undefined" && !Object.hasOwn(HTMLDetailsElement.prototype, "name")) {
+    document.addEventListener(
+      "toggle",
+      (event) => {
+        const det = event.target;
+        if (!(det instanceof HTMLDetailsElement) || !det.open || !det.hasAttribute("name")) return;
+        const n = CSS.escape(det.getAttribute("name"));
+        for (const other of document.querySelectorAll(`details[name="${n}"]`)) {
+          if (other !== det) other.open = false;
+        }
+      },
+      { capture: true }
+    );
+  }
+  document.getElementById("btnThemeToggle")?.addEventListener("click", () => {
+    applyTheme(appEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (e, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    document.querySelectorAll('dialog[closedby="any"]').forEach((dlg) => {
+      let pressedOut = false;
+      dlg.addEventListener("pointerdown", (e) => {
+        pressedOut = outside(e, dlg);
+      });
+      dlg.addEventListener("pointerup", (e) => {
+        if (pressedOut && outside(e, dlg)) dlg.close();
+      });
+    });
+  }
   document.getElementById("btnOpenCmdPalette")?.addEventListener("click", (e) => {
     e.currentTarget?.blur?.();
     openCommandPalette();
@@ -886,6 +940,27 @@ function initShell() {
   document.getElementById("btnOpenReport")?.addEventListener("click", () => openReportModal());
   document.getElementById("btnHealthMonitor")?.addEventListener("click", () => openHealthModal());
   initHealthPill();
+
+  const authUi = initAuthUi({
+    dialogEl: authDialog,
+    topbarBtn: document.getElementById("btnAuthAccount"),
+    showToast,
+    onAfterSync: () => renderRoute(),
+  });
+  window.addEventListener("mv-user-state-sync", (e) => {
+    const t = e.detail?.theme;
+    if ((t === "light" || t === "dark") && t !== appEl.getAttribute("data-theme")) {
+      applyTheme(t, { silent: true });
+    }
+  });
+  auth.init().then(() => {
+    if (auth.consumePendingRecovery()) {
+      authUi.openAuthModal("recovery");
+    } else {
+      const hashErr = auth.consumePendingHashError();
+      if (hashErr) showToast(hashErr);
+    }
+  });
 
   document.querySelectorAll("[data-nav]").forEach((el) => {
     el.addEventListener("click", (e) => {

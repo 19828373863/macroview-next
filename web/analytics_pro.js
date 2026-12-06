@@ -500,6 +500,9 @@ export function computeEmpiricalClockPlaybook(seriesMap, region = "US") {
   const assets = [
     { id: "us_sp500", name: "标普 500 (S&P 500)", kind: "price" },
     { id: "us_nasdaq", name: "纳斯达克 (NASDAQ)", kind: "price" },
+    { id: "cn_csi300", name: "沪深 300 (CSI 300)", kind: "price" },
+    { id: "hk_hsi", name: "恒生指数 (HSI)", kind: "price" },
+    { id: "global_gold", name: "伦敦现货黄金 (XAU/USD)", kind: "price" },
     { id: "us_wti_crude", name: "WTI 原油", kind: "price" },
     { id: "global_brent", name: "布伦特原油", kind: "price" },
     { id: "global_copper", name: "全球铜价 (铜博士)", kind: "price" },
