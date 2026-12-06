@@ -35,14 +35,14 @@ const POSTER_THEMES = {
   },
   print: {
     key: "print",
-    label: "纯白研报打印版",
+    label: "纯白数据打印版",
     bg: "#ffffff",
     cardBg: "#ffffff",
     titleCol: "#0f172a",
     subCol: "#64748b",
     accentCol: "#2563eb",
     borderCol: "#cbd5e1",
-    kicker: "MACROVIEW NEXT · RESEARCH REPORT",
+    kicker: "MACROVIEW NEXT · DATA SHEET",
   },
 };
 
@@ -97,7 +97,7 @@ const STUDIO_TEMPLATES = [
   {
     key: "tips_vs_sp500",
     label: "美债 TIPS 实际利率 vs 标普 500",
-    title: "美国 10Y TIPS 实际利率与标普 500 估值锚",
+    title: "美国 10Y TIPS 实际利率与标普 500 走势对照",
     subtitle: "左轴：10Y TIPS 实际利率 (%) · 右轴：标普 500 指数 (点)",
     range: "5Y",
     items: [
@@ -111,7 +111,7 @@ const BUILTIN_EVENTS = [
   { id: "ev_lehman", date: "2008-09-15", label: "雷曼危机", enabled: false },
   { id: "ev_811", date: "2015-08-11", label: "811汇改", enabled: false },
   { id: "ev_covid", date: "2020-03-01", label: "全球疫情", enabled: true },
-  { id: "ev_fed22", date: "2022-03-16", label: "美联储激进加息", enabled: true },
+  { id: "ev_fed22", date: "2022-03-16", label: "美联储启动加息", enabled: true },
   { id: "ev_924", date: "2024-09-24", label: "924政策组合拳", enabled: true },
 ];
 
@@ -731,7 +731,7 @@ export async function mountStudioView(container, ctx, routeState = {}) {
     }));
     const today = new Date().toISOString().slice(0, 10);
     exportPublicationPoster(studioCanvas, `macroview-poster-${state.posterTheme}-${today}.png`, {
-      title: state.title || "MacroView Next 多序列宏观研报图卡",
+      title: state.title || "MacroView Next 多序列宏观数据图卡",
       subtitle: state.subtitle,
       posterTheme: state.posterTheme,
       legendItems,

@@ -276,56 +276,54 @@ export function computeInstantInsights(primaryMeta, compareMeta, aligned, mode, 
   const dev = stats.latest - stats.mean;
   const devDir = dev >= 0 ? "高于" : "低于";
   const pctStr = !isDerived && primaryMeta.percentile_5y !== null && primaryMeta.percentile_5y !== undefined
-    ? `处于近 5 年 <strong>${primaryMeta.percentile_5y}%</strong> 历史分位`
+    ? `近 5 年分位 <strong>${primaryMeta.percentile_5y}%</strong>`
     : `窗口极值区间 [${formatNum(stats.min)}, ${formatNum(stats.max)}]`;
   const card1 = {
-    kicker: "① 历史分位与均值偏离",
-    body: `${label}最新读数 <strong>${formatNum(stats.latest)} ${unit}</strong>，${pctStr}；${devDir}当前窗口均值（${formatNum(stats.mean)}）约 <strong>${formatNum(Math.abs(dev))}</strong>。`,
+    kicker: "① 最新读数与历史分位",
+    body: `${label}最新读数 <strong>${formatNum(stats.latest)} ${unit}</strong>，${pctStr}；${devDir}当前窗口均值（${formatNum(stats.mean)}）<strong>${formatNum(Math.abs(dev))}</strong>。`,
   };
 
-  // Card 2: Momentum & reference line
+  // Card 2: Streak, extrema & reference line delta
   const ref = mode === "spread" ? 0 : (isDerived ? null : primaryMeta.ref_line);
   let refText = "";
   if (ref !== null && ref !== undefined) {
     const gap = stats.latest - ref;
     refText = gap >= 0
-      ? `，位于参考线（${ref}）上方 <strong>+${formatNum(gap)}</strong>`
-      : `，位于参考线（${ref}）下方 <strong>${formatNum(gap)}</strong>`;
+      ? `，较参考线（${ref}）差值 <strong>+${formatNum(gap)}</strong>`
+      : `，较参考线（${ref}）差值 <strong>${formatNum(gap)}</strong>`;
   }
   const streakText = stats.streak >= 2
-    ? `已连续 <strong>${stats.streak}</strong> 期${stats.direction}`
+    ? `连续 <strong>${stats.streak}</strong> 期${stats.direction}`
     : (stats.prev !== null ? `较上期变动 <strong>${formatDelta(stats.latest - stats.prev)}</strong>` : "暂无上期对照");
   const card2 = {
-    kicker: "② 边际动量与阈值状态",
-    body: `边际上${streakText}${refText}。窗口期内最高触及 ${formatNum(stats.max)}，最低探至 ${formatNum(stats.min)}。`,
+    kicker: "② 窗口极值与变动统计",
+    body: `${streakText}${refText}。窗口期内最高 ${formatNum(stats.max)}，最低 ${formatNum(stats.min)}。`,
   };
 
-  // Card 3: Correlation or Regime summary
+  // Card 3: Linear correlation or dispersion stats
   let card3;
   if (compareMeta) {
     const { r, n } = computePearson(aligned.primary, aligned.compare);
     if (r !== null) {
-      const absR = Math.abs(r);
-      const strength = absR >= 0.7 ? "强" : absR >= 0.4 ? "中等" : "弱";
-      const signText = r >= 0 ? "正相关" : "负相关";
+      const r2Pct = (r * r * 100).toFixed(1);
       card3 = {
-        kicker: "③ 跨指标相关性诊断",
-        body: `在当前 ${n} 个对齐观测点内，${primaryMeta.name}与${compareMeta.name}的 Pearson 相关系数 <strong>r = ${r}</strong>，呈现<strong>${strength}${signText}</strong>关系。`,
+        kicker: "③ 双序列线性相关性",
+        body: `对齐样本 <strong>n = ${n}</strong> 期，${primaryMeta.name}与${compareMeta.name}的 Pearson <strong>r = ${r}</strong>（R² = <strong>${r2Pct}%</strong>）。`,
       };
     } else {
       card3 = {
-        kicker: "③ 跨指标相关性诊断",
-        body: `当前窗口内双指标有效重叠期数不足 3 期，建议切换 5Y 或 MAX 窗口查看相关性。`,
+        kicker: "③ 双序列线性相关性",
+        body: `当前窗口内双序列有效重叠样本不足 3 期，可切换 5Y 或 MAX 区间计算。`,
       };
     }
   } else {
-    const pct = primaryMeta.percentile_5y;
-    let regime = "处于历史中性常态区间，趋势相对平稳。";
-    if (pct >= 85) regime = "已进入近 5 年高位预警区（≥85%），需关注政策收敛或均值回归风险。";
-    else if (pct <= 15) regime = "已进入近 5 年低位磨底区（≤15%），可密切追踪逆周期政策与拐点信号。";
+    const valid = activeVals.filter((v) => v !== null && v !== undefined && Number.isFinite(v));
+    const variance = valid.reduce((acc, v) => acc + (v - stats.mean) ** 2, 0) / Math.max(1, valid.length);
+    const std = Math.sqrt(variance);
+    const zVal = std > 1e-12 ? ((stats.latest - stats.mean) / std).toFixed(2) : "0.00";
     card3 = {
-      kicker: "③ 周期状态与联动建议",
-      body: `${regime} 可在上方一键选择对比指标或点击「中美利差 / 剪刀差」预设进行联动验证。`,
+      kicker: "③ 样本分布与离散度",
+      body: `窗口有效样本 <strong>n = ${stats.count}</strong> 期，标准差 <strong>σ = ${formatNum(std)}</strong>，最新读数窗口 Z-Score = <strong>${Number(zVal) > 0 ? `+${zVal}` : zVal}σ</strong>。`,
     };
   }
 
@@ -347,31 +345,23 @@ export function buildAiPrompt(primaryMeta, compareMeta, aligned, mode, derivedVa
     ? `${primaryMeta.name} ${mode === "spread" ? "-" : "/"} ${compareMeta.name}`
     : primaryMeta.name;
   const lines = [
-    `请作为资深宏观经济与大类资产配置分析师，基于以下来自官方口径的真实时间序列数据进行深度解读：`,
-    ``,
-    `【核心指标】${title}（频率：${freqLabel(primaryMeta.freq)}，单位：${mode === "ratio" ? "倍" : primaryMeta.unit}，来源：${primaryMeta.source}）`,
+    `【MacroView Next 官方数据摘要】`,
+    `指标：${title}`,
+    `频率：${freqLabel(primaryMeta.freq)} | 单位：${mode === "ratio" ? "倍" : primaryMeta.unit} | 来源：${primaryMeta.source}`,
   ];
   if (primaryMeta.percentile_5y !== null && primaryMeta.percentile_5y !== undefined && !isDerived) {
-    lines.push(`【历史分位】当前处于近 5 年 ${primaryMeta.percentile_5y}% 历史分位`);
+    lines.push(`近 5 年分位：${primaryMeta.percentile_5y}%`);
   }
   if (stats) {
-    lines.push(`【窗口统计】均值 ${formatNum(stats.mean)} | 最高 ${formatNum(stats.max)} | 最低 ${formatNum(stats.min)} | 最新 ${formatNum(stats.latest)}`);
+    lines.push(`窗口统计（n=${stats.count}）：均值 ${formatNum(stats.mean)} | 最高 ${formatNum(stats.max)} | 最低 ${formatNum(stats.min)} | 最新 ${formatNum(stats.latest)}`);
   }
   if (corr && corr.r !== null && compareMeta) {
-    lines.push(`【对比联动】与「${compareMeta.name}」窗口内 Pearson 相关系数 r = ${corr.r}（n = ${corr.n}）`);
+    lines.push(`对比相关性：与「${compareMeta.name}」Pearson r = ${corr.r}（R² = ${(corr.r * corr.r * 100).toFixed(1)}%，n = ${corr.n}）`);
   }
-  lines.push(``, `【最近 ${recent.length} 期真实读数】`);
+  lines.push(``, `最近 ${recent.length} 期观测值：`);
   for (const [d, v] of recent) {
     lines.push(`- ${d}: ${formatNum(v)}`);
   }
-  lines.push(
-    ``,
-    `请从以下 4 个维度给出结构化研判：`,
-    `1. 当前读数与近期边际趋势所处的宏观周期阶段（复苏/过热/滞胀/衰退）；`,
-    `2. 背后的核心驱动因素与潜在风险拐点；`,
-    `3. 对货币政策/财政政策节奏的可能影响；`,
-    `4. 对债券收益率、权益风格与汇率/大宗商品的资产配置含义。`
-  );
   return lines.join("\n");
 }
 
@@ -397,10 +387,10 @@ function toQuarterlyMap(points) {
 }
 
 function classifyQuadrant(x, y) {
-  if (x >= 0 && y >= 0) return { id: "overheat", label: "过热 Overheat", hint: "增长偏强 + 通胀上行，利好大宗商品与顺周期" };
-  if (x < 0 && y >= 0) return { id: "stagflation", label: "滞胀 Stagflation", hint: "增长放缓 + 通胀偏高，现金与抗通胀资产占优" };
-  if (x < 0 && y < 0) return { id: "reflation", label: "衰退 Reflation", hint: "增长承压 + 通胀下行，长久期利率债通常占优" };
-  return { id: "recovery", label: "复苏 Recovery", hint: "增长修复 + 通胀温和，权益资产与成长风格占优" };
+  if (x >= 0 && y >= 0) return { id: "overheat", label: "第一象限 (X≥0, Y≥0)", hint: "增长代理指标 ≥ 基准，通胀指标 ≥ 基准" };
+  if (x < 0 && y >= 0) return { id: "stagflation", label: "第二象限 (X<0, Y≥0)", hint: "增长代理指标 < 基准，通胀指标 ≥ 基准" };
+  if (x < 0 && y < 0) return { id: "reflation", label: "第三象限 (X<0, Y<0)", hint: "增长代理指标 < 基准，通胀指标 < 基准" };
+  return { id: "recovery", label: "第四象限 (X≥0, Y<0)", hint: "增长代理指标 ≥ 基准，通胀指标 < 基准" };
 }
 
 /**
@@ -924,19 +914,19 @@ export function computeFinancialStressIndex(factorSeriesMap) {
 
   const lastIdx = dates.length - 1;
   const score = lastIdx >= 0 ? values[lastIdx] : null;
-  let regime = { id: "normal", label: "中性常态", cls: "mv-badge-brand" };
+  let regime = { id: "normal", label: "35–60 区间", cls: "mv-badge-brand" };
   if (score !== null) {
-    if (score < 35) regime = { id: "loose", label: "宽松低压力", cls: "mv-lamp-safe" };
-    else if (score >= 80) regime = { id: "crisis", label: "危机高压", cls: "mv-lamp-alert" };
-    else if (score >= 60) regime = { id: "tight", label: "警戒偏紧", cls: "mv-lamp-watch" };
+    if (score < 35) regime = { id: "loose", label: "0–35 区间", cls: "mv-badge" };
+    else if (score >= 80) regime = { id: "crisis", label: "≥ 80 区间", cls: "mv-badge-brand" };
+    else if (score >= 60) regime = { id: "tight", label: "60–80 区间", cls: "mv-badge-brand" };
   }
 
   const highDrivers = factorLatest.filter((f) => f.score !== null && f.score >= 70).map((f) => f.name);
   const mildDrivers = factorLatest.filter((f) => f.score !== null && f.score < 45).map((f) => f.name);
   const summaryParts = [];
-  if (highDrivers.length) summaryParts.push(`主要压力源：${highDrivers.join("、")}`);
-  if (mildDrivers.length) summaryParts.push(`${mildDrivers.join("、")}处于温和低压力区间`);
-  const driverSummary = summaryParts.length ? summaryParts.join("；") : "六项风险因子分布均衡，未见极端单边施压。";
+  if (highDrivers.length) summaryParts.push(`分项 ≥70：${highDrivers.join("、")}`);
+  if (mildDrivers.length) summaryParts.push(`分项 <45：${mildDrivers.join("、")}`);
+  const driverSummary = summaryParts.length ? summaryParts.join("；") : "全部 6 项分项均位于 45–70 区间。";
 
   return {
     dates,

@@ -154,10 +154,10 @@ export function computeChinaCreditImpulse(rmbLoanSeries, targetSeries, leadMonth
     lastZ === null
       ? { label: "数据不足", cls: "" }
       : lastZ >= 0.5
-      ? { label: "宽信用扩张脉冲", cls: "mv-lamp-safe" }
+      ? { label: "Z ≥ +0.5σ", cls: "mv-badge" }
       : lastZ <= -0.5
-      ? { label: "信用脉冲收缩", cls: "mv-lamp-alert" }
-      : { label: "信用脉冲中性磨底", cls: "mv-lamp-watch" };
+      ? { label: "Z ≤ −0.5σ", cls: "mv-badge" }
+      : { label: "−0.5σ ~ +0.5σ", cls: "mv-badge" };
 
   return {
     dates,
@@ -339,10 +339,10 @@ export function computeFedLiquidityEngine(seriesMap) {
   const chg13w = latestWalcl[1] !== null && w13 !== null ? safeRound(latestWalcl[1] - w13, 3) : null;
   const chg52w = latestWalcl[1] !== null && w52 !== null ? safeRound(latestWalcl[1] - w52, 3) : null;
 
-  let qtRegime = { label: "资产负债表平稳", cls: "mv-badge-brand" };
+  let qtRegime = { label: "13W 变动 ±0.05T 内", cls: "mv-badge" };
   if (chg13w !== null) {
-    if (chg13w <= -0.05) qtRegime = { label: "QT 持续缩表", cls: "mv-lamp-watch" };
-    else if (chg13w >= 0.05) qtRegime = { label: "QE / 扩表注水", cls: "mv-lamp-safe" };
+    if (chg13w <= -0.05) qtRegime = { label: "13W 净变动 ≤ −0.05T", cls: "mv-badge" };
+    else if (chg13w >= 0.05) qtRegime = { label: "13W 净变动 ≥ +0.05T", cls: "mv-badge" };
   }
 
   // Wall Street Core Formula: Fed Net Liquidity = WALCL - TGA - ON RRP (weekly trillion USD)
@@ -443,11 +443,9 @@ export function computeFedLiquidityEngine(seriesMap) {
       status:
         reservesBuffer === null
           ? { label: "待同步", cls: "" }
-          : reservesBuffer >= 0.3
-          ? { label: "准备金充裕", cls: "mv-lamp-safe" }
           : reservesBuffer >= 0
-          ? { label: "逼近 $3T 警戒", cls: "mv-lamp-watch" }
-          : { label: "低于 $3T 红线", cls: "mv-lamp-alert" },
+          ? { label: `高于 $3.0T (+${reservesBuffer.toFixed(2)}T)`, cls: "mv-badge" }
+          : { label: `低于 $3.0T (${reservesBuffer.toFixed(2)}T)`, cls: "mv-badge" },
     },
     taylor: {
       dates: taylorDates,
@@ -460,14 +458,7 @@ export function computeFedLiquidityEngine(seriesMap) {
       latestCorePce: safeRound(latestCorePce, 2),
       latestUnr: safeRound(latestUnr, 2),
       gapBp,
-      stance:
-        gapBp === null
-          ? "—"
-          : gapBp >= 50
-          ? `偏紧 +${gapBp}bp`
-          : gapBp <= -50
-          ? `偏松 ${gapBp}bp`
-          : `接近中性 (${gapBp > 0 ? "+" : ""}${gapBp}bp)`,
+      stance: gapBp === null ? "—" : `EFFR − 泰勒 = ${gapBp > 0 ? "+" : ""}${gapBp}bp`,
     },
     gauges: {
       mortgage30y: lastOf("us_mortgage_30y"),
@@ -491,10 +482,10 @@ export function computeFedLiquidityEngine(seriesMap) {
  */
 export function computeEmpiricalClockPlaybook(seriesMap, region = "US") {
   const quads = [
-    { id: "recovery", label: "复苏 Recovery", desc: "增长上行 + 通胀回落" },
-    { id: "overheat", label: "过热 Overheat", desc: "增长上行 + 通胀上行" },
-    { id: "stagflation", label: "滞胀 Stagflation", desc: "增长放缓 + 通胀上行" },
-    { id: "reflation", label: "衰退 Reflation", desc: "增长放缓 + 通胀回落" },
+    { id: "recovery", label: "象限 IV (增长↑ 通胀↓)", desc: "增长动量 ≥ 基准，通胀动量 < 基准" },
+    { id: "overheat", label: "象限 I (增长↑ 通胀↑)", desc: "增长动量 ≥ 基准，通胀动量 ≥ 基准" },
+    { id: "stagflation", label: "象限 II (增长↓ 通胀↑)", desc: "增长动量 < 基准，通胀动量 ≥ 基准" },
+    { id: "reflation", label: "象限 III (增长↓ 通胀↓)", desc: "增长动量 < 基准，通胀动量 < 基准" },
   ];
 
   const assets = [
@@ -907,7 +898,7 @@ export function computeFxCommodityRadar(seriesMap, commRange = "3Y") {
  * 7. China Tier-1 Property Cycle (BJ/SH/GZ/SZ) & Trade Dual-Circulation Panel:
  * - Aligns 4 Tier-1 existing-home YoY price indices (100 = flat) + equal-weighted average
  * - Links 5Y LPR & M1 YoY leading anchors
- * - Evaluates Export vs Import YoY + Trade Balance regime ("衰退式顺差" vs "内外需共振")
+ * - Evaluates Export vs Import YoY sign combinations alongside monthly Trade Balance
  */
 export function computeCnPropertyTradeCycle(seriesMap) {
   const cities = [
@@ -970,16 +961,16 @@ export function computeCnPropertyTradeCycle(seriesMap) {
   const lpr5Last = lpr5M.length ? lpr5M[lpr5M.length - 1] : { ym: "—", value: null };
   const m1Last = m1M.length ? m1M[m1M.length - 1] : { ym: "—", value: null };
 
-  let tradeRegime = { label: "双循环待观测", cls: "mv-badge-brand", desc: "出口与进口同比交叉验证内外需强弱" };
+  let tradeRegime = { label: "数据待同步", cls: "mv-badge", desc: "出口同比与进口同比读数汇总" };
   if (expLast.value !== null && impLast.value !== null) {
     if (expLast.value > 0 && impLast.value > 0) {
-      tradeRegime = { label: "内外需共振扩张", cls: "mv-lamp-safe", desc: "出口与进口同步正增长，外需景气与内需补库共振" };
+      tradeRegime = { label: "出口 > 0 · 进口 > 0", cls: "mv-badge", desc: "出口同比为正，进口同比为正" };
     } else if (expLast.value > 0 && impLast.value <= 0) {
-      tradeRegime = { label: "衰退式顺差特征", cls: "mv-lamp-watch", desc: "出口韧性支撑顺差，但进口偏弱反映内需仍待修复" };
+      tradeRegime = { label: "出口 > 0 · 进口 ≤ 0", cls: "mv-badge", desc: "出口同比为正，进口同比 ≤ 0" };
     } else if (expLast.value <= 0 && impLast.value > 0) {
-      tradeRegime = { label: "内需拉动进口回暖", cls: "mv-badge-brand", desc: "进口增速转正领先于出口，内需政策传导正在显现" };
+      tradeRegime = { label: "出口 ≤ 0 · 进口 > 0", cls: "mv-badge", desc: "出口同比 ≤ 0，进口同比为正" };
     } else {
-      tradeRegime = { label: "双循环承压收缩", cls: "mv-lamp-alert", desc: "进出口双双负增长，需关注外需回落与内需托底力度" };
+      tradeRegime = { label: "出口 ≤ 0 · 进口 ≤ 0", cls: "mv-badge", desc: "出口与进口同比均 ≤ 0" };
     }
   }
 

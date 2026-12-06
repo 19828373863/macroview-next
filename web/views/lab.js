@@ -43,38 +43,38 @@ import { store, syncUrlState } from "../store.js";
 const DESKS = [
   {
     key: "cycle",
-    label: "01 周期与脉冲",
+    label: "01 信用与跨资产",
     subs: [
       { key: "credit", label: "中国信贷脉冲", guide: "model_credit_impulse" },
-      { key: "momentum", label: "中美三支柱景气", guide: "cycle_clock" },
-      { key: "clock", label: "20年实证美林时钟", guide: "model_empirical_clock" },
-      { key: "fxcomm", label: "全球汇市与大宗雷达", guide: "model_fx_commodity_radar" },
+      { key: "momentum", label: "中美三支柱 Z-Score", guide: "cycle_clock" },
+      { key: "clock", label: "20年象限分组统计", guide: "model_empirical_clock" },
+      { key: "fxcomm", label: "全球汇市与大宗商品", guide: "model_fx_commodity_radar" },
     ],
   },
   {
     key: "centralbank",
     label: "02 央行与流动性",
     subs: [
-      { key: "fed", label: "联储 WALCL 与泰勒规则", guide: "model_fed_liquidity" },
+      { key: "fed", label: "联储 WALCL 与泰勒公式", guide: "model_fed_liquidity" },
       { key: "realrate", label: "五大央行与实际利率", guide: "real_rate" },
       { key: "yieldcurve", label: "美中收益率曲线", guide: "stress_curve" },
     ],
   },
   {
     key: "stress",
-    label: "03 衰退与压力",
+    label: "03 风险指标与差值",
     subs: [
-      { key: "recession", label: "萨姆规则与衰退雷达", guide: "recession_radar" },
-      { key: "fstress", label: "6因子金融压力", guide: "stress_curve" },
-      { key: "scissors", label: "中国三大剪刀差", guide: "cn_scissors" },
-      { key: "cnprop", label: "一线房价与外贸双循环", guide: "model_cn_property_trade" },
+      { key: "recession", label: "萨姆规则与期限利差", guide: "recession_radar" },
+      { key: "fstress", label: "6因子综合分值", guide: "stress_curve" },
+      { key: "scissors", label: "中国三组核心差值", guide: "cn_scissors" },
+      { key: "cnprop", label: "一线房价与进出口数据", guide: "model_cn_property_trade" },
     ],
   },
   {
     key: "quant",
-    label: "04 量化与情景",
+    label: "04 统计与情景",
     subs: [
-      { key: "shock", label: "宏观冲击模拟器", guide: "model_shock_simulator" },
+      { key: "shock", label: "OLS 情景测算器", guide: "model_shock_simulator" },
       { key: "analog", label: "历史相似周期", guide: "historical_analog" },
       { key: "leadlag", label: "领先-滞后扫描", guide: "lead_lag" },
       { key: "matrix", label: "12×12 相关性矩阵", guide: "corr_matrix" },
@@ -155,10 +155,10 @@ const ANALOG_TARGETS = [
 ];
 
 const SHOCK_SCENARIOS = [
-  { key: "hawkish_oil", label: "2022 鹰派加息+油价冲击", fedBp: 150, oilPct: 35, creditSigma: -0.5, vixPts: 10 },
-  { key: "cn_easing", label: "中国宽信用扩张情景", fedBp: -25, oilPct: 10, creditSigma: 1.5, vixPts: -4 },
-  { key: "risk_off", label: "全球避险 VIX 飙升", fedBp: -50, oilPct: -20, creditSigma: 0.0, vixPts: 18 },
-  { key: "soft_cut", label: "美联储预防式降息", fedBp: -100, oilPct: -5, creditSigma: 0.5, vixPts: -5 },
+  { key: "hawkish_oil", label: "参数组 A：利率 +150bp / 油价 +35%", fedBp: 150, oilPct: 35, creditSigma: -0.5, vixPts: 10 },
+  { key: "cn_easing", label: "参数组 B：信贷 +1.5σ / 利率 −25bp", fedBp: -25, oilPct: 10, creditSigma: 1.5, vixPts: -4 },
+  { key: "risk_off", label: "参数组 C：VIX +18 / 油价 −20%", fedBp: -50, oilPct: -20, creditSigma: 0.0, vixPts: 18 },
+  { key: "soft_cut", label: "参数组 D：利率 −100bp / 信贷 +0.5σ", fedBp: -100, oilPct: -5, creditSigma: 0.5, vixPts: -5 },
 ];
 
 function shiftYm(ym, delta) {
@@ -194,10 +194,7 @@ function getValueAtOrBefore(series, targetDate) {
 function diagnoseCurveShape(onVal, y2Val, y10Val) {
   if (y2Val === null || y10Val === null) return { label: "数据不足", cls: "" };
   const s10_2 = y10Val - y2Val;
-  if (s10_2 < -0.3) return { label: "深度倒挂", cls: "mv-lamp-alert" };
-  if (s10_2 < 0 || (onVal !== null && y10Val < onVal)) return { label: "局部倒挂", cls: "mv-lamp-watch" };
-  if (s10_2 < 0.35) return { label: "平坦化", cls: "mv-badge-brand" };
-  return { label: "正常陡峭", cls: "mv-lamp-safe" };
+  return { label: `10Y−2Y = ${s10_2 >= 0 ? "+" : ""}${s10_2.toFixed(2)}%`, cls: "mv-badge-brand" };
 }
 
 export async function mountLabView(container, ctx, routeState) {
@@ -256,7 +253,7 @@ export async function mountLabView(container, ctx, routeState) {
           </div>
         </div>
         <div id="labRoot" class="mv-fade-in">
-          <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载机构级宏观研报台…</p></div>
+          <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载宏观统计模型…</p></div>
         </div>
       </div>
     </div>
@@ -329,7 +326,7 @@ export async function mountLabView(container, ctx, routeState) {
         <article class="mv-card">
           <span class="mv-muted" style="font-weight:600">12M 信用加速度 (ΔYoY)</span>
           <div id="ciAccelVal" class="mv-kpi-val num" style="margin:6px 0 4px">—</div>
-          <div class="mv-muted">正值代表宽信用边际提速</div>
+          <div class="mv-muted">滚动 12M 同比的 12 个月差值</div>
         </article>
         <article class="mv-card">
           <span class="mv-muted" style="font-weight:600">领先平移实时相关</span>
@@ -342,7 +339,7 @@ export async function mountLabView(container, ctx, routeState) {
         <div class="mv-clock-head">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <h2>中国信贷脉冲（提前平移）vs 实体/商品周期验证</h2>
+              <h2>中国信贷脉冲（平移）vs 目标序列对比</h2>
               <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_credit_impulse">原理</button>
             </div>
             <div id="ciLegend"></div>
@@ -494,9 +491,9 @@ export async function mountLabView(container, ctx, routeState) {
           <div class="mv-muted num">基准月 ${res.latest.usYm} · 增长 / 金融信用 / 通胀等权合成</div>
         </article>
         <article class="mv-card">
-          <span class="mv-muted" style="font-weight:600">中美景气动量剪刀差 (中 − 美)</span>
+          <span class="mv-muted" style="font-weight:600">中美 Z-Score 差值 (中 − 美)</span>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${res.latest.gap !== null ? `${res.latest.gap > 0 ? "+" : ""}${res.latest.gap.toFixed(2)}σ` : "—"}</div>
-          <div class="mv-muted">${res.latest.gap >= 0 ? "中国边际景气相对占优" : "美国边际景气相对偏强"}</div>
+          <div class="mv-muted">中国综合 Z-Score 减去美国综合 Z-Score</div>
         </article>
       </div>
 
@@ -568,7 +565,7 @@ export async function mountLabView(container, ctx, routeState) {
   // ==================== DESK 1.3: 20-YEAR EMPIRICAL MERRILL LYNCH CLOCK PLAYBOOK ====================
   const renderEmpiricalClockModel = async () => {
     clearObservers();
-    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在回测近 20 年 11 大类资产在美林四象限的实证胜率…</p></div>`;
+    labRoot.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在统计近 20 年 11 项资产在四象限中的分组历史分布…</p></div>`;
     const ids = [
       "us_indpro_yoy", "us_cpi_yoy", "cn_pmi_mfg", "cn_cpi_yoy",
       "us_sp500", "us_nasdaq", "cn_csi300", "hk_hsi", "global_gold",
@@ -589,10 +586,10 @@ export async function mountLabView(container, ctx, routeState) {
           <div class="mv-clock-head">
             <div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                <h2>20 年实证美林时钟大类资产胜率矩阵（${pb.totalMonths} 个月真实回测）</h2>
+                <h2>20 年增长/通胀象限分组统计（${pb.totalMonths} 个月历史样本）</h2>
                 <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_empirical_clock">原理</button>
               </div>
-              <span class="mv-muted">当前实盘基准月 <strong class="num">${pb.currentYm}</strong> 处于 <span class="mv-badge mv-badge-brand">${curQObj?.label || pb.currentQuad}</span>（高亮列）</span>
+              <span class="mv-muted">最新基准月 <strong class="num">${pb.currentYm}</strong> 所属分组 <span class="mv-badge mv-badge-brand">${curQObj?.label || pb.currentQuad}</span>（高亮列）</span>
             </div>
             <div class="mv-seg" id="ecRegSeg">
               <button type="button" class="mv-seg-btn ${region === "US" ? "active" : ""}" data-ecreg="US">US · 美国周期视角</button>
@@ -633,7 +630,7 @@ export async function mountLabView(container, ctx, routeState) {
                         return `
                           <td class="mv-clock-matrix-cell ${isCur ? "mv-clock-matrix-active" : ""}">
                             <div class="num ${retCls}" style="font-size:13.5px;font-weight:700">${cell.annRet > 0 ? "+" : ""}${cell.annRet.toFixed(1)}%</div>
-                            <div class="mv-muted num" style="font-size:11px">胜率 ${cell.winRate}% · 极差 ${cell.worstMonth.toFixed(1)}% · n=${cell.n}</div>
+                            <div class="mv-muted num" style="font-size:11px">正收益月占比 ${cell.winRate}% · 最小单月 ${cell.worstMonth.toFixed(1)}% · n=${cell.n}</div>
                           </td>
                         `;
                       })
@@ -645,7 +642,7 @@ export async function mountLabView(container, ctx, routeState) {
             </table>
           </div>
           <p class="mv-muted" style="margin:10px 0 0;line-height:1.55">
-            口径说明：表中收益为按对应象限月份月均回报 ×12 的年化收益率，「胜率」为月度正收益占比，「极差」为该象限内最差单月涨跌幅。美债 10Y 与中债 10Y 采用久期近似总回报公式（<code>−Δy × 8.5 + y/12</code> 与 <code>−Δy × 8.0 + y/12</code>），仅供跨周期方向与赔率参考。
+            口径说明：表中年化均值为该象限月份月均涨跌幅 ×12，「正收益月占比」为该象限内月度收益 &gt;0 的比例，「最小单月」为该象限历史单月最低涨跌幅。美债 10Y 与中债 10Y 采用久期近似总回报公式（<code>−Δy × 8.5 + y/12</code> 与 <code>−Δy × 8.0 + y/12</code>）。
           </p>
         </section>
 
@@ -694,23 +691,23 @@ export async function mountLabView(container, ctx, routeState) {
       <div class="mv-lab-kpi-grid mv-lab-kpi-4">
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="mv-muted" style="font-weight:600">华尔街净流动性 (WALCL−TGA−RRP)</span>
-            <span class="mv-badge ${eng.walcl.regime.cls}">${nl.available ? "实时合成" : eng.walcl.regime.label}</span>
+            <span class="mv-muted" style="font-weight:600">美联储净流动性 (WALCL−TGA−RRP)</span>
+            <span class="mv-badge ${eng.walcl.regime.cls}">${nl.available ? "实时计算" : eng.walcl.regime.label}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${nl.available ? formatNum(nl.latestTrillion, 2) : formatNum(eng.walcl.latestTrillion, 2)}<span class="mv-card-unit">万亿美元</span></div>
           <div class="mv-muted num">${nl.available ? `13周 ${nl.chg13w > 0 ? "+" : ""}${formatNum(nl.chg13w, 3)}T · 52周 ${nl.chg52w > 0 ? "+" : ""}${formatNum(nl.chg52w, 3)}T · TGA ${formatNum(nl.tgaLatest, 2)}T · RRP ${formatNum(nl.rrpLatest, 2)}T` : `WALCL 13周 ${eng.walcl.chg13w > 0 ? "+" : ""}${formatNum(eng.walcl.chg13w, 3)}T · 52周 ${eng.walcl.chg52w > 0 ? "+" : ""}${formatNum(eng.walcl.chg52w, 3)}T`}</div>
         </article>
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="mv-muted" style="font-weight:600">银行准备金 vs $3.0T 红线</span>
+            <span class="mv-muted" style="font-weight:600">商业银行准备金 vs $3.0T 参考线</span>
             <span class="mv-badge ${rv.status.cls}">${rv.status.label}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${rv.available ? formatNum(rv.latestTrillion, 2) : "—"}<span class="mv-card-unit">万亿美元</span></div>
-          <div class="mv-muted num">${rv.available ? `缓冲垫 ${rv.bufferTrillion >= 0 ? "+" : ""}${formatNum(rv.bufferTrillion, 2)}T · SOFR−EFFR ${eng.gauges.sofrEffrBp !== null ? `${eng.gauges.sofrEffrBp > 0 ? "+" : ""}${eng.gauges.sofrEffrBp}bp` : "—"}` : "同步 28 项新指标后自动激活"}</div>
+          <div class="mv-muted num">${rv.available ? `距 $3.0T ${rv.bufferTrillion >= 0 ? "+" : ""}${formatNum(rv.bufferTrillion, 2)}T · SOFR−EFFR ${eng.gauges.sofrEffrBp !== null ? `${eng.gauges.sofrEffrBp > 0 ? "+" : ""}${eng.gauges.sofrEffrBp}bp` : "—"}` : "待数据同步"}</div>
         </article>
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="mv-muted" style="font-weight:600">透明泰勒规则 & 5Y5Y 通胀锚</span>
+            <span class="mv-muted" style="font-weight:600">泰勒规则公式值 & 5Y5Y 预期</span>
             <span class="mv-badge mv-badge-brand num">${eng.taylor.stance}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(eng.taylor.latestTaylor, 2)}<span class="mv-card-unit">%</span></div>
@@ -784,7 +781,7 @@ export async function mountLabView(container, ctx, routeState) {
       } else if (liqMode === "reserves" && rv.available) {
         leftSeries = sMap.get("us_bank_reserves");
         leftLabel = "商业银行准备金 (WRBWFRBL)";
-        refLines = [{ value: 3.0, label: "充足准备金警戒线 ($3.0T)", colorVar: "--mv-warn" }];
+        refLines = [{ value: 3.0, label: "参考线 ($3.0T)", colorVar: "--mv-warn" }];
       }
 
       const aligned = alignSeriesWindow(leftSeries, sMap.get(eqTarget), range);
@@ -1073,8 +1070,8 @@ export async function mountLabView(container, ctx, routeState) {
           <div>
             <h2>美中完整国债收益率曲线快照（O/N · 2Y · 10Y · 30Y）</h2>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
-              <span class="mv-badge ${usDiag.cls}">美债形态：${usDiag.label}</span>
-              <span class="mv-badge ${cnDiag.cls}">中债形态：${cnDiag.label}</span>
+              <span class="mv-badge ${usDiag.cls}">美债利差：${usDiag.label}</span>
+              <span class="mv-badge ${cnDiag.cls}">中债利差：${cnDiag.label}</span>
               <div id="ycLegend"></div>
             </div>
           </div>
@@ -1190,13 +1187,8 @@ export async function mountLabView(container, ctx, routeState) {
         : latestPay[1];
 
     const sLatest = sahm.latest || { sahm: 0, unrate: 0, date: "—", status: "safe" };
-    const statusMap = {
-      safe: { text: "绿灯 · 安全区", cls: "mv-lamp-safe" },
-      watch: { text: "黄灯 · 警戒观察", cls: "mv-lamp-watch" },
-      alert: { text: "红灯 · 衰退触发", cls: "mv-lamp-alert" },
-    };
-    const st = statusMap[sLatest.status] || statusMap.safe;
-    const dist = Number((0.5 - sLatest.sahm).toFixed(2));
+    const stText = sLatest.sahm >= 0.5 ? "≥ 0.50%" : "< 0.50%";
+    const dist = Number((sLatest.sahm - 0.5).toFixed(2));
     let range = "20Y";
 
     labRoot.innerHTML = `
@@ -1204,23 +1196,23 @@ export async function mountLabView(container, ctx, routeState) {
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
             <span class="mv-muted" style="font-weight:600">萨姆规则指标 (Sahm Rule)</span>
-            <span class="mv-badge ${st.cls}">${st.text}</span>
+            <span class="mv-badge mv-badge-brand">${stText}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(sLatest.sahm, 2)}<span class="mv-card-unit">pct</span></div>
-          <div class="mv-muted num">最新失业率 ${formatNum(sLatest.unrate)}% (${sLatest.date}) · ${dist > 0 ? `距 0.50% 警戒线尚余 +${dist.toFixed(2)}` : `已突破 0.50% 阈值`}</div>
+          <div class="mv-muted num">最新失业率 ${formatNum(sLatest.unrate)}% (${sLatest.date}) · 与 0.50% 差值 ${dist >= 0 ? `+${dist.toFixed(2)}` : dist.toFixed(2)}</div>
         </article>
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
             <span class="mv-muted" style="font-weight:600">美债 10Y−2Y 期限利差</span>
-            <span class="mv-badge ${latestSpread[1] < 0 ? "mv-lamp-alert" : "mv-lamp-safe"}">${latestSpread[1] < 0 ? "倒挂中" : "正斜率"}</span>
+            <span class="mv-badge mv-badge-brand">${latestSpread[1] < 0 ? "< 0%" : "≥ 0%"}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(latestSpread[1], 2)}<span class="mv-card-unit">%</span></div>
-          <div class="mv-muted num">截止 ${latestSpread[0]} · 近阶段最深倒挂 ${Number.isFinite(min24mSpread) ? `${formatNum(min24mSpread, 2)}%` : "—"}</div>
+          <div class="mv-muted num">截止 ${latestSpread[0]} · 近 3 年最低 ${Number.isFinite(min24mSpread) ? `${formatNum(min24mSpread, 2)}%` : "—"}</div>
         </article>
         <article class="mv-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
             <span class="mv-muted" style="font-weight:600">美国非农就业（3 月均值）</span>
-            <span class="mv-badge ${pay3mAvg < 100 ? "mv-lamp-watch" : "mv-lamp-safe"}">${pay3mAvg < 100 ? "就业降温" : "温和扩张"}</span>
+            <span class="mv-badge">${pay3mAvg < 100 ? "< 100k" : "≥ 100k"}</span>
           </div>
           <div class="mv-kpi-val num" style="margin:6px 0 4px">${formatNum(pay3mAvg, 1)}<span class="mv-card-unit">千人/月</span></div>
           <div class="mv-muted num">最新单月 ${formatNum(latestPay[1], 1)} 千人 (${latestPay[0]})</div>
@@ -1230,7 +1222,7 @@ export async function mountLabView(container, ctx, routeState) {
       <section class="mv-card" style="margin-bottom:14px">
         <div class="mv-clock-head">
           <div>
-            <h2>萨姆规则衰退走势 vs NBER 衰退历史回测</h2>
+            <h2>萨姆规则数值序列与 NBER 衰退区间标注</h2>
             ${inlineLegendHtml([{ color: "--mv-series-1", label: "萨姆规则指标 (pct)" }, { color: "--mv-recession", label: "NBER 衰退期" }])}
           </div>
           <div class="mv-seg" id="recRangeSeg">
@@ -1246,7 +1238,7 @@ export async function mountLabView(container, ctx, routeState) {
       <section class="mv-card" style="margin-bottom:14px">
         <div class="mv-clock-head">
           <div>
-            <h2>美债 10Y−2Y 期限利差走势（0% 倒挂分界）</h2>
+            <h2>美债 10Y−2Y 期限利差走势（0% 零轴）</h2>
             ${inlineLegendHtml([{ color: "--mv-series-2", label: "美债 10Y-2Y 利差 (%)" }, { color: "--mv-recession", label: "NBER 衰退期" }])}
           </div>
           <button type="button" class="mv-btn mv-btn-sm" id="btnRecToExp">去数据浏览器细看 →</button>
@@ -1272,7 +1264,7 @@ export async function mountLabView(container, ctx, routeState) {
         dates: sDates, timestamps: sTs,
         series: [{ name: "萨姆规则指标", values: sVals, unit: "pct", colorVar: "--mv-series-1", axis: "left", type: "area" }],
         recessions: manifest.recessions_us || [], showRecessions: true,
-        refLines: [{ value: 0.5, label: "衰退触发线 (0.50%)", colorVar: "--mv-up" }],
+        refLines: [{ value: 0.5, label: "参考阈值 (0.50%)", colorVar: "--mv-up" }],
       });
 
       const alignedSp = alignSeriesWindow(spreadS, null, range);
@@ -1280,7 +1272,7 @@ export async function mountLabView(container, ctx, routeState) {
         dates: alignedSp.dates, timestamps: alignedSp.timestamps,
         series: [{ name: "美债 10Y-2Y 利差", values: alignedSp.primary, unit: "%", colorVar: "--mv-series-2", axis: "left", type: "line" }],
         recessions: manifest.recessions_us || [], showRecessions: true,
-        refLines: [{ value: 0, label: "倒挂分界 (0.0%)", colorVar: "--mv-warn" }],
+        refLines: [{ value: 0, label: "零轴 (0.0%)", colorVar: "--mv-warn" }],
       });
     };
 
@@ -1310,14 +1302,14 @@ export async function mountLabView(container, ctx, routeState) {
     const sMap = new Map(ids.map((id, i) => [id, loaded[i]]));
 
     const stress = computeFinancialStressIndex(sMap);
-    const stLatest = stress.latest || { score: 50, date: "—", factorCount: 6, regime: { label: "中性常态", cls: "mv-badge-brand" } };
+    const stLatest = stress.latest || { score: 50, date: "—", factorCount: 6, regime: { label: "35–60 区间", cls: "mv-badge-brand" } };
     let stressRange = "10Y";
 
     labRoot.innerHTML = `
       <div class="mv-stress-top-grid">
         <article class="mv-card" style="display:flex;flex-direction:column;justify-content:center">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="mv-muted" style="font-weight:600">全球金融压力综合温度计 (6维)</span>
+            <span class="mv-muted" style="font-weight:600">6 因子综合分值 (0–100)</span>
             <span class="mv-badge ${stLatest.regime.cls}">${stLatest.regime.label}</span>
           </div>
           <div class="mv-kpi-val num" style="font-size:38px;margin:8px 0 4px">${stLatest.score}<span class="mv-card-unit">/ 100</span></div>
@@ -1377,8 +1369,8 @@ export async function mountLabView(container, ctx, routeState) {
         series: [{ name: "6因子金融压力指数", values: sV, unit: "分", colorVar: "--mv-series-1", axis: "left", type: "area" }],
         recessions: manifest.recessions_us || [], showRecessions: true,
         refLines: [
-          { value: 60, label: "警戒线 (60)", colorVar: "--mv-warn" },
-          { value: 80, label: "危机高压 (80)", colorVar: "--mv-up" },
+          { value: 60, label: "参考线 (60)", colorVar: "--mv-warn" },
+          { value: 80, label: "参考线 (80)", colorVar: "--mv-up" },
         ],
       });
     };
@@ -1413,8 +1405,8 @@ export async function mountLabView(container, ctx, routeState) {
     labRoot.innerHTML = `
       <div class="mv-radar-toolbar">
         <div>
-          <h2 style="margin:0;font-size:17px">中国核心「剪刀差」三联仪表盘</h2>
-          <span class="mv-muted">穿透资金活化（M1−M2）、企业毛利（CPI−PPI）与跨境汇率压力（中美利差 vs 人民币）</span>
+          <h2 style="margin:0;font-size:17px">中国三组核心差值数据面板</h2>
+          <span class="mv-muted">并列展示 M1−M2、CPI−PPI 及中美 10Y 利差与美元兑人民币的时间序列</span>
         </div>
         <div class="mv-seg" id="scRangeSeg">
           ${["3Y", "5Y", "10Y", "MAX"].map((r) => `<button type="button" class="mv-seg-btn ${r === range ? "active" : ""}" data-sr="${r}">${r}</button>`).join("")}
@@ -1425,7 +1417,7 @@ export async function mountLabView(container, ctx, routeState) {
         <section class="mv-card">
           <div class="mv-clock-head">
             <div>
-              <h2>1. M1 − M2 资金活化剪刀差</h2>
+              <h2>1. M1 − M2 同比差值</h2>
               <span id="sc1Meta" class="mv-muted num">—</span>
             </div>
             <div class="mv-btn-group">
@@ -1442,7 +1434,7 @@ export async function mountLabView(container, ctx, routeState) {
         <section class="mv-card">
           <div class="mv-clock-head">
             <div>
-              <h2>2. CPI − PPI 利润分配剪刀差</h2>
+              <h2>2. CPI − PPI 同比差值</h2>
               <span id="sc2Meta" class="mv-muted num">—</span>
             </div>
             <div class="mv-btn-group">
@@ -1485,11 +1477,11 @@ export async function mountLabView(container, ctx, routeState) {
       const last1 = valid1.length ? valid1[valid1.length - 1] : null;
       labRoot.querySelector("#sc1Meta").textContent = `最新差值 ${formatNum(last1)}% · M1 ${formatNum(store.getIndicatorMeta("cn_m1_yoy")?.latest_value)}% / M2 ${formatNum(store.getIndicatorMeta("cn_m2_yoy")?.latest_value)}%`;
       const b1 = labRoot.querySelector("#sc1Badge");
-      b1.textContent = last1 >= 0 ? "资金高度活化" : "定期沉淀偏强";
-      b1.className = `mv-badge ${last1 >= 0 ? "mv-lamp-safe" : "mv-lamp-watch"}`;
+      b1.textContent = last1 >= 0 ? "差值 ≥ 0" : "差值 < 0";
+      b1.className = "mv-badge mv-badge-brand";
       renderTimeSeriesChart(labRoot.querySelector("#sc1Canvas"), labRoot.querySelector("#sc1Tip"), {
         dates: a1.dates, timestamps: a1.timestamps,
-        series: [{ name: "M1 − M2 剪刀差", values: d1, unit: "%", colorVar: "--mv-series-1", axis: "left", type: "area" }],
+        series: [{ name: "M1 − M2 差值", values: d1, unit: "%", colorVar: "--mv-series-1", axis: "left", type: "area" }],
         refLines: [{ value: 0, label: "零轴 (0%)", colorVar: "--mv-text-muted" }],
       });
 
@@ -1499,11 +1491,11 @@ export async function mountLabView(container, ctx, routeState) {
       const last2 = valid2.length ? valid2[valid2.length - 1] : null;
       labRoot.querySelector("#sc2Meta").textContent = `最新差值 ${formatNum(last2)}% · CPI ${formatNum(store.getIndicatorMeta("cn_cpi_yoy")?.latest_value)}% / PPI ${formatNum(store.getIndicatorMeta("cn_ppi_yoy")?.latest_value)}%`;
       const b2 = labRoot.querySelector("#sc2Badge");
-      b2.textContent = last2 >= 0 ? "下游成本占优" : "上游涨价挤压";
-      b2.className = `mv-badge ${last2 >= 0 ? "mv-lamp-safe" : "mv-lamp-watch"}`;
+      b2.textContent = last2 >= 0 ? "差值 ≥ 0" : "差值 < 0";
+      b2.className = "mv-badge mv-badge-brand";
       renderTimeSeriesChart(labRoot.querySelector("#sc2Canvas"), labRoot.querySelector("#sc2Tip"), {
         dates: a2.dates, timestamps: a2.timestamps,
-        series: [{ name: "CPI − PPI 剪刀差", values: d2, unit: "%", colorVar: "--mv-series-3", axis: "left", type: "area" }],
+        series: [{ name: "CPI − PPI 差值", values: d2, unit: "%", colorVar: "--mv-series-3", axis: "left", type: "area" }],
         refLines: [{ value: 0, label: "零轴 (0%)", colorVar: "--mv-text-muted" }],
       });
 
@@ -1578,7 +1570,7 @@ export async function mountLabView(container, ctx, routeState) {
         </div>
 
         <div class="mv-preset-bar" id="shockScenarioBar" style="margin-bottom:14px">
-          <span class="mv-muted" style="font-weight:600">经典宏观情景：</span>
+          <span class="mv-muted" style="font-weight:600">预设参数组合：</span>
           ${SHOCK_SCENARIOS.map((s) => `<button type="button" class="mv-preset-chip" data-scn="${s.key}">${s.label}</button>`).join("")}
         </div>
 
@@ -1586,41 +1578,41 @@ export async function mountLabView(container, ctx, routeState) {
           <div style="display:flex;flex-direction:column;gap:9px">
             <div class="mv-slider-row">
               <div style="display:flex;justify-content:space-between;font-size:12.5px">
-                <strong>① 美联储政策利率冲击</strong>
+                <strong>① 美联储政策利率变动</strong>
                 <strong id="lblFedBp" class="num">+100 bp</strong>
               </div>
               <input id="slFedBp" type="range" min="-200" max="200" step="25" value="${shocks.fedBp}" />
-              <div class="mv-muted" style="font-size:11px">−200bp (激进降息) ← 0 → +200bp (激进加息)</div>
+              <div class="mv-muted" style="font-size:11px">范围：−200bp ← 0 → +200bp</div>
             </div>
             <div class="mv-slider-row">
               <div style="display:flex;justify-content:space-between;font-size:12.5px">
-                <strong>② WTI 原油价格冲击</strong>
+                <strong>② WTI 原油价格变动</strong>
                 <strong id="lblOilPct" class="num">+25%</strong>
               </div>
               <input id="slOilPct" type="range" min="-40" max="60" step="5" value="${shocks.oilPct}" />
-              <div class="mv-muted" style="font-size:11px">−40% (需求暴跌) ← 0 → +60% (地缘供给冲击)</div>
+              <div class="mv-muted" style="font-size:11px">范围：−40% ← 0 → +60%</div>
             </div>
             <div class="mv-slider-row">
               <div style="display:flex;justify-content:space-between;font-size:12.5px">
-                <strong>③ 中国信贷脉冲冲击</strong>
+                <strong>③ 中国信贷脉冲变动</strong>
                 <strong id="lblCredit" class="num">0.0σ</strong>
               </div>
               <input id="slCredit" type="range" min="-2.0" max="2.0" step="0.25" value="${shocks.creditSigma}" />
-              <div class="mv-muted" style="font-size:11px">−2.0σ (紧信用) ← 0 → +2.0σ (强力宽信用)</div>
+              <div class="mv-muted" style="font-size:11px">范围：−2.0σ ← 0 → +2.0σ</div>
             </div>
             <div class="mv-slider-row">
               <div style="display:flex;justify-content:space-between;font-size:12.5px">
-                <strong>④ CBOE VIX 恐慌冲击</strong>
+                <strong>④ CBOE VIX 变动</strong>
                 <strong id="lblVix" class="num">+8 点</strong>
               </div>
               <input id="slVix" type="range" min="-15" max="25" step="1" value="${shocks.vixPts}" />
-              <div class="mv-muted" style="font-size:11px">−15点 (情绪缓和) ← 0 → +25点 (流动性恐慌)</div>
+              <div class="mv-muted" style="font-size:11px">范围：−15 点 ← 0 → +25 点</div>
             </div>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:12px">
             <div class="mv-quad-box" style="padding:12px 14px">
-              <strong style="margin-bottom:8px">预期资产响应与 ±1 SE 置信区间（线性 OLS 实证合成）</strong>
+              <strong style="margin-bottom:8px">线性 OLS 估计值与 ±1 SE 区间</strong>
               <div id="shockBars" class="mv-shock-bars"></div>
             </div>
             <div class="mv-dag-wrap" id="shockDagWrap"></div>
@@ -1628,7 +1620,7 @@ export async function mountLabView(container, ctx, routeState) {
         </div>
 
         <div class="mv-banner mv-banner-warn" style="border-radius:10px;font-size:12px">
-          <strong>线性回归局限提示：</strong>上述预测完全基于近 20 年真实月度序列的局部线性 OLS 回归叠加（自动择优滞后阶 L∈[0,6]），不代表极端金融危机中的非线性踩踏、政策突变或跨因子高阶交互项，仅供宏观压力测试与直觉推演。
+          <strong>统计口径说明：</strong>以上数值基于近 20 年月度序列的单变量 OLS 滞后回归（L∈[0,6] 取 R² 最大阶）线性叠加，不含非线性冲击或因子间高阶交互项。
         </div>
       </section>
 
@@ -2114,18 +2106,16 @@ export async function mountLabView(container, ctx, routeState) {
       if (!pair) { bar.classList.add("hidden"); return; }
       const mA = store.getIndicatorMeta(pair.idA);
       const mB = store.getIndicatorMeta(pair.idB);
-      const absR = Math.abs(pair.r);
-      const str = absR >= 0.7 ? "强" : absR >= 0.4 ? "中等" : "弱";
-      const dir = pair.r >= 0 ? "正相关（同向共振）" : "负相关（反向对冲）";
+      const r2Pct = (pair.r * pair.r * 100).toFixed(1);
       bar.innerHTML = `
         <div>
           <strong>${mA?.name} × ${mB?.name}</strong>
           <span class="mv-badge mv-badge-brand num" style="margin-left:6px">r = ${pair.r > 0 ? `+${pair.r.toFixed(2)}` : pair.r.toFixed(2)} (n=${pair.n}月)</span>
-          <div class="mv-muted" style="margin-top:3px">呈现${str}${dir}；若存在数月传导时滞，建议点击右侧测领先-滞后关系。</div>
+          <div class="mv-muted num" style="margin-top:3px">同期 Pearson r = ${pair.r > 0 ? `+${pair.r.toFixed(3)}` : pair.r.toFixed(3)}，R² = ${r2Pct}%，重叠样本 n = ${pair.n} 月。</div>
         </div>
         <div class="mv-btn-group">
           <button type="button" class="mv-btn mv-btn-sm" id="btnMxExp">数据浏览器双轴对比 →</button>
-          <button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnMxLL">⏱ 测领先-滞后时滞</button>
+          <button type="button" class="mv-btn mv-btn-sm mv-btn-primary" id="btnMxLL">测领先-滞后时滞</button>
         </div>
       `;
       bar.classList.remove("hidden");
@@ -2264,10 +2254,10 @@ export async function mountLabView(container, ctx, routeState) {
       <section class="mv-card" style="margin-bottom:14px">
         <div class="mv-clock-head">
           <div>
-            <h2>8 大宗商品基期=100 周期温度计（中国建筑周期 vs 能源粮食通胀）</h2>
+            <h2>8 大宗商品基期=100 指数对比（工业金属篮子 vs 能源粮食篮子）</h2>
             ${inlineLegendHtml([
-              { color: "--mv-series-1", label: "工业金属/中国建筑篮子 (铜+铁矿+铝+镍, Base=100)" },
-              { color: "--mv-series-2", label: "能源与粮食通胀篮子 (WTI+布伦特+天然气+小麦, Base=100)" },
+              { color: "--mv-series-1", label: "工业金属篮子 (铜+铁矿+铝+镍, Base=100)" },
+              { color: "--mv-series-2", label: "能源粮食篮子 (WTI+布伦特+天然气+小麦, Base=100)" },
             ])}
           </div>
           <div class="mv-seg" id="commRangeSeg">
@@ -2351,7 +2341,7 @@ export async function mountLabView(container, ctx, routeState) {
           ],
         });
       } else if (linkMode === "brent_wti") {
-        labRoot.querySelector("#linkTitle").textContent = "经典跨资产联动：布伦特 − WTI 原油裂解价差（地缘供给溢价）";
+        labRoot.querySelector("#linkTitle").textContent = "跨资产对比：布伦特 − WTI 原油价差";
         labRoot.querySelector("#linkLegend").innerHTML = inlineLegendHtml([
           { color: "--mv-series-3", label: "布伦特 − WTI 价差 (美元/桶)" },
         ]);
@@ -2429,7 +2419,7 @@ export async function mountLabView(container, ctx, routeState) {
       <div class="mv-lab-kpi-grid mv-lab-kpi-4">
         ${prop.cityCards
           .map((c) => {
-            const cls = c.latest >= 100 ? "mv-lamp-safe" : "mv-lamp-watch";
+            const cls = c.latest >= 100 ? "mv-badge-brand" : "";
             const yoySign = c.yoyPct > 0 ? "+" : "";
             const momSign = c.momDelta > 0 ? "+" : "";
             return `
@@ -2450,12 +2440,12 @@ export async function mountLabView(container, ctx, routeState) {
         <div class="mv-clock-head">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <h2>北上广深一线四城二手房价格同比周期（100 荣枯线）</h2>
+              <h2>北上广深一线四城二手房价格同比指数（基准 100）</h2>
               <button type="button" class="mv-btn mv-btn-sm" data-open-guide="model_cn_property_trade">原理</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px">
               <span class="mv-badge num">一线四城均值 ${formatNum(prop.avgLatest, 1)}</span>
-              <span class="mv-badge mv-badge-brand num">5Y LPR 锚 ${formatNum(prop.lpr5Latest.value, 2)}%</span>
+              <span class="mv-badge mv-badge-brand num">5Y LPR ${formatNum(prop.lpr5Latest.value, 2)}%</span>
               <span class="mv-badge num">M1 同比 ${formatNum(prop.m1Latest.value, 1)}%</span>
               ${inlineLegendHtml([
                 { color: "--mv-series-1", label: "北京" },
@@ -2479,10 +2469,10 @@ export async function mountLabView(container, ctx, routeState) {
         <div class="mv-clock-head">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <h2>中国外贸双循环：出口同比 vs 进口同比 & 贸易差额</h2>
+              <h2>中国进出口同比与贸易差额</h2>
               <span class="mv-badge ${tr.regime.cls}">${tr.regime.label}</span>
             </div>
-            <div class="mv-muted" style="margin-top:3px">${tr.regime.desc} · 出口 ${formatNum(tr.expLast.value, 1)}% / 进口 ${formatNum(tr.impLast.value, 1)}% / 贸易差额 ${formatNum(tr.balLast.value, 1)} 亿美元</div>
+            <div class="mv-muted num" style="margin-top:3px">出口同比 ${formatNum(tr.expLast.value, 1)}% · 进口同比 ${formatNum(tr.impLast.value, 1)}% · 贸易差额 ${formatNum(tr.balLast.value, 1)} 亿美元</div>
             ${inlineLegendHtml([
               { color: "--mv-series-1", label: "出口同比 (左轴 %)" },
               { color: "--mv-series-2", label: "进口同比 (左轴 %)" },
@@ -2525,7 +2515,7 @@ export async function mountLabView(container, ctx, routeState) {
           type: "line",
           fill: false,
         })),
-        refLines: [{ value: 100, label: "同比持平荣枯线 (100)", colorVar: "--mv-warn" }],
+        refLines: [{ value: 100, label: "同比持平基准线 (100)", colorVar: "--mv-warn" }],
       });
 
       const expM = new Map(resampleToMonthly(sMap.get("cn_export_yoy")).map((x) => [x.ym, x.value]));

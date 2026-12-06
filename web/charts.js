@@ -741,10 +741,10 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both", 
   });
 
   const quads = [
-    { x: cx, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(194, 65, 12, 0.06)", label: "过热 Overheat", lx: pad + plotW - 8, ly: pad + 14, align: "right" },
-    { x: pad, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(180, 83, 9, 0.06)", label: "滞胀 Stagflation", lx: pad + 8, ly: pad + 14, align: "left" },
-    { x: pad, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(29, 78, 216, 0.06)", label: "衰退 Reflation", lx: pad + 8, ly: pad + plotH - 10, align: "left" },
-    { x: cx, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(15, 118, 110, 0.06)", label: "复苏 Recovery", lx: pad + plotW - 8, ly: pad + plotH - 10, align: "right" },
+    { x: cx, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(194, 65, 12, 0.05)", label: "第一象限 (X≥0, Y≥0)", lx: pad + plotW - 8, ly: pad + 14, align: "right" },
+    { x: pad, y: pad, w: plotW / 2, h: plotH / 2, fill: "rgba(180, 83, 9, 0.05)", label: "第二象限 (X<0, Y≥0)", lx: pad + 8, ly: pad + 14, align: "left" },
+    { x: pad, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(29, 78, 216, 0.05)", label: "第三象限 (X<0, Y<0)", lx: pad + 8, ly: pad + plotH - 10, align: "left" },
+    { x: cx, y: cy, w: plotW / 2, h: plotH / 2, fill: "rgba(15, 118, 110, 0.05)", label: "第四象限 (X≥0, Y<0)", lx: pad + plotW - 8, ly: pad + plotH - 10, align: "right" },
   ];
 
   ctx.font = "600 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -771,12 +771,12 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both", 
   ctx.font = "11px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText("增长景气动量 →", cx, pad + plotH + 8);
+  ctx.fillText("增长代理指标标准化值 (X) →", cx, pad + plotH + 8);
   ctx.save();
   ctx.translate(12, cy);
   ctx.rotate(-Math.PI / 2);
   ctx.textBaseline = "middle";
-  ctx.fillText("通胀压力 ↑", 0, 0);
+  ctx.fillText("通胀指标标准化值 (Y) ↑", 0, 0);
   ctx.restore();
 
   const activeList = [];
@@ -896,8 +896,8 @@ export function renderCycleClockChart(canvas, tooltipEl, trails, mode = "both", 
       `<div class="mv-tooltip-date"><i class="mv-legend-dot" style="background:${best.color}"></i>${best.country} · ${best.quarter}</div>` +
       `<div class="mv-tooltip-row"><span>${growthLbl}</span><strong class="num">${best.rawX}${best.country === "中国" ? " 点" : "%"}</strong></div>` +
       `<div class="mv-tooltip-row"><span>${cpiLbl}</span><strong class="num">${best.rawY}%</strong></div>` +
-      `<div class="mv-tooltip-row"><span>周期象限</span><strong>${best.quadrant.label}</strong></div>` +
-      `<div class="mv-muted" style="margin-top:4px">${best.quadrant.hint}</div>`;
+      `<div class="mv-tooltip-row"><span>标准化坐标</span><strong class="num">X = ${best.x}, Y = ${best.y}</strong></div>` +
+      `<div class="mv-tooltip-row"><span>象限位置</span><strong>${best.quadrant.label}</strong></div>`;
     tooltipEl.classList.remove("hidden");
     const tw = tooltipEl.offsetWidth || 210;
     let left = best.px + 12;

@@ -35,12 +35,12 @@ const authDialog = document.getElementById("authDialog");
 const toastEl = document.getElementById("mvToast");
 
 const ACADEMY_COURSES_INDEX = [
-  { id: "cn_credit", title: "第 1 课：中国信用周期与信贷脉冲", desc: "社融增量、M1-M2 剪刀差与信贷脉冲领先股债周期" },
-  { id: "fed_liquidity", title: "第 2 课：美联储双目标与流动性引擎", desc: "WALCL - TGA - ON RRP 净流动性、准备金红线与 SOFR" },
-  { id: "yield_tips", title: "第 3 课：国债收益率曲线与 TIPS 拆解", desc: "10Y-2Y 倒挂、实际利率与 5Y5Y 远期通胀预期" },
-  { id: "fx_carry", title: "第 4 课：汇率、利差与全球套息交易", desc: "中美利差、美日套息平仓与广义美元周期" },
-  { id: "commodities", title: "第 5 课：大宗商品与全球通胀定价", desc: "铜博士、原油、黄金与上游 PPI 向 CPI 传导" },
-  { id: "recession_stress", title: "第 6 课：经济衰退解剖与信用压力雷达", desc: "萨姆规则、HY/IG 信用利差与 6 因子金融压力评分" },
+  { id: "cn_credit", title: "第 1 课：中国信用周期与信贷脉冲", desc: "新增信贷、M1−M2 差值与 12M 信贷脉冲口径" },
+  { id: "fed_liquidity", title: "第 2 课：美联储资产负债表与流动性框架", desc: "WALCL − TGA − ON RRP 净流动性、商业银行准备金与 SOFR" },
+  { id: "yield_tips", title: "第 3 课：国债收益率曲线与 TIPS 拆解", desc: "10Y−2Y 利差、TIPS 实际利率与 5Y5Y 远期通胀预期" },
+  { id: "fx_carry", title: "第 4 课：汇率、利差与跨境资金口径", desc: "中美利差、美日利差与广义美元指数" },
+  { id: "commodities", title: "第 5 课：大宗商品与价格指数统计", desc: "铜价、原油、黄金与 PPI / CPI 序列口径" },
+  { id: "recession_stress", title: "第 6 课：萨姆规则与 6 因子综合分值", desc: "萨姆规则公式、HY/Baa 利差与 6 因子分项构成" },
 ];
 
 const MODEL_ROUTE_MAP = {
@@ -278,10 +278,10 @@ async function openCommandPalette() {
     {
       cat: "快捷指令",
       icon: icon("doc", 14),
-      title: "生成今日宏观投研简报 v2.1",
-      sub: "汇总官方指标与模型信号，支持 A4 打印/PDF",
-      badge: "研报",
-      hay: "研报 简报 report pdf markdown 生成",
+      title: "生成宏观数据快照",
+      sub: "汇总官方指标读数与统计计算结果，支持 A4 打印/PDF",
+      badge: "快照",
+      hay: "快照 简报 研报 report pdf markdown 生成 数据",
       run: () => openReportModal(),
     },
     {
@@ -506,7 +506,7 @@ async function openReportModal() {
   if (!reportDialog) return;
   reportDialog.innerHTML = `
     <div class="mv-modal-head">
-      <div><h3>正在生成今日宏观投研简报…</h3><p class="mv-muted">正在汇总官方时间序列与模型信号</p></div>
+      <div><h3>正在生成宏观数据快照…</h3><p class="mv-muted">正在汇总官方时间序列与统计指标</p></div>
       <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭">${icon("close", 14)}</button>
     </div>
     <div class="mv-modal-body"><div class="mv-loading-screen" style="min-height:180px"><div class="mv-spinner"></div></div></div>
@@ -521,10 +521,10 @@ async function openReportModal() {
     reportDialog.innerHTML = `
       <div class="mv-modal-head mv-no-print">
         <div>
-          <h3>MacroView Next 今日宏观投研简报</h3>
+          <h3>MacroView Next 宏观数据快照</h3>
           <p class="mv-muted">基于静态官方数据汇编 · 支持 A4 打印 / 另存 PDF 与 Markdown 导出</p>
         </div>
-        <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭简报">${icon("close", 14)}</button>
+        <button type="button" class="mv-icon-btn" id="btnCloseRep" aria-label="关闭快照">${icon("close", 14)}</button>
       </div>
       <div class="mv-modal-body mv-report-scroll">${brief.html}</div>
       <div class="mv-modal-foot mv-no-print">
@@ -540,7 +540,7 @@ async function openReportModal() {
     reportDialog.querySelector("#btnCopyRepMd")?.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(brief.markdown);
-        showToast("已复制完整 Markdown 宏观研报");
+        showToast("已复制完整 Markdown 数据快照");
       } catch {
         showToast("剪贴板权限受限，请手动选择复制");
       }
@@ -549,7 +549,7 @@ async function openReportModal() {
       if (e.target === reportDialog) reportDialog.close();
     };
   } catch (err) {
-    reportDialog.querySelector(".mv-modal-body").innerHTML = `<p class="mv-muted">生成研报失败：${err.message}</p>`;
+    reportDialog.querySelector(".mv-modal-body").innerHTML = `<p class="mv-muted">生成数据快照失败：${err.message}</p>`;
   }
 }
 
@@ -611,10 +611,8 @@ function openKnowledge(key, liveContext = null) {
       </div>
       <div class="mv-modal-body mv-know-scroll">
         <div class="mv-guide-grid">
-          <div class="mv-quad-box"><strong>核心经济学原理</strong><p>${m.principle}</p></div>
-          <div class="mv-quad-box"><strong>三步实战读法</strong><ol class="mv-guide-list">${m.howToRead.map((s) => `<li>${s}</li>`).join("")}</ol></div>
-          <div class="mv-quad-box"><strong>关键信号解读</strong><ul class="mv-guide-list">${m.signals.map((s) => `<li>${s}</li>`).join("")}</ul></div>
-          <div class="mv-quad-box"><strong>模型局限与避坑提醒</strong><p>${m.limitations}</p></div>
+          <div class="mv-quad-box"><strong>计算口径与公式原理</strong><p>${m.principle}</p></div>
+          <div class="mv-quad-box"><strong>统计边界与口径说明</strong><p>${m.limitations}</p></div>
         </div>
       </div>
       <div class="mv-modal-foot">
@@ -986,7 +984,7 @@ function initShell() {
   document.getElementById("btnCopyAi")?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(aiPromptText.value);
-      showToast("已复制 AI 研报提示词");
+      showToast("已复制结构化数据摘要");
     } catch {
       aiPromptText.select();
       showToast("已全选文本，请按 Cmd/Ctrl+C 复制");

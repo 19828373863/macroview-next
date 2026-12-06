@@ -155,7 +155,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
 
   const GLOBAL_MODULES = [
     { key: "matrix", label: "01 · 全球树图与百国矩阵" },
-    { key: "sovereign", label: "02 · 主权风险与多国 PK" },
+    { key: "sovereign", label: "02 · 主权指标与多国对比" },
     { key: "race", label: "03 · GDP 动态排位赛" },
     { key: "provinces", label: "04 · 中国 31 省市地图" },
   ];
@@ -1240,7 +1240,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
     const countries = globalData.countries;
     const byIso = new Map(countries.map((c) => [c.iso3, c]));
     const latestYear = globalData.latest_year || 2025;
-    subMeta.textContent = `来源：${globalData.source} · 80 国主权风险象限与多维 PK (${latestYear})`;
+    subMeta.textContent = `来源：${globalData.source} · 80 国主权指标散点与多国对比 (${latestYear})`;
 
     const PK_PRESETS = [
       { key: "ch_us_jp_in", label: "中 / 美 / 日 / 印", list: ["CHN", "USA", "JPN", "IND"] },
@@ -1280,8 +1280,8 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       <section class="mv-card" style="margin-bottom:16px">
         <div class="mv-clock-head">
           <div>
-            <h2>全球 80 国「主权债务/GDP × 经济痛苦指数」四象限风险雷达</h2>
-            <span class="mv-muted">痛苦指数 = CPI 通胀 + 失业率 · 气泡面积 = 名义 GDP · 虚线锚点：债务 80% / 痛苦指数 10% · 点击气泡直接加入下方 PK</span>
+            <h2>全球 80 国「政府债务/GDP × (CPI + 失业率)」二维散点分布</h2>
+            <span class="mv-muted">纵轴 = CPI 通胀 + 失业率 · 气泡面积 = 名义 GDP · 虚线参考线：债务 80% / 纵轴 10% · 点击气泡加入下方对比</span>
           </div>
           <div class="mv-race-legend">
             ${["亚洲", "欧洲", "美洲", "非洲", "大洋洲"].map((r) => `<span><i class="mv-legend-dot" style="background:${REGION_COLORS[r]}"></i>${r}</span>`).join("")}
@@ -1299,8 +1299,8 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       <section class="mv-card">
         <div class="mv-clock-head">
           <div>
-            <h2>多国横向 PK 对比台（2–4 国同屏 7 维画像）</h2>
-            <span class="mv-muted">选择经典组合或从 80 国下拉自由增删，同屏对比 7 维标准化雷达、15 年实际 GDP 增速与全指标优劣高亮</span>
+            <h2>多国横向数据对比台（2–4 国同屏 7 维指标）</h2>
+            <span class="mv-muted">选择预设组合或从 80 国下拉自由增删，同屏对比 7 维标准化雷达、15 年实际 GDP 增速与各项最新读数</span>
           </div>
           <div class="mv-btn-group">
             <select id="selPkPreset" class="mv-select" aria-label="经典多国组合">
@@ -1318,7 +1318,7 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
 
         <div class="mv-pk-grid">
           <div class="mv-pk-radar-wrap">
-            <strong style="font-size:13px;margin-bottom:4px">7 维综合宏观竞争力雷达（标准化 0–100）</strong>
+            <strong style="font-size:13px;margin-bottom:4px">7 维标准化宏观指标雷达（0–100 标尺）</strong>
             <div id="pkRadarHost" style="width:100%;display:flex;justify-content:center"></div>
             <div id="pkRadarLegend" class="mv-inline-legend" style="justify-content:center;margin-top:6px"></div>
           </div>
@@ -1401,17 +1401,17 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
       c.beginPath(); c.moveTo(padL, qy); c.lineTo(padL + plotW, qy); c.stroke();
       c.restore();
 
-      // Quadrant titles
+      // Quadrant coordinate labels
       c.font = "600 11px sans-serif";
       c.fillStyle = textMuted;
       c.textAlign = "right"; c.textBaseline = "top";
-      c.fillText("高债高通胀脆弱区", padL + plotW - 6, padT + 6);
+      c.fillText("债务 ≥ 80% · 合计 ≥ 10%", padL + plotW - 6, padT + 6);
       c.textAlign = "left";
-      c.fillText("新兴高通胀承压区", padL + 6, padT + 6);
+      c.fillText("债务 < 80% · 合计 ≥ 10%", padL + 6, padT + 6);
       c.textBaseline = "bottom";
-      c.fillText("低债稳健增长区", padL + 6, padT + plotH - 6);
+      c.fillText("债务 < 80% · 合计 < 10%", padL + 6, padT + plotH - 6);
       c.textAlign = "right";
-      c.fillText("高债低通胀成熟区", padL + plotW - 6, padT + plotH - 6);
+      c.fillText("债务 ≥ 80% · 合计 < 10%", padL + plotW - 6, padT + plotH - 6);
 
       // Axis labels
       c.fillStyle = textMuted;
@@ -1543,10 +1543,10 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
         { key: "gdp_usd_bn", label: "GDP规模", norm: (l) => (Number.isFinite(l.gdp_usd_bn) ? Math.min(1, Math.log10(Math.max(10, l.gdp_usd_bn)) / Math.log10(35000)) : 0.25) },
         { key: "gdp_growth", label: "实际增速", norm: (l) => (Number.isFinite(l.gdp_growth) ? Math.max(0.1, Math.min(1, (l.gdp_growth + 2) / 10)) : 0.25) },
         { key: "gdp_per_capita", label: "人均GDP", norm: (l) => (Number.isFinite(l.gdp_per_capita) ? Math.max(0.1, Math.min(1, l.gdp_per_capita / 95000)) : 0.25) },
-        { key: "cpi", label: "低通胀稳健", norm: (l) => (Number.isFinite(l.cpi) ? Math.max(0.1, Math.min(1, 1 - Math.abs(l.cpi - 2) / 15)) : 0.25) },
-        { key: "unemp", label: "低失业稳健", norm: (l) => (Number.isFinite(l.unemp) ? Math.max(0.1, Math.min(1, 1 - l.unemp / 18)) : 0.25) },
-        { key: "trade_gdp", label: "外贸开放度", norm: (l) => (Number.isFinite(l.trade_gdp) ? Math.max(0.1, Math.min(1, l.trade_gdp / 160)) : 0.25) },
-        { key: "debt_gdp", label: "财政低杠杆", norm: (l) => (Number.isFinite(l.debt_gdp) ? Math.max(0.1, Math.min(1, 1 - l.debt_gdp / 160)) : 0.35) },
+        { key: "cpi", label: "CPI 反向标尺", norm: (l) => (Number.isFinite(l.cpi) ? Math.max(0.1, Math.min(1, 1 - Math.abs(l.cpi - 2) / 15)) : 0.25) },
+        { key: "unemp", label: "失业率反向标尺", norm: (l) => (Number.isFinite(l.unemp) ? Math.max(0.1, Math.min(1, 1 - l.unemp / 18)) : 0.25) },
+        { key: "trade_gdp", label: "外贸/GDP", norm: (l) => (Number.isFinite(l.trade_gdp) ? Math.max(0.1, Math.min(1, l.trade_gdp / 160)) : 0.25) },
+        { key: "debt_gdp", label: "债务/GDP 反向标尺", norm: (l) => (Number.isFinite(l.debt_gdp) ? Math.max(0.1, Math.min(1, 1 - l.debt_gdp / 160)) : 0.35) },
       ];
       const cx = 180, cy = 158, R = 104, N = axes.length;
       const ptAt = (i, rFrac) => {
@@ -1607,29 +1607,22 @@ export async function mountGlobalView(container, ctx, routeState = {}) {
 
     const drawPkTable = (selected) => {
       const rows = [
-        { label: "名义 GDP (十亿美元)", get: (l) => l.gdp_usd_bn, fmt: (v) => `$${formatNum(v, 1)}B`, highGood: true },
-        { label: "实际 GDP 增速 (%)", get: (l) => l.gdp_growth, fmt: (v) => `${formatNum(v, 2)}%`, highGood: true },
-        { label: "人均 GDP ($)", get: (l) => l.gdp_per_capita, fmt: (v) => `$${formatNum(v, 0)}`, highGood: true },
-        { label: "CPI 通胀率 (%)", get: (l) => l.cpi, fmt: (v) => `${formatNum(v, 2)}%`, highGood: false },
-        { label: "失业率 (%)", get: (l) => l.unemp, fmt: (v) => `${formatNum(v, 2)}%`, highGood: false },
-        { label: "痛苦指数 (CPI+失业率)", get: (l) => (Number.isFinite(l.cpi) && Number.isFinite(l.unemp) ? l.cpi + l.unemp : null), fmt: (v) => `${formatNum(v, 2)}%`, highGood: false },
-        { label: "外贸依存度 (贸易/GDP)", get: (l) => l.trade_gdp, fmt: (v) => `${formatNum(v, 1)}%`, highGood: true },
-        { label: "政府债务 / GDP (%)", get: (l) => l.debt_gdp, fmt: (v) => `${formatNum(v, 1)}%`, highGood: false },
+        { label: "名义 GDP (十亿美元)", get: (l) => l.gdp_usd_bn, fmt: (v) => `$${formatNum(v, 1)}B` },
+        { label: "实际 GDP 增速 (%)", get: (l) => l.gdp_growth, fmt: (v) => `${formatNum(v, 2)}%` },
+        { label: "人均 GDP ($)", get: (l) => l.gdp_per_capita, fmt: (v) => `$${formatNum(v, 0)}` },
+        { label: "CPI 通胀率 (%)", get: (l) => l.cpi, fmt: (v) => `${formatNum(v, 2)}%` },
+        { label: "失业率 (%)", get: (l) => l.unemp, fmt: (v) => `${formatNum(v, 2)}%` },
+        { label: "CPI + 失业率 (%)", get: (l) => (Number.isFinite(l.cpi) && Number.isFinite(l.unemp) ? l.cpi + l.unemp : null), fmt: (v) => `${formatNum(v, 2)}%` },
+        { label: "外贸依存度 (贸易/GDP)", get: (l) => l.trade_gdp, fmt: (v) => `${formatNum(v, 1)}%` },
+        { label: "政府债务 / GDP (%)", get: (l) => l.debt_gdp, fmt: (v) => `${formatNum(v, 1)}%` },
       ];
 
-      const head = `<thead><tr><th style="text-align:left">宏观对比维度</th>${selected.map((c, i) => `<th><i class="mv-legend-dot" style="background:${PK_COLORS[i % PK_COLORS.length]}"></i>${c.name_zh} (${c.iso3})</th>`).join("")}</tr></thead>`;
+      const head = `<thead><tr><th style="text-align:left">宏观指标维度</th>${selected.map((c, i) => `<th><i class="mv-legend-dot" style="background:${PK_COLORS[i % PK_COLORS.length]}"></i>${c.name_zh} (${c.iso3})</th>`).join("")}</tr></thead>`;
       const body = `<tbody>${rows.map((r) => {
         const vals = selected.map((c) => r.get(c.latest || {}));
-        const valid = vals.filter((v) => v !== null && v !== undefined && Number.isFinite(v));
-        const bestV = valid.length >= 2 ? (r.highGood ? Math.max(...valid) : Math.min(...valid)) : null;
-        const worstV = valid.length >= 2 ? (r.highGood ? Math.min(...valid) : Math.max(...valid)) : null;
         const tds = vals.map((v) => {
           if (v === null || v === undefined || !Number.isFinite(v)) return `<td class="mv-muted">—</td>`;
-          const isBest = bestV !== null && v === bestV;
-          const isWorst = worstV !== null && v === worstV && worstV !== bestV;
-          const cls = isBest ? "mv-cell-pos" : isWorst ? "mv-cell-neg" : "";
-          const badge = isBest ? " · 领先" : "";
-          return `<td class="num ${cls}">${r.fmt(v)}${badge}</td>`;
+          return `<td class="num">${r.fmt(v)}</td>`;
         }).join("");
         return `<tr><td style="text-align:left"><strong>${r.label}</strong></td>${tds}</tr>`;
       }).join("")}</tbody>`;

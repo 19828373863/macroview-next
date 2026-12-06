@@ -21,18 +21,18 @@ import { store, syncUrlState } from "../store.js";
 
 const MACRO_PRESETS = [
   { key: "cn_us_10y", label: "中美 10Y 利差", id: "cn_10y_yield", cmp: "us_10y_yield", mode: "spread", range: "5Y" },
-  { key: "cpi_ppi", label: "中国 CPI-PPI 剪刀差", id: "cn_cpi_yoy", cmp: "cn_ppi_yoy", mode: "spread", range: "5Y" },
-  { key: "m1_m2", label: "M1-M2 资金活化", id: "cn_m1_yoy", cmp: "cn_m2_yoy", mode: "spread", range: "5Y" },
-  { key: "cn_stock_bond", label: "沪深 300 vs 中债 10Y（股债跷跷板）", id: "cn_csi300", cmp: "cn_10y_yield", mode: "dual", range: "5Y" },
+  { key: "cpi_ppi", label: "中国 CPI − PPI 差值", id: "cn_cpi_yoy", cmp: "cn_ppi_yoy", mode: "spread", range: "5Y" },
+  { key: "m1_m2", label: "中国 M1 − M2 差值", id: "cn_m1_yoy", cmp: "cn_m2_yoy", mode: "spread", range: "5Y" },
+  { key: "cn_stock_bond", label: "沪深 300 vs 中债 10Y", id: "cn_csi300", cmp: "cn_10y_yield", mode: "dual", range: "5Y" },
   { key: "gold_tips", label: "现货黄金 vs 美债 10Y TIPS", id: "global_gold", cmp: "us_real_10y_tips", mode: "dual", range: "10Y" },
-  { key: "copper_gold", label: "铜金比周期（成长 vs 避险）", id: "global_copper", cmp: "global_gold", mode: "ratio", range: "10Y" },
+  { key: "copper_gold", label: "铜金比 (铜 / 黄金)", id: "global_copper", cmp: "global_gold", mode: "ratio", range: "10Y" },
   { key: "hsi_tips", label: "恒生指数 vs 美债 10Y TIPS", id: "hk_hsi", cmp: "us_real_10y_tips", mode: "dual", range: "5Y" },
-  { key: "us_real_10y", label: "美国实际长端利率", id: "us_10y_yield", cmp: "us_cpi_yoy", mode: "spread", range: "5Y" },
+  { key: "us_real_10y", label: "美国 10Y 收益率 − CPI", id: "us_10y_yield", cmp: "us_cpi_yoy", mode: "spread", range: "5Y" },
   { key: "pce_fed", label: "核心 PCE vs 联储利率", id: "us_core_pce_yoy", cmp: "us_fed_funds", mode: "dual", range: "10Y" },
-  { key: "walcl_ndx", label: "美联储缩表 (WALCL) vs 纳指", id: "us_fed_assets", cmp: "us_nasdaq", mode: "dual", range: "5Y" },
+  { key: "walcl_ndx", label: "美联储总资产 (WALCL) vs 纳指", id: "us_fed_assets", cmp: "us_nasdaq", mode: "dual", range: "5Y" },
   { key: "t10y3m_nfci", label: "美债 10Y-3M vs 芝加哥 NFCI", id: "us_10y3m_spread", cmp: "us_nfci", mode: "dual", range: "10Y" },
   { key: "tips_sp500", label: "美债 TIPS 实际利率 vs 标普 500", id: "us_real_10y_tips", cmp: "us_sp500", mode: "dual", range: "5Y" },
-  { key: "g2_m2", label: "中美 G2 M2 流动性", id: "cn_m2_yoy", cmp: "us_m2_yoy", mode: "dual", range: "10Y" },
+  { key: "g2_m2", label: "中美 M2 同比对比", id: "cn_m2_yoy", cmp: "us_m2_yoy", mode: "dual", range: "10Y" },
 ];
 
 const AUTO_MA_PERIOD = { D: 20, W: 12, M: 6, Q: 4, Y: 3 };
@@ -40,45 +40,45 @@ const AUTO_MA_PERIOD = { D: 20, W: 12, M: 6, Q: 4, Y: 3 };
 const CRISIS_PRESETS = [
   {
     key: "dotcom_2000",
-    label: "2000 科网泡沫",
+    label: "1999–2003 科网周期",
     from: "1999-01-01",
     to: "2003-06-30",
-    summary: "互联网估值泡沫破裂叠加美联储前期连续加息，纳指最大回撤逾 75%，随后触发温和衰退与大幅降息周期。",
+    summary: "1999–2003 年观测窗口：涵盖 2000 年纳斯达克回撤、2001 年 NBER 衰退区间及美联储联邦基金利率下调期。",
   },
   {
     key: "gfc_2008",
-    label: "2008 全球金融危机",
+    label: "2007–2010 金融危机",
     from: "2007-01-01",
     to: "2010-12-31",
-    summary: "美国次贷违约引爆雷曼破产与全球信用冻结，美联储开启零利率与 QE1，中国推出四万亿基建与宽信用托底。",
+    summary: "2007–2010 年观测窗口：涵盖 2008 年美国次贷事件、美联储降息至 0–0.25% 并启动首轮购债，以及中国 2009 年信贷扩张期。",
   },
   {
     key: "cn_2015",
-    label: "2015 棚改与汇改",
+    label: "2014–2017 区间",
     from: "2014-06-01",
     to: "2017-12-31",
-    summary: "中国 811 汇改叠加供给侧改革与棚改货币化，工业品 PPI 走出连续通缩，全球开启 2016–2017 同步复苏。",
+    summary: "2014–2017 年观测窗口：涵盖 2015 年人民币汇改、中国 PPI 由负转正及美联储 2015 年底启动加息。",
   },
   {
     key: "covid_2020",
-    label: "2020 疫情与无限QE",
+    label: "2019–2021 疫情期",
     from: "2019-10-01",
     to: "2021-12-31",
-    summary: "新冠疫情造成全球停摆与流动性闪崩，美联储紧急降息至零并启动无限 QE 扩表，美股与大宗商品深 V 反转。",
+    summary: "2019–2021 年观测窗口：涵盖 2020 年新冠疫情冲击、美联储降息至零并扩表，以及 2021 年全球通胀回升。",
   },
   {
     key: "hike_2022",
-    label: "2022 激进加息潮",
+    label: "2022–2024 加息期",
     from: "2022-01-01",
     to: "2024-12-31",
-    summary: "美欧遭遇 40 年高通胀，美联储 16 个月暴加 525bp 并启动 QT 缩表，美债收益率飙升引发全球股债重估。",
+    summary: "2022–2024 年观测窗口：涵盖美联储累计加息 525bp、资产负债表缩减与主要经济体收益率上行阶段。",
   },
   {
     key: "now_2025",
-    label: "2025–26 当下周期",
+    label: "2024–至今 近期窗口",
     from: "2024-06-01",
     to: "",
-    summary: "美联储在通胀粘性与就业降温间权衡利率路径、准备金逼近红线，中国聚焦稳楼市、化债与外贸双循环。",
+    summary: "2024 年 6 月至今的近期官方观测窗口，用于横向核对各项宏观指标最新读数与变动。",
   },
 ];
 
@@ -142,7 +142,7 @@ export async function mountExplorerView(container, ctx, routeState) {
             </div>
             <div class="mv-btn-group">
               <button id="btnFavCurrent" type="button" class="mv-btn">${icon("star", 13)} 收藏</button>
-              <button id="btnOpenAi" type="button" class="mv-btn mv-btn-primary">${icon("terminal", 13)} 投研提示词</button>
+              <button id="btnOpenAi" type="button" class="mv-btn mv-btn-primary">${icon("terminal", 13)} 数据摘要</button>
               <details class="mv-flyout-details" id="expMoreMenu">
                 <summary class="mv-btn">更多操作 <span class="mv-drawer-caret">▾</span></summary>
                 <div class="mv-flyout-menu">
@@ -729,7 +729,7 @@ export async function mountExplorerView(container, ctx, routeState) {
 
       const renderInlineGuide = (targetId) => {
         const tMeta = store.getIndicatorMeta(targetId) || primaryMeta;
-        container.querySelector("#expGuideTitle").textContent = `${tMeta.name} — 定义 · 口径 · 阈值 · 传导 · 误区`;
+        container.querySelector("#expGuideTitle").textContent = `${tMeta.name} — 定义 · 统计口径 · 数据说明`;
         const tabsHtml = compareMeta
           ? `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">` +
             `<div class="mv-seg" id="expGuideTabSeg">` +

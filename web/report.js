@@ -100,74 +100,76 @@ export async function generateMacroBrief(store) {
     .slice(0, 5);
 
   const genDate = (manifest.generated_at || "").replace("T", " ").replace("Z", " UTC");
-  const sahmStatusText = { safe: "绿灯安全区", watch: "黄灯警戒观察", alert: "红灯衰退触发" }[sahm.latest?.status || "safe"];
+  const sahmStatusText = sahm.latest
+    ? (sahm.latest.sahm >= 0.5 ? "≥ 0.50 pct" : "< 0.50 pct")
+    : "—";
 
-  // Markdown v2.1
+  // Markdown Data Snapshot
   const nlStr = fedEng.netLiquidity.available
     ? `${formatNum(fedEng.netLiquidity.latestTrillion, 2)} 万亿美元（TGA ${formatNum(fedEng.netLiquidity.tgaLatest, 2)}T / RRP ${formatNum(fedEng.netLiquidity.rrpLatest, 2)}T，13 周 ${formatNum(fedEng.netLiquidity.chg13w, 3)}T）`
     : "—";
   const resStr = fedEng.reserves.available
-    ? `${formatNum(fedEng.reserves.latestTrillion, 2)} 万亿美元（${fedEng.reserves.status.label}，距 $3T 缓冲 ${fedEng.reserves.bufferTrillion >= 0 ? "+" : ""}${formatNum(fedEng.reserves.bufferTrillion, 2)}T）`
+    ? `${formatNum(fedEng.reserves.latestTrillion, 2)} 万亿美元（${fedEng.reserves.status.label}，距 $3T 差值 ${fedEng.reserves.bufferTrillion >= 0 ? "+" : ""}${formatNum(fedEng.reserves.bufferTrillion, 2)}T）`
     : "—";
 
   const mdLines = [
-    `# MacroView Next 全球宏观投研简报 (v2.1 机构版)`,
-    `> 数据截止：${genDate} | 覆盖指标：${indicators.length} 项官方真实宏观序列`,
+    `# MacroView Next 宏观数据快照`,
+    `> 数据截止：${genDate} | 覆盖指标：${indicators.length} 项官方宏观序列`,
     ``,
-    `## 1. 中美周期坐标与三支柱景气合成`,
-    `- **中国周期时钟（${cnClock?.quarter || "—"}）**：${cnClock?.quadrant?.label || "—"}（PMI 季均 ${cnClock?.rawX ?? "—"} / CPI ${cnClock?.rawY ?? "—"}%）`,
-    `- **美国周期时钟（${usClock?.quarter || "—"}）**：${usClock?.quadrant?.label || "—"}（失业率季均 ${usClock?.rawX ?? "—"}% / CPI ${usClock?.rawY ?? "—"}%）`,
-    `- **中美三支柱景气合成（10Y 滚动 Z-Score）**：中国 **${formatNum(momentum.latest.cnZ, 2)}σ**（${momentum.pillars.cn.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}） vs 美国 **${formatNum(momentum.latest.usZ, 2)}σ**（${momentum.pillars.us.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}）`,
+    `## 1. 中美增长通胀坐标与三支柱 Z-Score`,
+    `- **中国坐标（${cnClock?.quarter || "—"}）**：${cnClock?.quadrant?.label || "—"}（PMI 季均 ${cnClock?.rawX ?? "—"} / CPI ${cnClock?.rawY ?? "—"}%）`,
+    `- **美国坐标（${usClock?.quarter || "—"}）**：${usClock?.quadrant?.label || "—"}（失业率季均 ${usClock?.rawX ?? "—"}% / CPI ${usClock?.rawY ?? "—"}%）`,
+    `- **中美三支柱 10Y 滚动 Z-Score**：中国 **${formatNum(momentum.latest.cnZ, 2)}σ**（${momentum.pillars.cn.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}） vs 美国 **${formatNum(momentum.latest.usZ, 2)}σ**（${momentum.pillars.us.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}）`,
     ``,
-    `## 2. 中国信贷脉冲与核心剪刀差`,
-    `- **中国 12M 滚动信贷脉冲**：Z-Score **${formatNum(creditImp.latest?.zScore, 2)}σ**（${creditImp.latest?.status?.label || "—"}，12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元，同比 ${formatNum(creditImp.latest?.yoy, 1)}%，领先 +6M 对全球铜价同比相关 r = ${creditImp.corr.r !== null ? (creditImp.corr.r > 0 ? `+${creditImp.corr.r}` : creditImp.corr.r) : "—"}）`,
-    `- **三大剪刀差**：M1−M2 = ${formatNum(m1m2)}% | CPI−PPI = ${formatNum(cpippi)}% | 中美 10Y 利差 = ${formatNum(cnUs10y)}% | 美元/人民币 = ${formatNum(val("us_usdcny"))} | 上海二手房同比 = ${formatNum(val("cn_house_sh"), 1)}`,
+    `## 2. 中国信贷脉冲与三组核心差值`,
+    `- **中国 12M 滚动信贷脉冲**：Z-Score **${formatNum(creditImp.latest?.zScore, 2)}σ**（${creditImp.latest?.status?.label || "—"}，12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元，同比 ${formatNum(creditImp.latest?.yoy, 1)}%，平移 +6M 对全球铜价同比 Pearson r = ${creditImp.corr.r !== null ? (creditImp.corr.r > 0 ? `+${creditImp.corr.r}` : creditImp.corr.r) : "—"}）`,
+    `- **核心差值与读数**：M1−M2 = ${formatNum(m1m2)}% | CPI−PPI = ${formatNum(cpippi)}% | 中美 10Y 利差 = ${formatNum(cnUs10y)}% | USD/CNY = ${formatNum(val("us_usdcny"))} | 上海二手房同比 = ${formatNum(val("cn_house_sh"), 1)}`,
     ``,
-    `## 3. 美联储净流动性（WALCL−TGA−RRP）、泰勒规则与五大央行`,
+    `## 3. 美联储资产负债表、泰勒公式值与五大央行利率`,
     `- **美联储总资产（WALCL）**：${formatNum(fedEng.walcl.latestTrillion, 2)} 万亿美元（${fedEng.walcl.regime.label}，13 周变动 ${formatNum(fedEng.walcl.chg13w, 3)}T，52 周变动 ${formatNum(fedEng.walcl.chg52w, 2)}T）`,
     `- **美联储净流动性 / 银行准备金**：净流动性 ${nlStr} | 准备金 ${resStr}`,
-    `- **透明泰勒规则缺口**：理论利率 ${formatNum(fedEng.taylor.latestTaylor, 2)}% vs 实际 EFFR ${formatNum(fedEng.taylor.latestFed, 2)}%（**${fedEng.taylor.stance}**，核心 PCE ${formatNum(fedEng.taylor.latestCorePce, 2)}%）`,
-    `- **实体敏感锚**：30Y 固定房贷 ${formatNum(fedEng.gauges.mortgage30y.value, 2)}% | 初请失业金 4 周均 ${formatNum(fedEng.gauges.initialClaims.avg4w, 1)} 千人 | 10Y-3M 利差 ${formatNum(fedEng.gauges.spread10y3m.value, 2)}%`,
+    `- **泰勒公式参考值**：公式值 ${formatNum(fedEng.taylor.latestTaylor, 2)}% vs 实际 EFFR ${formatNum(fedEng.taylor.latestFed, 2)}%（**${fedEng.taylor.stance}**，核心 PCE ${formatNum(fedEng.taylor.latestCorePce, 2)}%）`,
+    `- **高频读数**：30Y 固定房贷 ${formatNum(fedEng.gauges.mortgage30y.value, 2)}% | 初请失业金 4 周均 ${formatNum(fedEng.gauges.initialClaims.avg4w, 1)} 千人 | 10Y-3M 利差 ${formatNum(fedEng.gauges.spread10y3m.value, 2)}%`,
     `- **五大央行名义利率**：美联储 ${formatNum(val("us_fed_funds"))}%（实际 ${formatNum(usRealRate)}%）| 中国 1Y LPR ${formatNum(val("cn_lpr_1y"))}%（实际 ${formatNum(cnRealRate)}%）| 欧央行 ${formatNum(val("eu_ecb_rate"))}% | 英央行 ${formatNum(val("uk_boe_rate"))}% | 日央行 ${formatNum(val("jp_policy_rate"))}%`,
     ``,
-    `## 4. 美国衰退预警与 6 因子全球金融压力雷达`,
-    `- **萨姆规则**：${formatNum(sahm.latest?.sahm, 2)} pct（${sahmStatusText}，触发阈值 0.50 pct）| 美债 10Y−2Y：${formatNum(val("us_10y2y_spread"), 2)}%`,
-    `- **6 因子全球金融压力指数**：**${stress.latest?.score ?? "—"} / 100**（${stress.latest?.regime?.label || "—"}，${stress.latest?.factorCount || 6} 维等权）`,
-    `  - 压力归因：${stress.driverSummary}`,
-    `  - 分项：VIX ${formatNum(val("us_vix"))} | HY OAS ${formatNum(val("us_hy_oas"))}% | NFCI ${formatNum(val("us_nfci"))} | Baa 73Y ${formatNum(val("us_baa_spread"))}% | 广义美元 ${formatNum(val("us_dxy_broad"))} | 10Y TIPS ${formatNum(val("us_real_10y_tips"))}%`,
+    `## 4. 萨姆规则数值与 6 因子综合分值`,
+    `- **萨姆规则**：${formatNum(sahm.latest?.sahm, 2)} pct（${sahmStatusText}，参考线 0.50 pct）| 美债 10Y−2Y：${formatNum(val("us_10y2y_spread"), 2)}%`,
+    `- **6 因子综合分值**：**${stress.latest?.score ?? "—"} / 100**（${stress.latest?.regime?.label || "—"}，${stress.latest?.factorCount || 6} 项等权）`,
+    `  - 分项分布：${stress.driverSummary}`,
+    `  - 明细：VIX ${formatNum(val("us_vix"))} | HY OAS ${formatNum(val("us_hy_oas"))}% | NFCI ${formatNum(val("us_nfci"))} | Baa 73Y ${formatNum(val("us_baa_spread"))}% | 广义美元 ${formatNum(val("us_dxy_broad"))} | 10Y TIPS ${formatNum(val("us_real_10y_tips"))}%`,
     ``,
-    `## 5. 20 年实证美林时钟当前象限胜率 Top 资产 & 历史相似期`,
-    `- **当前美国实盘象限（${empClock.currentYm}）**：**${curEmpQuad?.label || empClock.currentQuad}**（近 20 年样本 ${empClock.quadCounts[empClock.currentQuad]} 个月）`,
-    ...topQuadAssets.map((a, idx) => `  ${idx + 1}. **${a.name}**：历史年化 ${a.annRet > 0 ? "+" : ""}${a.annRet}% · 月胜率 ${a.winRate}%（n=${a.n}月）`),
-    `- **历史 5 维指纹相似期**：中国 Top 3（${cnAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" / ")}）| 美国 Top 3（${usAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" / ")}）`,
+    `## 5. 20 年象限分组历史统计与 5 维指纹相似期`,
+    `- **当前美国所属象限（${empClock.currentYm}）**：**${curEmpQuad?.label || empClock.currentQuad}**（近 20 年样本 ${empClock.quadCounts[empClock.currentQuad]} 个月）`,
+    ...topQuadAssets.map((a, idx) => `  ${idx + 1}. **${a.name}**：历史年化均值 ${a.annRet > 0 ? "+" : ""}${a.annRet}% · 正收益月占比 ${a.winRate}%（n=${a.n}月）`),
+    `- **5 维欧氏距离相似期**：中国 Top 3（${cnAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" / ")}）| 美国 Top 3（${usAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" / ")}）`,
     ``,
-    `## 6. ${indicators.length} 项指标近 5 年极端分位异动榜`,
-    `### 历史高位预警（≥85% 分位 Top 5）`,
+    `## 6. ${indicators.length} 项指标近 5 年极值分位（≥85% / ≤15%）`,
+    `### 分位 ≥85% Top 5`,
     ...highTop5.map((i) => `- ${i.name}：${formatNum(i.latest_value)} ${i.unit}（${i.latest_date}，5年分位 ${i.percentile_5y}%）`),
-    `### 历史低位预警（≤15% 分位 Top 5）`,
+    `### 分位 ≤15% Top 5`,
     ...lowTop5.map((i) => `- ${i.name}：${formatNum(i.latest_value)} ${i.unit}（${i.latest_date}，5年分位 ${i.percentile_5y}%）`),
     ``,
     `---`,
-    `*由 MacroView Next v2.1 静态宏观工作台基于官方一手数据自动生成，仅供宏观研究参考，不构成投资建议。*`,
+    `*本数据快照仅汇总官方公开时间序列与确定性统计计算结果，不包含市场预测或投资结论。*`,
   ];
 
   const html = `
     <article class="mv-report-doc">
       <header class="mv-report-head">
-        <h1>MacroView Next 全球宏观投研简报 (v2.1 机构版)</h1>
-        <p class="mv-muted num">生成基线：${genDate} · 覆盖 ${indicators.length} 项官方真实宏观指标 · 13 大机构模型实时合成</p>
+        <h1>MacroView Next 宏观数据快照</h1>
+        <p class="mv-muted num">数据截止：${genDate} · 覆盖 ${indicators.length} 项官方宏观序列 · 13 组统计视图实时计算</p>
       </header>
 
       <section class="mv-report-sec">
-        <h3>1. 中美周期坐标与三支柱景气合成</h3>
+        <h3>1. 中美增长通胀坐标与三支柱 Z-Score</h3>
         <div class="mv-report-grid2">
           <div class="mv-quad-box">
-            <strong>中国周期（${cnClock?.quarter || "—"}）· 综合动量 ${formatNum(momentum.latest.cnZ, 2)}σ</strong>
+            <strong>中国坐标（${cnClock?.quarter || "—"}）· 综合 Z-Score ${formatNum(momentum.latest.cnZ, 2)}σ</strong>
             <div style="margin-top:4px"><span class="mv-badge mv-badge-brand">${cnClock?.quadrant?.label || "—"}</span></div>
             <p class="num">PMI ${cnClock?.rawX ?? "—"} / CPI ${cnClock?.rawY ?? "—"}% · ${momentum.pillars.cn.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}</p>
           </div>
           <div class="mv-quad-box">
-            <strong>美国周期（${usClock?.quarter || "—"}）· 综合动量 ${formatNum(momentum.latest.usZ, 2)}σ</strong>
+            <strong>美国坐标（${usClock?.quarter || "—"}）· 综合 Z-Score ${formatNum(momentum.latest.usZ, 2)}σ</strong>
             <div style="margin-top:4px"><span class="mv-badge mv-badge-brand">${usClock?.quadrant?.label || "—"}</span></div>
             <p class="num">失业率 ${usClock?.rawX ?? "—"}% / CPI ${usClock?.rawY ?? "—"}% · ${momentum.pillars.us.map((p) => `${p.name} ${formatNum(p.z, 2)}σ`).join(" / ")}</p>
           </div>
@@ -175,20 +177,20 @@ export async function generateMacroBrief(store) {
       </section>
 
       <section class="mv-report-sec">
-        <h3>2. 中国信贷脉冲与核心剪刀差</h3>
+        <h3>2. 中国信贷脉冲与三组核心差值</h3>
         <ul class="mv-guide-list num">
-          <li><strong>中国信贷脉冲（12M 滚动加速度）</strong>：<strong>${formatNum(creditImp.latest?.zScore, 2)}σ</strong>（${creditImp.latest?.status?.label || "—"}），12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元（同比 ${formatNum(creditImp.latest?.yoy, 1)}%），领先 +6M 对全球铜价同比实时相关 r = ${creditImp.corr.r !== null ? (creditImp.corr.r > 0 ? `+${creditImp.corr.r}` : creditImp.corr.r) : "—"}</li>
-          <li><strong>三大剪刀差与楼市</strong>：M1−M2 = ${formatNum(m1m2)}% · CPI−PPI = ${formatNum(cpippi)}% · 中美 10Y 利差 = ${formatNum(cnUs10y)}% · USD/CNY = ${formatNum(val("us_usdcny"))} · 上海二手房同比 = ${formatNum(val("cn_house_sh"), 1)}</li>
+          <li><strong>中国信贷脉冲（12M 滚动差值）</strong>：<strong>${formatNum(creditImp.latest?.zScore, 2)}σ</strong>（${creditImp.latest?.status?.label || "—"}），12M 滚动新增贷款 ${formatNum(creditImp.latest?.l12Trillion, 2)} 万亿元（同比 ${formatNum(creditImp.latest?.yoy, 1)}%），平移 +6M 对全球铜价同比 Pearson r = ${creditImp.corr.r !== null ? (creditImp.corr.r > 0 ? `+${creditImp.corr.r}` : creditImp.corr.r) : "—"}</li>
+          <li><strong>核心差值与读数</strong>：M1−M2 = ${formatNum(m1m2)}% · CPI−PPI = ${formatNum(cpippi)}% · 中美 10Y 利差 = ${formatNum(cnUs10y)}% · USD/CNY = ${formatNum(val("us_usdcny"))} · 上海二手房同比 = ${formatNum(val("cn_house_sh"), 1)}</li>
         </ul>
       </section>
 
       <section class="mv-report-sec">
-        <h3>3. 美联储净流动性（WALCL−TGA−RRP）、泰勒规则与五大央行</h3>
+        <h3>3. 美联储资产负债表、泰勒公式值与五大央行利率</h3>
         <ul class="mv-guide-list num" style="margin-bottom:8px">
           <li><strong>美联储总资产（WALCL）</strong>：${formatNum(fedEng.walcl.latestTrillion, 2)} 万亿美元（<strong>${fedEng.walcl.regime.label}</strong>，13 周 ${formatNum(fedEng.walcl.chg13w, 3)}T / 52 周 ${formatNum(fedEng.walcl.chg52w, 2)}T）</li>
-          <li><strong>美联储净流动性与准备金缓冲</strong>：净流动性 <strong>${nlStr}</strong> · 准备金 ${resStr}</li>
-          <li><strong>透明泰勒规则缺口</strong>：理论利率 ${formatNum(fedEng.taylor.latestTaylor, 2)}% vs 实际 EFFR ${formatNum(fedEng.taylor.latestFed, 2)}%（<strong>${fedEng.taylor.stance}</strong>，Core PCE ${formatNum(fedEng.taylor.latestCorePce, 2)}%）</li>
-          <li><strong>美国实体敏感锚</strong>：30Y 房贷 ${formatNum(fedEng.gauges.mortgage30y.value, 2)}% · 初请失业金 4 周均 ${formatNum(fedEng.gauges.initialClaims.avg4w, 1)} 千人 · 10Y-3M 利差 ${formatNum(fedEng.gauges.spread10y3m.value, 2)}%</li>
+          <li><strong>美联储净流动性与准备金</strong>：净流动性 <strong>${nlStr}</strong> · 准备金 ${resStr}</li>
+          <li><strong>泰勒公式参考值</strong>：公式值 ${formatNum(fedEng.taylor.latestTaylor, 2)}% vs 实际 EFFR ${formatNum(fedEng.taylor.latestFed, 2)}%（<strong>${fedEng.taylor.stance}</strong>，Core PCE ${formatNum(fedEng.taylor.latestCorePce, 2)}%）</li>
+          <li><strong>高频读数</strong>：30Y 房贷 ${formatNum(fedEng.gauges.mortgage30y.value, 2)}% · 初请失业金 4 周均 ${formatNum(fedEng.gauges.initialClaims.avg4w, 1)} 千人 · 10Y-3M 利差 ${formatNum(fedEng.gauges.spread10y3m.value, 2)}%</li>
         </ul>
         <div class="mv-table-scroll">
           <table class="mv-table">
@@ -205,37 +207,37 @@ export async function generateMacroBrief(store) {
       </section>
 
       <section class="mv-report-sec">
-        <h3>4. 美国衰退预警与 6 因子全球金融压力雷达</h3>
+        <h3>4. 萨姆规则数值与 6 因子综合分值</h3>
         <ul class="mv-guide-list num">
-          <li><strong>萨姆规则与期限利差</strong>：萨姆规则 ${formatNum(sahm.latest?.sahm, 2)} pct（${sahmStatusText}，阈值 0.50 pct） · 美债 10Y−2Y ${formatNum(val("us_10y2y_spread"), 2)}%</li>
-          <li><strong>6 因子全球金融压力综合分</strong>：<strong>${stress.latest?.score ?? "—"} / 100</strong>（${stress.latest?.regime?.label || "—"}，${stress.latest?.factorCount || 6} 维因子）—— ${stress.driverSummary}（VIX ${formatNum(val("us_vix"))} · HY OAS ${formatNum(val("us_hy_oas"))}% · NFCI ${formatNum(val("us_nfci"))} · Baa 73Y ${formatNum(val("us_baa_spread"))}% · 美元 ${formatNum(val("us_dxy_broad"))} · 10Y TIPS ${formatNum(val("us_real_10y_tips"))}%）</li>
+          <li><strong>萨姆规则与期限利差</strong>：萨姆规则 ${formatNum(sahm.latest?.sahm, 2)} pct（${sahmStatusText}，参考线 0.50 pct） · 美债 10Y−2Y ${formatNum(val("us_10y2y_spread"), 2)}%</li>
+          <li><strong>6 因子综合分值</strong>：<strong>${stress.latest?.score ?? "—"} / 100</strong>（${stress.latest?.regime?.label || "—"}，${stress.latest?.factorCount || 6} 项等权）—— ${stress.driverSummary}（VIX ${formatNum(val("us_vix"))} · HY OAS ${formatNum(val("us_hy_oas"))}% · NFCI ${formatNum(val("us_nfci"))} · Baa 73Y ${formatNum(val("us_baa_spread"))}% · 美元 ${formatNum(val("us_dxy_broad"))} · 10Y TIPS ${formatNum(val("us_real_10y_tips"))}%）</li>
         </ul>
       </section>
 
       <section class="mv-report-sec">
-        <h3>5. 20 年实证美林时钟当前象限 Top 资产 & 历史相似期</h3>
+        <h3>5. 20 年象限分组历史统计与 5 维指纹相似期</h3>
         <ul class="mv-guide-list num">
-          <li><strong>当前美国实盘象限（${empClock.currentYm}）</strong>：<strong>${curEmpQuad?.label || empClock.currentQuad}</strong>（20 年历史样本 ${empClock.quadCounts[empClock.currentQuad]} 月）—— 历史年化表现 Top 3：${topQuadAssets.map((a) => `<strong>${a.name}</strong> (${a.annRet > 0 ? "+" : ""}${a.annRet}%，胜率 ${a.winRate}%)`).join("；")}</li>
-          <li><strong>历史 5 维指纹相似期</strong>：中国 Top 3（${cnAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" · ")}） · 美国 Top 3（${usAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" · ")}）</li>
+          <li><strong>当前美国所属象限（${empClock.currentYm}）</strong>：<strong>${curEmpQuad?.label || empClock.currentQuad}</strong>（20 年历史样本 ${empClock.quadCounts[empClock.currentQuad]} 月）—— 历史年化均值 Top 3：${topQuadAssets.map((a) => `<strong>${a.name}</strong> (${a.annRet > 0 ? "+" : ""}${a.annRet}%，正收益月占比 ${a.winRate}%)`).join("；")}</li>
+          <li><strong>5 维欧氏距离相似期</strong>：中国 Top 3（${cnAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" · ")}） · 美国 Top 3（${usAnalog.analogs.map((a) => `${a.ym} ${a.score}%`).join(" · ")}）</li>
         </ul>
       </section>
 
       <section class="mv-report-sec">
-        <h3>6. ${indicators.length} 项指标近 5 年极端分位异动榜</h3>
+        <h3>6. ${indicators.length} 项指标近 5 年极值分位（≥85% / ≤15%）</h3>
         <div class="mv-table-scroll">
           <table class="mv-table">
-            <thead><tr><th>预警方向</th><th>指标名称</th><th>最新读数</th><th>较上期</th><th>5年分位</th><th>截止日期</th></tr></thead>
+            <thead><tr><th>分位区间</th><th>指标名称</th><th>最新读数</th><th>较上期</th><th>5年分位</th><th>截止日期</th></tr></thead>
             <tbody>
               ${highTop5
                 .map(
                   (i) =>
-                    `<tr><td><span class="mv-badge mv-lamp-alert">▲ 高位</span></td><td>${i.name}</td><td>${formatNum(i.latest_value)} ${i.unit}</td><td>${formatDelta(i.chg, i.unit)}</td><td><strong>${i.percentile_5y}%</strong></td><td>${i.latest_date}</td></tr>`
+                    `<tr><td><span class="mv-badge mv-badge-brand">≥ 85%</span></td><td>${i.name}</td><td>${formatNum(i.latest_value)} ${i.unit}</td><td>${formatDelta(i.chg, i.unit)}</td><td><strong>${i.percentile_5y}%</strong></td><td>${i.latest_date}</td></tr>`
                 )
                 .join("")}
               ${lowTop5
                 .map(
                   (i) =>
-                    `<tr><td><span class="mv-badge mv-lamp-safe">▼ 低位</span></td><td>${i.name}</td><td>${formatNum(i.latest_value)} ${i.unit}</td><td>${formatDelta(i.chg, i.unit)}</td><td><strong>${i.percentile_5y}%</strong></td><td>${i.latest_date}</td></tr>`
+                    `<tr><td><span class="mv-badge">≤ 15%</span></td><td>${i.name}</td><td>${formatNum(i.latest_value)} ${i.unit}</td><td>${formatDelta(i.chg, i.unit)}</td><td><strong>${i.percentile_5y}%</strong></td><td>${i.latest_date}</td></tr>`
                 )
                 .join("")}
             </tbody>
@@ -244,7 +246,7 @@ export async function generateMacroBrief(store) {
       </section>
 
       <footer class="mv-muted" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--mv-border)">
-        数据来源：国家统计局、中国人民银行、海关总署、美联储 (FRED)、美国财政部、欧洲央行、英国央行、日本央行、World Bank。仅供宏观研究参考，不构成投资建议。
+        数据来源：国家统计局、中国人民银行、海关总署、美联储 (FRED)、美国财政部、欧洲央行、英国央行、日本央行、World Bank。本快照仅汇总官方数据与统计计算结果，不包含市场预测或投资结论。
       </footer>
     </article>
   `;

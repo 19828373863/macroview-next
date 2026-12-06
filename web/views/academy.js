@@ -477,7 +477,7 @@ export async function mountAcademyView(container, ctx, routeState = {}) {
           ${indCardsHtml}
         </div>
 
-        <h3 style="margin:0 0 6px;font-size:14.5px">核心因果传导链（四步实战框架）</h3>
+        <h3 style="margin:0 0 6px;font-size:14.5px">变量关联链条（四步概念框架）</h3>
         <div class="mv-chain-steps">
           ${course.chain
             .map((st) => `<div class="mv-chain-step"><strong style="display:block;font-size:13px;margin-bottom:4px">${st.step}</strong><span class="mv-muted" style="font-size:12px;line-height:1.5">${st.desc}</span></div>`)
@@ -502,7 +502,7 @@ export async function mountAcademyView(container, ctx, routeState = {}) {
       <section class="mv-card">
         <div class="mv-clock-head">
           <div>
-            <h2>随堂实战自测（3 题 · 即时解析）</h2>
+            <h2>概念自测（3 题 · 即时解析）</h2>
             <span class="mv-muted">作答后立即显示经济学解析并自动记录本课掌握度</span>
           </div>
         </div>

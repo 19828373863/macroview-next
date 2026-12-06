@@ -1224,8 +1224,8 @@ export const INDICATOR_GUIDES = {
 
 export const MODEL_GUIDES = {
   cycle_clock: {
-    title: "美林投资时钟 · 中美宏观周期时钟",
-    tagline: "用“经济增长动量 × 通胀压力”双维度定位经济所处象限与大类资产顺风方向。",
+    title: "中美增长 × 通胀季度轨迹",
+    tagline: "按增长代理指标与通胀指标构建二维季度坐标轨迹。",
     principle: "将宏观周期拆解为增长（横轴）与通胀（纵轴）两个正交维度：中国采用官方制造业 PMI（以 50 荣枯线为中心）与 CPI 同比，美国采用失业率反向动量（失业率越低增长越强）与 CPI 同比，连续追踪过去 8 个季度的漂移轨迹。",
     howToRead: [
       "先看带光晕的最新季度终点落在哪一个象限：右上过热、左上滞胀、左下衰退、右下复苏。",
@@ -1241,8 +1241,8 @@ export const MODEL_GUIDES = {
     limitations: "现实经济常受突发供给冲击（如疫情、战争、关税）或强力政策干预而出现“电风扇”式跳跃，周期时钟适合做中季度战略配置锚，不宜用于短线择时。",
   },
   recession_radar: {
-    title: "美国衰退双因子预警仪（萨姆规则 + 收益率倒挂）",
-    tagline: "结合长领先信号（美债 10Y-2Y 倒挂）与高胜率同步确认信号（萨姆规则）监测美国衰退风险。",
+    title: "萨姆规则与美债期限利差",
+    tagline: "并行展示萨姆规则数值（0.50% 参考线）、美债 10Y−2Y 利差与非农 3 月均值。",
     principle: "前美联储经济学家 Claudia Sahm 提出的萨姆规则定义为：美国失业率 3 个月移动均值较过去 12 个月最低值上升 ≥ 0.50 个百分点时，经济已进入衰退初期。1960 年代以来该指标几乎无误报；搭配 10Y-2Y 美债利差（领先 6–24 个月）与非农 3 月均值，可构建完整的衰退预警雷达。",
     howToRead: [
       "看红黄绿灯：萨姆规则 < 0.30% 为绿灯安全区，0.30%–0.49% 为黄灯警戒区，≥ 0.50% 亮红灯触发衰退警报。",
@@ -1256,8 +1256,8 @@ export const MODEL_GUIDES = {
     limitations: "若失业率上升主要由大量新移民涌入提升劳动参与率驱动（而非企业大规模裁员），萨姆规则可能出现阶段性偏高，需结合非农就业增量交叉验证。",
   },
   cn_scissors: {
-    title: "中国核心「剪刀差」三联仪表盘",
-    tagline: "通过三条中国投研界最经典的差值曲线，穿透资金活化、企业利润分配与汇率压力。",
+    title: "中国三组核心差值（M1−M2 / CPI−PPI / 中美利差）",
+    tagline: "计算 M1−M2、CPI−PPI 与中美 10Y 利差三条序列及与汇率的同步相关性。",
     principle: "单一宏观指标往往只能看到绝对水平，而两个关联指标的差值（剪刀差）才能揭示结构性张力：① M1−M2 衡量资金是否从定期存款流向活期投资；② CPI−PPI 衡量终端售价与上游成本之差，刻画中下游企业毛利空间；③ 中美 10Y 利差直接牵引跨境资金流动与人民币汇率中枢。",
     howToRead: [
       "M1−M2 剪刀差：负值收窄并向 0 轴收敛代表企业活期资金重新活化，往往领先盈利与股市见底。",
@@ -1271,8 +1271,8 @@ export const MODEL_GUIDES = {
     limitations: "2025 年 M1 新口径调整会改变 M1−M2 的历史绝对水位，观察拐点方向与斜率比死盯历史绝对极值更重要。",
   },
   lead_lag: {
-    title: "领先-滞后交叉相关扫描仪（−12M ~ +12M）",
-    tagline: "定量检验“谁领先谁几个月”，打破拍脑袋的宏观因果直觉。",
+    title: "领先-滞后交叉相关扫描（−12M ~ +12M）",
+    tagline: "遍历 −12 至 +12 个月滞后阶，计算两项月度序列的 Pearson 相关系数 r。",
     principle: "宏观政策与经济变量之间普遍存在 3–12 个月的传导时滞（如货币投放领先通胀、加息滞后冲击就业）。本模型将任意两个指标规整为月度序列，遍历整数滞后 k ∈ [-12, +12] 计算 corr(A[t], B[t+k])：k > 0 表示 A 领先 B k 个月，k < 0 表示 B 领先 A |k| 个月。",
     howToRead: [
       "先点选上方 4 组经典预设（如 M1→PPI、美联储利率→失业率），观察柱状图峰值出现在哪个滞后月数。",
@@ -1286,8 +1286,8 @@ export const MODEL_GUIDES = {
     limitations: "统计相关性绝不等于严格因果！两个指标可能同时受第三个共同因子驱动，或因样本期过短导致伪相关，必须结合经济学传导逻辑审慎解读。",
   },
   real_rate: {
-    title: "实际政策利率与央行周期罗盘",
-    tagline: "依据费雪方程剔除通胀幻觉，看清中美欧央行的真实紧缩或宽松力度。",
+    title: "五大央行政策利率与实际利率差值",
+    tagline: "按名义政策利率减去同比通胀计算实际利率，并列呈现五大央行利率序列。",
     principle: "费雪方程指出：实际利率 ≈ 名义利率 − 通胀率。同样是 3% 的名义利率，在通胀 5% 时是深度负实际利率（极度宽松），在通胀 0% 时则是高达 +3% 的紧缩利率。通过对比美国（EFFR − 核心 CPI）与中国（1Y LPR − CPI）的实际政策利率，可精准衡量货币政策的真实松紧。",
     howToRead: [
       "看上方中美实际政策利率曲线与 0% 虚线的相对位置：高于 0% 越多，融资约束越强。",
@@ -1301,8 +1301,8 @@ export const MODEL_GUIDES = {
     limitations: "严谨的预期实际利率应使用市场通胀预期（如 TIPS 盈亏平衡通胀），此处采用已公布实际同比通胀作为透明可复现的代理口径。",
   },
   corr_matrix: {
-    title: "12×12 跨国跨资产宏观相关性热力矩阵",
-    tagline: "一眼扫清中美 12 大核心指标的联动网络，发现对冲组合与周期共振。",
+    title: "12×12 宏观指标相关性热力矩阵",
+    tagline: "按 3Y / 5Y / 10Y / MAX 窗口计算中美 12 项核心指标的两两 Pearson 相关系数。",
     principle: "并行加载 6 个中国核心宏观指标与 6 个美国/全球核心指标，统一按月规整后计算选定窗口内两两组合的 Pearson 相关系数 r ∈ [-1, +1]。暖红代表同向共振，深蓝代表反向对冲，接近中性灰表示彼此独立。",
     howToRead: [
       "先看顶部提炼的 Top 3 最强正相关与 Top 3 最强负相关，快速掌握当前宏观主线。",
@@ -1315,8 +1315,8 @@ export const MODEL_GUIDES = {
     limitations: "矩阵默认衡量同期（lag=0）线性相关性；若两个指标存在 6–9 个月传导时滞，同期 r 可能偏低，此时应点击按钮进入“领先-滞后扫描仪”深度验证。",
   },
   global_basics: {
-    title: "全球与省市宏观数据阅读小课堂",
-    tagline: "看懂名义 GDP、实际增速、人均 GDP、贸易依存度与区域榜单的常见门道。",
+    title: "全球与省市宏观指标统计口径说明",
+    tagline: "区分名义 GDP、实际 GDP 增速、人均 GDP、贸易/GDP 与债务/GDP 等统计口径。",
     principle: "横向比较不同国家或省份时，必须区分“规模（名义美元/人民币 GDP）”、“动量（不变价实际增速）”与“富裕度（人均 GDP）”三个维度，避免因汇率折算或人口基数产生错觉。",
     howToRead: [
       "名义 GDP（美元）同时受实际增长、通胀与本币兑美元汇率影响：例如日元大幅贬值时，日本美元 GDP 缩水幅度会远大于其实际增速变化。",
@@ -1330,8 +1330,8 @@ export const MODEL_GUIDES = {
     limitations: "World Bank 部分国家政府债务/GDP 数据更新存在 1–2 年滞后，缺失项标注为“—”，横向比较时请留意档案卡中标注的数据年份。",
   },
   historical_analog: {
-    title: "历史相似周期匹配引擎（Historical Analog Matcher）",
-    tagline: "用 5 维标准化宏观指纹扫描全历史，以史为鉴回放随后 12 个月多资产真实演变。",
+    title: "历史相似周期匹配（5 维欧氏距离）",
+    tagline: "按 5 维 Z-Score 欧氏距离检索历史相似期，展示其后 12 个月（T+0 至 T+12M）数据走势。",
     principle: "把当下的宏观状态抽象为 5 维 Z-Score 标准化指纹（中国：PMI/CPI/PPI/M2/10Y 国债；美国：CPI/失业率/联储利率/10Y-2Y/VIX），计算今日指纹与历史上所有至少 18 个月前月份的欧氏距离并映射为 0–100% 相似度，筛选出彼此间隔 ≥ 18 个月的 Top 3 独立历史相似期，直接展示它们随后 12 个月（T+0 至 T+12M）的真实市场表现。",
     howToRead: [
       "先看 Top 3 历史相似卡片的年份月份与相似度评分（≥80% 代表高度相似），并逐行核对当年与今日 5 维读数的核心差异。",
@@ -1345,8 +1345,8 @@ export const MODEL_GUIDES = {
     limitations: "历史不会简单机械重复——“这次不一样”的制度变迁、AI 产业周期或财政赤字结构差异都可能改写脚本；相似周期引擎用于拓宽历史视野与风险情景压力测试，切忌刻舟求剑。",
   },
   stress_curve: {
-    title: "美中收益率曲线雷达与全球金融压力温度计",
-    tagline: "透视债券市场期限结构（牛陡/熊平/倒挂）与四维全球金融压力（0–100）实时温度。",
+    title: "美中收益率曲线与 6 因子综合分值",
+    tagline: "展示美中隔夜至 30Y 收益率曲线快照，及 6 项金融市场指标等权合成的 0–100 分值。",
     principle: "上半区并排绘制美国（隔夜 EFFR→2Y→10Y→30Y）与中国（隔夜 SHIBOR→2Y→10Y）完整收益率曲线，并可叠加 1 年前与 3 年前形态对比；下半区将股市恐慌（VIX）、信用利差（HY OAS）、广义美元（DXY Broad）与 TIPS 实际利率四项因子转化为历史百分位并等权合成 0–100 综合金融压力指数。",
     howToRead: [
       "看收益率曲线斜率：短端低、长端高为健康陡峭；短端高、长端低为倒挂；勾选“1 年前”可直观识别曲线是牛陡（降息驱动）还是熊陡（通胀/赤字驱动）。",
@@ -1360,8 +1360,8 @@ export const MODEL_GUIDES = {
     limitations: "HY OAS 高收益债利差序列起始于 2023 年末，本系统升级为 6 因子版本后已融入拥有 73 年历史的穆迪 Baa 利差与芝加哥联储 NFCI，跨期可比性显著提升。",
   },
   model_credit_impulse: {
-    title: "中国信贷脉冲引擎（China Credit Impulse）",
-    tagline: "测算 12 个月滚动新增信贷的“二阶导数（加速度）”，提前 6–12 个月捕捉全球工业金属与中国工业周期拐点。",
+    title: "中国信贷脉冲（12M 滚动差值）",
+    tagline: "计算 12 个月滚动新增人民币贷款同比的 12M 差值及其 Z-Score，并支持平移相关计算。",
     principle: "信贷增速本身是一阶变化，而真正驱动实体经济总需求边际扩张的是信贷增速的变化率（即“信贷脉冲”）。本模型实时计算中国新增人民币贷款 12 个月滚动总和 L12(t)、其年度同比增速 g(t) 及 12 个月加速度 Δg(t)，并做 10 年滚动 Z-Score 标准化；支持向前平移 0/+6/+9/+12 个月与铜博士、PPI、制造业 PMI 及上海二手房价实时计算 Pearson 相关系数 r。",
     howToRead: [
       "看脉冲 Z-Score 是否触底回升并突破 0 轴：从深度负值（<-0.5σ）拐头向上，往往比绝对读数高低更具前瞻性。",
@@ -1375,8 +1375,8 @@ export const MODEL_GUIDES = {
     limitations: "新增人民币贷款未包含政府债券与表外融资，近年来中国财政专项债与特别国债在广义社融中占比提升，实战中建议结合财政税收与 M1−M2 剪刀差交叉验证。",
   },
   model_fed_liquidity: {
-    title: "美联储流动性（WALCL）与泰勒规则决策引擎",
-    tagline: "同时盯紧美联储资产负债表扩缩表（量）与透明泰勒规则利率缺口（价），透视全球美元流动性的真实松紧。",
+    title: "美联储资产负债表（WALCL）与泰勒公式参考值",
+    tagline: "展示 WALCL、TGA、ON RRP、银行准备金及泰勒公式理论值与 EFFR 的差值。",
     principle: "美联储通过“量（WALCL 总资产 QE/QT）”与“价（EFFR 联邦基金利率）”双工具调控全球金融条件。透明泰勒规则按经典公式 r* = 2.0 + CorePCE + 0.5×(CorePCE − 2.0) − 1.0×(Unrate − 4.0) 实时测算理论中性利率，并与实际 EFFR 对比得出政策偏紧或偏松的基点缺口；叠加 30 年期房贷利率、初请失业金 4 周均值与芝加哥 NFCI 形成全景决策台。",
     howToRead: [
       "看 WALCL 13 周与 52 周净变动：负值代表持续 QT 缩表抽水，转正代表扩表注水，对照右侧纳斯达克/标普 500 检验流动性驱动力。",
@@ -1390,8 +1390,8 @@ export const MODEL_GUIDES = {
     limitations: "泰勒规则对自然利率 r*（此处取 2.0%）与自然失业率 u*（取 4.0%）的参数假设敏感；且 WALCL 尚未扣除财政部 TGA 与隔夜逆回购 ON RRP 波动，需结合 NFCI 综合判断净流动性。",
   },
   model_empirical_clock: {
-    title: "20 年实证美林时钟大类资产胜率矩阵",
-    tagline: "告别教科书口诀！用近 20 年（约 240 个月）真实月度行情回测 8 大类资产在四象限的年化收益、月胜率与最差回撤。",
+    title: "20 年增长/通胀象限分组历史统计",
+    tagline: "按近 20 年月度增长与通胀分组统计 11 项资产的年化均值、正收益月占比与最小单月变动。",
     principle: "按近 20 年逐月真实宏观动量将每个历史月份划入复苏、过热、滞胀、衰退四个象限（美国基于工业产出同比 × CPI 同比 3M 动量；中国基于制造业 PMI 荣枯线 × CPI 同比动量），分别统计标普 500、纳斯达克、WTI/布伦特原油、铜价、广义美元以及久期近似的美债 10Y（−Δy×8.5+票息）与中债 10Y（−Δy×8.0+票息）在各象限的实证表现，并高亮当前实盘所处象限。",
     howToRead: [
       "先看矩阵顶部高亮的「当前实盘象限」列，一眼锁定当下所处宏观环境下历史上胜率最高与最低的资产。",
@@ -1405,8 +1405,8 @@ export const MODEL_GUIDES = {
     limitations: "10 年期国债总回报采用固定修正久期近似（美债 8.5 年、中债 8.0 年），未计入凸性与交易成本；且历史回测代表过去 20 年的平均分布，不保证未来单一月份必然复现。",
   },
   model_shock_simulator: {
-    title: "交互式宏观冲击传导与情景模拟器（OLS 实证版）",
-    tagline: "拖动美联储加息、原油暴涨、中国信贷脉冲与 VIX 恐慌 4 枚滑块，基于近 20 年真实 OLS 回归实时测算 6 大资产响应与 ±1 SE 区间。",
+    title: "多因子 OLS 滞后回归情景测算器",
+    tagline: "基于近 20 年月度变化运行单变量 OLS 滞后回归，输出各目标的线性估计值与 ±1 SE 区间。",
     principle: "对 4 个外生宏观冲击因子与 6 个目标资产/宏观测度（标普 500、纳斯达克、铜价、美债 10Y、美元/人民币、美国 CPI）基于近 20 年真实月度变化实时运行单变量 OLS 回归，自动在滞后阶 L ∈ [0, 6] 个月中挑选解释力（R²）最优的传导滞后阶，得出透明可查的实证系数 beta、R²、最优滞后月数与残差标准误 SE，再按当前滑块组合实时合成预期响应与 ±1 SE 置信区间。",
     howToRead: [
       "可直接点击上方 4 枚经典历史情景一键按钮（如「2022 鹰派加息+油价冲击」「中国强力宽信用」「全球避险 VIX 飙升」），也可自由拖动滑块组合定制压力测试。",
@@ -1420,8 +1420,8 @@ export const MODEL_GUIDES = {
     limitations: "本模拟器基于历史线性回归叠加，属于“局部线性一阶近似”：无法捕捉极端金融危机中的非线性踩踏、政策突变或各冲击因子间的二次交互项，仅作定量情景推演与风险直觉训练。",
   },
   model_fx_commodity_radar: {
-    title: "全球汇市、大宗定价与商品货币雷达",
-    tagline: "统一口径扫描 10 大 G10+EM 货币对美元强弱矩阵，并与 8 大宗商品基期=100 周期温度计及经典跨资产联动对照验证。",
+    title: "全球 10 币种对美元涨跌与 8 大宗商品指数",
+    tagline: "统一换算 10 种货币相对美元的 1M/3M/1Y 涨跌幅，并列展示 8 项大宗商品基期=100 指数。",
     principle: "外汇市场报价方向不一（EUR/USD、GBP/USD、AUD/USD 向上为升值，USD/CNY、USD/JPY 等向上为贬值）。本模型将全部 10 种主流货币统一换算为「相对美元涨跌幅（正值=该货币升值，负值=贬值）」与 5 年强弱分位；同时将 8 种核心大宗商品拆分为「中国建筑/工业金属篮子（铜、铁矿石、铝、镍）」与「能源粮食通胀篮子（WTI、布伦特、天然气、小麦）」做基期=100 归一化，并联动展示澳元 vs 铁矿石、布伦特-WTI 裂解价差及黄金波动率 GVZ vs 10Y TIPS 实际利率。",
     howToRead: [
       "先看 10 币种对美元强弱矩阵按 3M 涨跌排序：一眼识别当前是强美元普跌、亚洲出口货币领涨，还是商品货币（澳元/加元/雷亚尔）独立走强。",
@@ -1435,8 +1435,8 @@ export const MODEL_GUIDES = {
     limitations: "IMF 月频大宗商品价格（铜、铁矿、铝、镍、小麦）相比日频原油与外汇存在约 1 个月滞后，交叉判读时请留意各品种最新截止日期。",
   },
   model_cn_property_trade: {
-    title: "中国北上广深一线房价周期与外贸双循环面板",
-    tagline: "全景追踪北上广深四城二手房价格同比周期（100 荣枯线），联动 5Y LPR / M1 领先锚与进出口外贸双循环定性。",
+    title: "一线四城二手房指数与进出口同比数据",
+    tagline: "并列展示北上广深二手住宅价格同比指数（基准 100）及中国进出口同比与贸易差额。",
     principle: "房地产与外贸是理解中国宏观内需与外需双循环的两根支柱。上半区将国家统计局 70 城北京、上海、广州、深圳四城二手住宅价格同比指数（上年同月=100）同图叠加，并锚定 5 年期 LPR 房贷基准与 M1 资金活化增速；下半区同步展示出口同比、进口同比与月度贸易差额，实时识别当前处于“内外需共振扩张”还是“衰退式顺差”。",
     howToRead: [
       "先看四城二手房走势与 100 荣枯线的相对位置：站上 100 表示房价同比转涨，连续环比跌幅收窄则是左侧筑底信号。",
@@ -1467,19 +1467,11 @@ export function renderModelGuideCard(modelKey) {
       <div class="mv-guide-body">
         <div class="mv-guide-grid">
           <div class="mv-quad-box">
-            <strong>核心经济学原理</strong>
+            <strong>计算口径与公式原理</strong>
             <p>${g.principle}</p>
           </div>
           <div class="mv-quad-box">
-            <strong>三步实战读法</strong>
-            <ol class="mv-guide-list">${g.howToRead.map((s) => `<li>${s}</li>`).join("")}</ol>
-          </div>
-          <div class="mv-quad-box">
-            <strong>关键信号解读</strong>
-            <ul class="mv-guide-list">${g.signals.map((s) => `<li>${s}</li>`).join("")}</ul>
-          </div>
-          <div class="mv-quad-box">
-            <strong>模型局限与避坑提醒</strong>
+            <strong>统计边界与口径说明</strong>
             <p>${g.limitations}</p>
           </div>
         </div>
@@ -1491,12 +1483,12 @@ export function renderModelGuideCard(modelKey) {
 export function renderIndicatorGuideHtml(id, meta, liveStatsText = "") {
   const g = INDICATOR_GUIDES[id];
   if (!g) {
-    return `<p class="mv-muted">暂无该指标的百科解读条目。</p>`;
+    return `<p class="mv-muted">暂无该指标的统计口径条目。</p>`;
   }
   return `
     <div class="mv-ind-guide-wrap">
       <div class="mv-guide-summary-banner">
-        <strong>一句话读懂：</strong>${g.summary}
+        <strong>指标定义：</strong>${g.summary}
         ${liveStatsText ? `<div class="mv-muted num" style="margin-top:4px">${liveStatsText}</div>` : ""}
       </div>
       <div class="mv-guide-grid">
@@ -1505,17 +1497,7 @@ export function renderIndicatorGuideHtml(id, meta, liveStatsText = "") {
           <p>${g.formula}</p>
         </div>
         <div class="mv-quad-box">
-          <strong>02 · 关键阈值与荣枯锚</strong>
-          <ul class="mv-guide-list">
-            ${g.thresholds.map((t) => `<li><strong>${t.label}</strong>：${t.desc}</li>`).join("")}
-          </ul>
-        </div>
-        <div class="mv-quad-box">
-          <strong>03 · 宏观传导与大类资产影响</strong>
-          <p>${g.transmission}</p>
-        </div>
-        <div class="mv-quad-box">
-          <strong>04 · 实战看点与常见误区</strong>
+          <strong>02 · 口径差异与数据说明</strong>
           <p>${g.pitfalls}</p>
         </div>
       </div>

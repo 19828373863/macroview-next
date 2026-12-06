@@ -17,7 +17,7 @@
       if (m) m.content = t;
     })();
   </script>
-  <meta name="description" content="MacroView Next — 零后端、零外链 CDN 的机构级宏观经济数据与跨资产分析工作台：覆盖 112 项官方实盘指标、13 大机构模型、80 国主权风险与多国 PK、31 省瓦片地图与宏观学院。" />
+  <meta name="description" content="MacroView Next — 零后端、零外链 CDN 的宏观经济公开数据工作台：覆盖 112 项官方时间序列、13 项定量统计模型、80 国数据对比、31 省瓦片地图与指标词典。" />
   <meta name="theme-color" content="#09090b" />
   <title>MacroView Next — 现代宏观经济数据工作台</title>
   <link rel="icon" type="image/svg+xml" href="./web/icon.svg" />
@@ -62,8 +62,8 @@
           <button id="btnOpenEncyclopedia" type="button" class="mv-btn mv-btn-sm" title="宏观指标与模型词典">
             <span>百科</span>
           </button>
-          <button id="btnOpenReport" type="button" class="mv-btn mv-btn-sm mv-btn-ink" title="导出宏观投研简报">
-            <span>导出简报</span>
+          <button id="btnOpenReport" type="button" class="mv-btn mv-btn-sm mv-btn-ink" title="导出宏观数据快照">
+            <span>数据快照</span>
           </button>
           <button id="btnAuthAccount" type="button" class="mv-btn mv-btn-sm" title="登录 / 注册以跨设备同步收藏与学习进度">
             <span>登录</span>
@@ -110,8 +110,8 @@
     <dialog id="aiDialog" class="mv-modal" closedby="any" aria-labelledby="aiDialogTitle">
       <div class="mv-modal-head">
         <div>
-          <h3 id="aiDialogTitle">结构化投研提示词</h3>
-          <p class="mv-muted">已注入当前序列历史读数、5 年分位与相关性摘要</p>
+          <h3 id="aiDialogTitle">结构化数据摘要</h3>
+          <p class="mv-muted">包含当前序列近期观测值、5 年分位、窗口统计量与相关系数</p>
         </div>
         <button id="btnCloseAi" type="button" class="mv-icon-btn" aria-label="关闭弹窗">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
@@ -121,16 +121,16 @@
         <textarea id="aiPromptText" class="mv-textarea num" rows="13" readonly></textarea>
       </div>
       <div class="mv-modal-foot">
-        <span class="mv-muted">复制后可粘贴至分析工作流生成结构化纪要</span>
+        <span class="mv-muted">纯统计数据摘要，不包含主观结论或投资建议</span>
         <div class="mv-btn-group">
-          <button id="btnCopyAi" type="button" class="mv-btn mv-btn-primary">复制文本</button>
+          <button id="btnCopyAi" type="button" class="mv-btn mv-btn-primary">复制数据</button>
           <button id="btnDoneAi" type="button" class="mv-btn">关闭</button>
         </div>
       </div>
     </dialog>
 
     <dialog id="knowledgeDialog" class="mv-modal mv-knowledge-modal" closedby="any" aria-label="宏观知识词典"></dialog>
-    <dialog id="reportDialog" class="mv-modal mv-report-modal" closedby="any" aria-label="宏观投研简报"></dialog>
+    <dialog id="reportDialog" class="mv-modal mv-report-modal" closedby="any" aria-label="宏观数据快照"></dialog>
     <dialog id="encyclopediaDialog" class="mv-modal mv-encyclopedia-modal" closedby="any" aria-label="宏观百科与检索台"></dialog>
     <dialog id="healthDialog" class="mv-modal mv-health-modal" closedby="any" aria-label="数据源健康与血缘监控"></dialog>
     <dialog id="commandDialog" class="mv-modal mv-cmd-modal" closedby="any" aria-label="全域指令面板"></dialog>

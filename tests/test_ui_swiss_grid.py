@@ -79,6 +79,49 @@ class TestSwissGridUiContract(unittest.TestCase):
         pulse_txt = (ROOT_DIR / "web" / "views" / "pulse.js").read_text(encoding="utf-8")
         self.assertIn("mv-underline-tabs", pulse_txt)
 
+    def test_data_only_no_editorial_verdicts(self):
+        targets = [
+            ROOT_DIR / "index.html",
+            ROOT_DIR / "web" / "app.js",
+            ROOT_DIR / "web" / "analytics.js",
+            ROOT_DIR / "web" / "analytics_pro.js",
+            ROOT_DIR / "web" / "charts.js",
+            ROOT_DIR / "web" / "report.js",
+            ROOT_DIR / "web" / "views" / "pulse.js",
+            ROOT_DIR / "web" / "views" / "explorer.js",
+            ROOT_DIR / "web" / "views" / "lab.js",
+            ROOT_DIR / "web" / "views" / "global.js",
+        ]
+        banned_phrases = (
+            "相对占优",
+            "具备高赔率",
+            "需关注政策收敛",
+            "衰退式顺差",
+            "安全扩张",
+            "衰退预警",
+            "周期错位",
+            "条件偏松",
+            "条件偏紧",
+            "大类资产参考",
+            "高债高通胀脆弱区",
+            "绿灯 · 安全区",
+            "红灯 · 衰退触发",
+            "投研简报",
+            "投研提示词",
+            "资金高度活化",
+            "下游成本占优",
+            "逼近 $3T 警戒",
+            "信用脉冲中性磨底",
+            " · 领先",
+        )
+        violations = {}
+        for path in targets:
+            txt = path.read_text(encoding="utf-8")
+            hits = [p for p in banned_phrases if p in txt]
+            if hits:
+                violations[str(path.relative_to(ROOT_DIR))] = hits
+        self.assertEqual(violations, {}, f"Found banned editorial/verdict copy: {violations}")
+
 
 if __name__ == "__main__":
     unittest.main()

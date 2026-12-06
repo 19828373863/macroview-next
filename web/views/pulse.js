@@ -117,21 +117,21 @@ export async function mountPulseView(container, ctx) {
     cnM1 && cnM2 ? Number((cnM1.latest_value - cnM2.latest_value).toFixed(2)) : null;
 
   container.innerHTML = `
-    <!-- 1. Swiss Regime Synthesis Strip -->
+    <!-- 1. Swiss Data Snapshot Strip -->
     <section class="mv-regime-bar mv-fade-in">
       <div class="mv-regime-left">
         <div class="mv-regime-kicker">
-          <span class="mv-regime-tag">REGIME</span>
+          <span class="mv-regime-tag">DATA</span>
           <span>GLOBAL MACRO DESK</span>
           <span>UPDATED ${(manifest.generated_at || "").slice(0, 10)}</span>
         </div>
-        <h1 id="mastheadHeadline" class="mv-regime-headline">正在合成中美周期时钟、萨姆规则与全球金融压力基准…</h1>
+        <h1 id="mastheadHeadline" class="mv-regime-headline">正在加载中美核心指标、萨姆规则与 6 因子综合分值…</h1>
         <p id="mastheadSub" class="mv-regime-sub num">覆盖中美欧日英 ${indicators.length} 项官方时间序列 · 按发布日对齐</p>
       </div>
       <div class="mv-regime-right">
         <span class="mv-regime-stat">${indicators.length} SERIES · ${(totalObs / 10000).toFixed(1)}W+ OBS</span>
         <div class="mv-btn-group">
-          <button type="button" id="btnPulseReport" class="mv-btn mv-btn-sm mv-btn-ink">${icon("doc", 13)} 投研简报</button>
+          <button type="button" id="btnPulseReport" class="mv-btn mv-btn-sm mv-btn-ink">${icon("doc", 13)} 数据快照</button>
           <button type="button" id="btnPulseEnc" class="mv-btn mv-btn-sm">${icon("book", 13)} 指标词典</button>
         </div>
       </div>
@@ -139,9 +139,9 @@ export async function mountPulseView(container, ctx) {
 
     <!-- 2. 4-Cell Flush 1px Swiss KPI Grid -->
     <section class="mv-gauges-grid mv-fade-in">
-      <article class="mv-gauge-card" id="gaugeCardCn" title="进入中国三大剪刀差模型">
+      <article class="mv-gauge-card" id="gaugeCardCn" title="进入中国三组核心差值数据">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">中国制造业景气</span>
+          <span class="mv-gauge-kicker">中国制造业 PMI</span>
           <span id="gaugeCnQuad" class="mv-badge mv-badge-brand">CN.PMI</span>
         </div>
         <div class="mv-gauge-body">
@@ -151,14 +151,14 @@ export async function mountPulseView(container, ctx) {
           </div>
           ${renderSparklineSvg(cnPmi?.sparkline || [], "--mv-series-1")}
         </div>
-        ${renderSwissRulerHtml(cnPmi?.latest_value ?? 50, 45, 55, 50, "45.0", "荣枯 50.0 / 55.0")}
+        ${renderSwissRulerHtml(cnPmi?.latest_value ?? 50, 45, 55, 50, "45.0", "基准 50.0 / 55.0")}
         <div class="mv-gauge-foot">
           <span>国家统计局月度读数</span>
-          <span>剪刀差 →</span>
+          <span>差值对比 →</span>
         </div>
       </article>
 
-      <article class="mv-gauge-card" id="gaugeCardSahm" title="进入萨姆规则衰退预警模型">
+      <article class="mv-gauge-card" id="gaugeCardSahm" title="进入萨姆规则与期限利差模型">
         <div class="mv-gauge-head">
           <span class="mv-gauge-kicker">美国萨姆规则</span>
           <span id="gaugeSahmBadge" class="mv-badge">US.SAHM</span>
@@ -169,34 +169,34 @@ export async function mountPulseView(container, ctx) {
             <div class="mono" style="font-size:0.72rem">10Y−3M <strong>${us10y3m ? `${formatNum(us10y3m.latest_value)}%` : "—"}</strong> · 10Y−2Y <strong>${us10y2y ? `${formatNum(us10y2y.latest_value)}%` : "—"}</strong></div>
           </div>
         </div>
-        <div id="gaugeSahmRuler">${renderSwissRulerHtml(0, 0, 1.0, 0.5, "0.00%", "阈值 0.50% / 1.00%")}</div>
+        <div id="gaugeSahmRuler">${renderSwissRulerHtml(0, 0, 1.0, 0.5, "0.00%", "参考线 0.50% / 1.00%")}</div>
         <div class="mv-gauge-foot">
           <span id="gaugeSahmDate" class="num">失业率 3M 均值偏离</span>
-          <span>衰退雷达 →</span>
+          <span>详情 →</span>
         </div>
       </article>
 
-      <article class="mv-gauge-card" id="gaugeCardStress" title="进入 6 因子金融压力模型">
+      <article class="mv-gauge-card" id="gaugeCardStress" title="进入 6 因子综合分值模型">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">全球6维金融压力</span>
+          <span class="mv-gauge-kicker">6 因子综合分值</span>
           <span id="gaugeStressBadge" class="mv-badge">GL.FSI</span>
         </div>
         <div class="mv-gauge-body">
           <div class="mv-gauge-meta">
             <div id="gaugeStressVal" class="mv-gauge-num">—</div>
-            <div class="mono" style="font-size:0.72rem">NFCI <strong>${usNfci ? formatNum(usNfci.latest_value, 2) : "—"}</strong> · ${usNfci && usNfci.latest_value < 0 ? "条件偏松" : "条件偏紧"}</div>
+            <div class="mono" style="font-size:0.72rem">NFCI <strong>${usNfci ? formatNum(usNfci.latest_value, 2) : "—"}</strong> · 基准 0.00</div>
           </div>
         </div>
-        <div id="gaugeStressRuler">${renderSwissRulerHtml(50, 0, 100, 60, "0", "警戒 60 / 100")}</div>
+        <div id="gaugeStressRuler">${renderSwissRulerHtml(50, 0, 100, 60, "0", "参考线 60 / 100")}</div>
         <div class="mv-gauge-foot">
           <span id="gaugeStressDrivers">VIX · HY · NFCI · Baa · DXY · TIPS</span>
-          <span>压力拆解 →</span>
+          <span>分项明细 →</span>
         </div>
       </article>
 
       <article class="mv-gauge-card" id="gaugeCardAnchors" title="对比美债 TIPS 实际利率与标普 500">
         <div class="mv-gauge-head">
-          <span class="mv-gauge-kicker">全球久期与汇率双锚</span>
+          <span class="mv-gauge-kicker">美债 TIPS 与中美利差</span>
           <span class="mv-badge">US.TIPS10</span>
         </div>
         <div class="mv-gauge-body">
@@ -219,10 +219,10 @@ export async function mountPulseView(container, ctx) {
         <div class="mv-clock-head">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <h2 id="clockTitle">中美宏观周期时钟 2.0</h2>
+              <h2 id="clockTitle">中美增长 × 通胀季度轨迹</h2>
               <button type="button" class="mv-btn mv-btn-sm" id="btnClockGuide">${icon("book", 12)} 方法说明</button>
             </div>
-            <span class="mv-muted">横轴：增长景气动量 · 纵轴：通胀压力 · 悬停节点查看季度读数</span>
+            <span class="mv-muted">横轴：增长代理指标标准化值 · 纵轴：通胀标准化值 · 悬停查看季度读数</span>
           </div>
           <div class="mv-clock-controls">
             <div class="mv-seg" id="clockModeSeg">
@@ -245,30 +245,30 @@ export async function mountPulseView(container, ctx) {
       </div>
 
       <div class="mv-card mv-clock-side">
-        <h2 class="mv-section-title">最新象限定位与大类资产参考</h2>
+        <h2 class="mv-section-title">象限坐标定位与基准说明</h2>
         <div id="clockReadings" class="mv-clock-reading">
           <span class="mv-muted">正在加载中美季度周期序列…</span>
         </div>
         <div class="mv-quad-grid" id="clockQuadGrid">
           <div class="mv-quad-box" data-quad="overheat">
             <div class="mv-quad-tags" data-qtags="overheat"></div>
-            <strong>右上 · 过热 Overheat</strong>
-            <span>增长偏强、通胀上行，大宗商品与顺周期板块相对占优。</span>
+            <strong>右上 · 第一象限 (X≥0, Y≥0)</strong>
+            <span>增长代理指标 ≥ 基准，且通胀指标 ≥ 基准（中国 PMI≥50 / CPI≥1.2%；美国失业率≤4.2% / CPI≥2.5%）。</span>
           </div>
           <div class="mv-quad-box" data-quad="stagflation">
             <div class="mv-quad-tags" data-qtags="stagflation"></div>
-            <strong>左上 · 滞胀 Stagflation</strong>
-            <span>增长放缓、通胀粘性，现金类与抗通胀防御资产占优。</span>
+            <strong>左上 · 第二象限 (X&lt;0, Y≥0)</strong>
+            <span>增长代理指标 &lt; 基准，且通胀指标 ≥ 基准。</span>
           </div>
           <div class="mv-quad-box" data-quad="reflation">
             <div class="mv-quad-tags" data-qtags="reflation"></div>
-            <strong>左下 · 衰退 Reflation</strong>
-            <span>增长承压、通胀回落，长久期利率债与宽松政策受益。</span>
+            <strong>左下 · 第三象限 (X&lt;0, Y&lt;0)</strong>
+            <span>增长代理指标 &lt; 基准，且通胀指标 &lt; 基准。</span>
           </div>
           <div class="mv-quad-box" data-quad="recovery">
             <div class="mv-quad-tags" data-qtags="recovery"></div>
-            <strong>右下 · 复苏 Recovery</strong>
-            <span>增长修复、通胀温和，权益与成长风格具备高赔率。</span>
+            <strong>右下 · 第四象限 (X≥0, Y&lt;0)</strong>
+            <span>增长代理指标 ≥ 基准，且通胀指标 &lt; 基准。</span>
           </div>
         </div>
       </div>
@@ -486,7 +486,7 @@ export async function mountPulseView(container, ctx) {
     const cnLast = clockTrails.cn[clockTrails.cn.length - 1];
     const usLast = clockTrails.us[clockTrails.us.length - 1];
     const titleEl = container.querySelector("#clockTitle");
-    if (titleEl) titleEl.textContent = `中美宏观周期时钟 2.0（近 ${clockQuarters} 季度）`;
+    if (titleEl) titleEl.textContent = `中美增长 × 通胀季度轨迹（近 ${clockQuarters} 季度）`;
     readingsEl.innerHTML = [
       cnLast
         ? `<div class="mv-clock-reading-row"><span><i class="mv-legend-dot" style="background:var(--mv-series-1)"></i><strong>中国 (${cnLast.quarter})</strong>：PMI <span class="num">${cnLast.rawX}</span> / CPI <span class="num">${cnLast.rawY}%</span></span><span class="mv-badge mv-badge-brand">${cnLast.quadrant.label}</span></div>`
@@ -495,10 +495,6 @@ export async function mountPulseView(container, ctx) {
         ? `<div class="mv-clock-reading-row"><span><i class="mv-legend-dot" style="background:var(--mv-series-2)"></i><strong>美国 (${usLast.quarter})</strong>：失业率 <span class="num">${usLast.rawX}%</span> / CPI <span class="num">${usLast.rawY}%</span></span><span class="mv-badge mv-badge-brand">${usLast.quadrant.label}</span></div>`
         : "",
     ].join("");
-    if (cnLast) {
-      const qEl = container.querySelector("#gaugeCnQuad");
-      if (qEl) qEl.textContent = cnLast.quadrant.label.split(" ")[0];
-    }
     drawClock();
   };
 
@@ -527,19 +523,16 @@ export async function mountPulseView(container, ctx) {
       const sahmRes = computeSahmRule(usUnrateS);
       const sahmLat = sahmRes.latest;
       if (sahmLat) {
-        const sahmLbl =
-          sahmLat.status === "alert" ? "衰退预警" : sahmLat.status === "watch" ? "边际警戒" : "安全扩张";
-        const sahmCls =
-          sahmLat.status === "alert" ? "mv-lamp-alert" : sahmLat.status === "watch" ? "mv-lamp-watch" : "mv-lamp-safe";
+        const sahmLbl = sahmLat.sahm >= 0.5 ? "≥ 0.50%" : "< 0.50%";
         const sahmValEl = container.querySelector("#gaugeSahmVal");
         if (sahmValEl) sahmValEl.innerHTML = `${sahmLat.sahm.toFixed(2)}<span class="mv-card-unit">%</span>`;
         const sahmRulerEl = container.querySelector("#gaugeSahmRuler");
         if (sahmRulerEl) {
-          sahmRulerEl.innerHTML = renderSwissRulerHtml(sahmLat.sahm, 0, 1.0, 0.5, "0.00%", "阈值 0.50% / 1.00%");
+          sahmRulerEl.innerHTML = renderSwissRulerHtml(sahmLat.sahm, 0, 1.0, 0.5, "0.00%", "参考线 0.50% / 1.00%");
         }
         const b = container.querySelector("#gaugeSahmBadge");
         b.textContent = sahmLbl;
-        b.className = `mv-badge ${sahmCls}`;
+        b.className = "mv-badge mv-badge-brand";
         container.querySelector("#gaugeSahmDate").textContent = `失业率 ${sahmLat.unrate.toFixed(1)}% (${sahmLat.date.slice(0, 7)})`;
       }
 
@@ -560,7 +553,7 @@ export async function mountPulseView(container, ctx) {
         if (stValEl) stValEl.innerHTML = `${sc.toFixed(1)}<span class="mv-card-unit">/100</span>`;
         const stRulerEl = container.querySelector("#gaugeStressRuler");
         if (stRulerEl) {
-          stRulerEl.innerHTML = renderSwissRulerHtml(sc, 0, 100, 60, "0", "警戒 60 / 100");
+          stRulerEl.innerHTML = renderSwissRulerHtml(sc, 0, 100, 60, "0", "参考线 60 / 100");
         }
         const sb = container.querySelector("#gaugeStressBadge");
         sb.textContent = stressLat.regime.label;
@@ -568,26 +561,19 @@ export async function mountPulseView(container, ctx) {
         container.querySelector("#gaugeStressDrivers").textContent = stressRes.driverSummary;
       }
 
-      // 4) Dynamic Editorial Headline Synthesis (100% live-grounded)
-      const cnQuadShort = cnLast ? cnLast.quadrant.label.split(" ")[0] : "温和修复";
-      const usQuadShort = usLast ? usLast.quadrant.label.split(" ")[0] : "高位博弈";
-      const stressPhrase = stressLat
-        ? `全球金融压力 ${stressLat.score.toFixed(1)}（${stressLat.regime.label}）`
-        : "全球流动性温和分化";
-      const sahmPhrase = sahmLat
-        ? sahmLat.sahm >= 0.5
-          ? `美国萨姆规则触及 ${sahmLat.sahm.toFixed(2)}% 警戒`
-          : `美国萨姆规则 ${sahmLat.sahm.toFixed(2)}% 暂未触发衰退`
-        : "";
-      const spreadPhrase = cnUsSpread !== null ? `中美 10Y 利差 ${cnUsSpread > 0 ? "+" : ""}${cnUsSpread}%` : "";
-
+      // 4) Objective Numeric Masthead Summary (zero editorial conclusions)
       const headlineEl = container.querySelector("#mastheadHeadline");
       if (headlineEl) {
-        headlineEl.textContent = `中国处于「${cnQuadShort}」与美国「${usQuadShort}」周期错位，${stressPhrase}`;
+        headlineEl.textContent = `中国 PMI ${cnPmi ? formatNum(cnPmi.latest_value, 1) : "—"} / CPI ${cnCpi ? `${formatNum(cnCpi.latest_value, 1)}%` : "—"} · 美国失业率 ${sahmLat ? `${sahmLat.unrate.toFixed(1)}%` : "—"} / CPI ${usLast ? `${usLast.rawY}%` : "—"}`;
       }
       const subEl = container.querySelector("#mastheadSub");
       if (subEl) {
-        subEl.textContent = [sahmPhrase, spreadPhrase, `实时同步 ${(manifest.generated_at || "").replace("T", " ").replace("Z", " UTC")}`]
+        subEl.textContent = [
+          sahmLat ? `萨姆规则 ${sahmLat.sahm.toFixed(2)}%` : "",
+          stressLat ? `6因子分值 ${stressLat.score.toFixed(1)}/100` : "",
+          cnUsSpread !== null ? `中美 10Y 利差 ${cnUsSpread > 0 ? "+" : ""}${cnUsSpread}%` : "",
+          `更新 ${(manifest.generated_at || "").replace("T", " ").replace("Z", " UTC")}`,
+        ]
           .filter(Boolean)
           .join(" · ");
       }
