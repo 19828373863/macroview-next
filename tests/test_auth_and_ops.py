@@ -63,6 +63,18 @@ class TestAuthAndAutomatedOpsContract(unittest.TestCase):
         self.assertIn("/rest/v1/user_states", wf)
         self.assertNotRegex(wf, r"^\s*if:.*secrets\.", "Do not use secrets.* in step-level if:")
 
+    def test_edgeone_supabase_proxy_contract(self):
+        fn_path = ROOT_DIR / "edge-functions" / "api" / "sb" / "[[path]].js"
+        self.assertTrue(fn_path.exists())
+        src = fn_path.read_text(encoding="utf-8")
+        self.assertIn("export async function onRequest", src)
+        self.assertIn("export default onRequest", src)
+        self.assertIn('"Cache-Control": "no-store"', src)
+        for allowed in ("/auth/v1/health", "/auth/v1/token", "/auth/v1/signup", "/rest/v1/user_states"):
+            self.assertIn(allowed, src)
+        self.assertNotIn("service_role", src)
+        self.assertNotIn("sb_secret_", src)
+
 
 if __name__ == "__main__":
     unittest.main()
