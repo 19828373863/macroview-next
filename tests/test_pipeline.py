@@ -279,7 +279,7 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
 
 class TestWorldBankAndGlobalEconomy(unittest.TestCase):
     def test_parse_wb_sample_filters_aggregates_and_reads_gdp(self):
-        sample_path = ROOT_DIR / ".work" / "wb-sample.json"
+        sample_path = ROOT_DIR / "tests" / "fixtures" / "wb_sample.json"
         sample = json.loads(sample_path.read_text(encoding="utf-8"))
         meta_c, countries = parse_wb_countries_response(sample["countries"])
         self.assertEqual(meta_c["total"], 296)
