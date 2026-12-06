@@ -14,6 +14,8 @@ class DataStore {
     this._seriesCache = new Map();
     this._seriesPending = new Map();
     this._globalCache = null;
+    this._countryArchives = new Map();
+    this._citiesHouseCache = null;
     this._provincesCache = null;
     this._healthCache = null;
     this._opsDigestCache = null;
@@ -261,6 +263,11 @@ class DataStore {
     return [...new Set((this._manifest.indicators || []).map((i) => i.group))];
   }
 
+  getRegions() {
+    if (!this._manifest) return [];
+    return [...new Set((this._manifest.indicators || []).map((i) => i.region).filter(Boolean))];
+  }
+
   async loadSeries(id, force = false) {
     if (!id) return null;
     if (this._seriesCache.has(id) && !force) return this._seriesCache.get(id);
@@ -282,6 +289,21 @@ class DataStore {
     if (this._globalCache && !force) return this._globalCache;
     this._globalCache = await this._fetchJson("./data/global_economy.json");
     return this._globalCache;
+  }
+
+  async loadCountryArchive(iso3, force = false) {
+    const code = String(iso3 || "").trim().toUpperCase();
+    if (!code) return null;
+    if (this._countryArchives.has(code) && !force) return this._countryArchives.get(code);
+    const data = await this._fetchJson(`./data/countries/${encodeURIComponent(code)}.json`);
+    this._countryArchives.set(code, data);
+    return data;
+  }
+
+  async loadCnCitiesHouse(force = false) {
+    if (this._citiesHouseCache && !force) return this._citiesHouseCache;
+    this._citiesHouseCache = await this._fetchJson("./data/cn_cities_house.json");
+    return this._citiesHouseCache;
   }
 
   async loadCnProvinces(force = false) {

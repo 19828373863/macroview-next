@@ -57,7 +57,11 @@ class TestAuthAndAutomatedOpsContract(unittest.TestCase):
     def test_github_actions_ops_workflow_contract(self):
         wf_path = ROOT_DIR / ".github" / "workflows" / "update-data.yml"
         wf = wf_path.read_text(encoding="utf-8")
-        self.assertIn("Fetch 112 core macro indicators", wf)
+        self.assertIn("scripts/fetch_all.py", wf)
+        self.assertIn("scripts/build_global_economy.py", wf)
+        self.assertIn("scripts/build_cn_cities_house.py", wf)
+        self.assertIn("data/countries/*.json", wf)
+        self.assertIn("data/cn_cities_house.json", wf)
         self.assertIn("scripts/verify_release.py", wf)
         self.assertIn("scripts/notify_ops.py", wf)
         self.assertIn("/rest/v1/user_states", wf)

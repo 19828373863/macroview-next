@@ -36,24 +36,26 @@ jobs:
       - name: Gate 1 — Run pipeline unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Fetch 112 core macro indicators with fallback & SLA health
+      - name: Fetch 310+ core macro indicators with fallback & SLA health
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python3 scripts/fetch_all.py --timeout 25
+        run: python3 scripts/fetch_all.py --workers 8 --timeout 25
 
-      - name: Weekly World Bank global matrix rebuild (Sundays UTC or manual force)
+      - name: Weekly World Bank & IMF global data lake rebuild (211 economies x 24 metrics + 45y archives)
         if: ${{ github.event.inputs.force_global == 'true' || (github.event_name == 'schedule' && contains(fromJSON('["Sun"]'), 'Sun')) }}
         run: |
           DOW=$(date -u +%u)
           if [ "${{ github.event.inputs.force_global }}" = "true" ] || [ "$DOW" = "7" ]; then
-            echo "Running weekly World Bank global_economy.json rebuild (DOW=$DOW)..."
-            python3 scripts/build_global_economy.py --timeout 30
+            echo "Running weekly World Bank + IMF global_economy.json & countries/*.json rebuild (DOW=$DOW)..."
+            python3 scripts/build_global_economy.py --timeout 35
           else
             echo "Skipping World Bank rebuild on weekday (DOW=$DOW); using cached global_economy.json."
           fi
 
-      - name: Refresh China 31-province dataset
-        run: python3 scripts/build_cn_provinces.py
+      - name: Refresh China 70-city monthly housing DB & 31-province panel
+        run: |
+          python3 scripts/build_cn_cities_house.py --timeout 25
+          python3 scripts/build_cn_provinces.py
 
       - name: Gate 2 — Release contract verification
         run: python3 scripts/verify_release.py
@@ -81,7 +83,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/health.json data/ops_digest.json data/series/*.json data/global_economy.json data/cn_provinces.json
+          git add data/manifest.json data/health.json data/ops_digest.json data/series/*.json data/global_economy.json data/countries/*.json data/cn_cities_house.json data/cn_provinces.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

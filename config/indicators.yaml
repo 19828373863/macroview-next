@@ -1759,3 +1759,3548 @@ indicators:
       date_col: REPORT_DATE
       value_col: ACCUMULATE_SAME
     desc: 全国一般公共预算收入年初至今累计同比增速，衡量名义经济税收弹性与广义财政逆周期空间。
+
+  # === 方案 B 扩容：中/美/G20/大宗/全球股指全量细分指标 ===
+  - id: cn_gdp_primary_yoy
+    group: 中国宏观
+    sub_group: 国民核算
+    region: 中国
+    name: 中国第一产业 GDP 同比
+    freq: Q
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_GDP
+      date_col: REPORT_DATE
+      value_col: FIRST_SAME
+    desc: 中国第一产业（农林牧渔业）国内生产总值累计同比实际增速。
+
+  - id: cn_gdp_secondary_yoy
+    group: 中国宏观
+    sub_group: 国民核算
+    region: 中国
+    name: 中国第二产业 GDP 同比
+    freq: Q
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_GDP
+      date_col: REPORT_DATE
+      value_col: SECOND_SAME
+    desc: 中国第二产业（采矿、制造、电力燃气及建筑业）国内生产总值累计同比实际增速。
+
+  - id: cn_gdp_tertiary_yoy
+    group: 中国宏观
+    sub_group: 国民核算
+    region: 中国
+    name: 中国第三产业 GDP 同比
+    freq: Q
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_GDP
+      date_col: REPORT_DATE
+      value_col: THIRD_SAME
+    desc: 中国第三产业（服务业）国内生产总值累计同比实际增速。
+
+  - id: cn_gdp_nominal_cum
+    group: 中国宏观
+    sub_group: 国民核算
+    region: 中国
+    name: 中国名义 GDP 累计绝对值
+    freq: Q
+    unit: 亿元
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_GDP
+      date_col: REPORT_DATE
+      value_col: DOMESTICL_PRODUCT_BASE
+    desc: 中国季度累计名义国内生产总值绝对规模（现价人民币亿元）。
+
+  - id: cn_cpi_mom
+    group: 中国宏观
+    sub_group: 物价通胀
+    region: 中国
+    name: 中国 CPI 环比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CPI
+      date_col: REPORT_DATE
+      value_col: NATIONAL_SEQUENTIAL
+    desc: 全国居民消费价格指数月度环比变动百分比。
+
+  - id: cn_cpi_city_yoy
+    group: 中国宏观
+    sub_group: 物价通胀
+    region: 中国
+    name: 中国城市 CPI 同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CPI
+      date_col: REPORT_DATE
+      value_col: CITY_SAME
+    desc: 中国城镇居民消费价格指数月度同比变动百分比。
+
+  - id: cn_cpi_rural_yoy
+    group: 中国宏观
+    sub_group: 物价通胀
+    region: 中国
+    name: 中国农村 CPI 同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CPI
+      date_col: REPORT_DATE
+      value_col: RURAL_SAME
+    desc: 中国农村居民消费价格指数月度同比变动百分比。
+
+  - id: cn_ppi_cum_yoy
+    group: 中国宏观
+    sub_group: 物价通胀
+    region: 中国
+    name: 中国 PPI 累计同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_PPI
+      date_col: REPORT_DATE
+      value_col: BASE_ACCUMULATE
+    desc: 工业生产者出厂价格指数年初至今累计同比变动百分比。
+
+  - id: cn_retail_mom
+    group: 中国宏观
+    sub_group: 景气与消费
+    region: 中国
+    name: 社会消费品零售总额环比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_TOTAL_RETAIL
+      date_col: REPORT_DATE
+      value_col: RETAIL_TOTAL_SEQUENTIAL
+    desc: 社会消费品零售总额月度环比变动百分比。
+
+  - id: cn_retail_cum_yoy
+    group: 中国宏观
+    sub_group: 景气与消费
+    region: 中国
+    name: 社会消费品零售总额累计同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_TOTAL_RETAIL
+      date_col: REPORT_DATE
+      value_col: RETAIL_ACCUMULATE_SAME
+    desc: 社会消费品零售总额年初至今累计同比增速。
+
+  - id: cn_ind_cum_yoy
+    group: 中国宏观
+    sub_group: 工业与投资
+    region: 中国
+    name: 规模以上工业增加值累计同比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_INDUS_GROW
+      date_col: REPORT_DATE
+      value_col: BASE_ACCUMULATE
+    desc: 规模以上工业增加值年初至今累计同比实际增速。
+
+  - id: cn_fai_mom
+    group: 中国宏观
+    sub_group: 工业与投资
+    region: 中国
+    name: 城镇固定资产投资环比
+    freq: M
+    unit: "%"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_ASSET_INVEST
+      date_col: REPORT_DATE
+      value_col: BASE_SEQUENTIAL
+    desc: 城镇固定资产投资完成额月度环比变动百分比。
+
+  - id: cn_export_mom
+    group: 中国宏观
+    sub_group: 外贸与储备
+    region: 中国
+    name: 中国出口金额环比
+    freq: M
+    unit: "%"
+    source: 中国海关总署（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CUSTOMS
+      date_col: REPORT_DATE
+      value_col: EXIT_BASE_SEQUENTIAL
+    desc: 中国海关口径美元计价出口总值月度环比变动百分比。
+
+  - id: cn_import_mom
+    group: 中国宏观
+    sub_group: 外贸与储备
+    region: 中国
+    name: 中国进口金额环比
+    freq: M
+    unit: "%"
+    source: 中国海关总署（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CUSTOMS
+      date_col: REPORT_DATE
+      value_col: IMPORT_BASE_SEQUENTIAL
+    desc: 中国海关口径美元计价进口总值月度环比变动百分比。
+
+  - id: cn_export_cum_yoy
+    group: 中国宏观
+    sub_group: 外贸与储备
+    region: 中国
+    name: 中国出口金额累计同比
+    freq: M
+    unit: "%"
+    source: 中国海关总署（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CUSTOMS
+      date_col: REPORT_DATE
+      value_col: EXIT_ACCUMULATE_SAME
+    desc: 中国海关口径年初至今累计出口金额同比增速。
+
+  - id: cn_import_cum_yoy
+    group: 中国宏观
+    sub_group: 外贸与储备
+    region: 中国
+    name: 中国进口金额累计同比
+    freq: M
+    unit: "%"
+    source: 中国海关总署（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CUSTOMS
+      date_col: REPORT_DATE
+      value_col: IMPORT_ACCUMULATE_SAME
+    desc: 中国海关口径年初至今累计进口金额同比增速。
+
+  - id: cn_m2_level
+    group: 中国宏观
+    sub_group: 货币与信贷
+    region: 中国
+    name: 中国 M2 广义货币余额
+    freq: M
+    unit: 亿元
+    source: 中国人民银行（via 东方财富）
+    important: false
+    default_chart: area
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CURRENCY_SUPPLY
+      date_col: REPORT_DATE
+      value_col: BASIC_CURRENCY
+    desc: 中国广义货币供应量 M2 期末存量余额（亿元人民币）。
+
+  - id: cn_m1_level
+    group: 中国宏观
+    sub_group: 货币与信贷
+    region: 中国
+    name: 中国 M1 狭义货币余额
+    freq: M
+    unit: 亿元
+    source: 中国人民银行（via 东方财富）
+    important: false
+    default_chart: area
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_CURRENCY_SUPPLY
+      date_col: REPORT_DATE
+      value_col: CURRENCY
+    desc: 中国狭义货币供应量 M1 期末存量余额（亿元人民币）。
+
+  - id: cn_rmb_loan_yoy
+    group: 中国宏观
+    sub_group: 货币与信贷
+    region: 中国
+    name: 中国新增人民币贷款同比
+    freq: M
+    unit: "%"
+    source: 中国人民银行（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_RMB_LOAN
+      date_col: REPORT_DATE
+      value_col: RMB_LOAN_SAME
+    desc: 金融机构当月新增人民币贷款规模同比变动百分比。
+
+  - id: cn_fiscal_rev_m_yoy
+    group: 中国宏观
+    sub_group: 财政与税收
+    region: 中国
+    name: 中国全国财政收入当月同比
+    freq: M
+    unit: "%"
+    source: 中国财政部（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_INCOME
+      date_col: REPORT_DATE
+      value_col: BASE_SAME
+    desc: 全国一般公共预算收入当月同比变动百分比。
+
+  - id: cn_tax_level
+    group: 中国宏观
+    sub_group: 财政与税收
+    region: 中国
+    name: 中国全国税收收入累计额
+    freq: Q
+    unit: 亿元
+    source: 中国财政部（via 东方财富）
+    important: false
+    default_chart: bar
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_TAX
+      date_col: REPORT_DATE
+      value_col: TAX_INCOME
+    desc: 全国一般公共预算税收收入季度累计绝对额（亿元人民币）。
+
+  - id: cn_consumer_sat
+    group: 中国宏观
+    sub_group: 景气与消费
+    region: 中国
+    name: 中国消费者满意指数
+    freq: M
+    unit: 点
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_FAITH_INDEX
+      date_col: REPORT_DATE
+      value_col: CONSUMERS_ASTIS_INDEX
+    desc: 中国国家统计局消费者信心分项——满意指数（100 为基准线）。
+
+  - id: cn_consumer_exp
+    group: 中国宏观
+    sub_group: 景气与消费
+    region: 中国
+    name: 中国消费者预期指数
+    freq: M
+    unit: 点
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_FAITH_INDEX
+      date_col: REPORT_DATE
+      value_col: CONSUMERS_EXPECT_INDEX
+    desc: 中国国家统计局消费者信心分项——预期指数（100 为基准线）。
+
+  - id: cn_ent_boom
+    group: 中国宏观
+    sub_group: 景气与消费
+    region: 中国
+    name: 中国企业景气指数
+    freq: Q
+    unit: 点
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_BOOM_INDEX
+      date_col: REPORT_DATE
+      value_col: BOOM_INDEX
+    desc: 中国国家统计局季度企业生产经营景气调查指数（100 为基准线）。
+
+  - id: cn_rrr_large
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国大型金融机构存款准备金率
+    freq: M
+    unit: "%"
+    source: 中国人民银行（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 730
+    sla_stale_days: 1095
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_DEPOSIT_RESERVE
+      date_col: REPORT_DATE
+      value_col: INTEREST_RATE_BA
+    desc: 中国人民银行公布的大型存款类金融机构调整后法定存款准备金率。
+
+  - id: cn_rrr_small
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国中小金融机构存款准备金率
+    freq: M
+    unit: "%"
+    source: 中国人民银行（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 730
+    sla_stale_days: 1095
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_DEPOSIT_RESERVE
+      date_col: REPORT_DATE
+      value_col: INTEREST_RATE_SA
+    desc: 中国人民银行公布的中小型存款类金融机构调整后法定存款准备金率。
+
+  - id: cn_5y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: 中国 5 年期国债收益率
+    freq: D
+    unit: "%"
+    source: 中债估值中心（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPTA_WEB_TREASURYYIELD
+      date_col: SOLAR_DATE
+      value_col: EMM00166462
+    desc: 中债国债收益率曲线 5 年期到期收益率（日频）。
+
+  - id: cn_shibor_1w
+    group: 利率与债券
+    sub_group: 银行间拆借
+    region: 中国
+    name: "SHIBOR 1 周 (1W) 拆借利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="101")'
+    desc: "上海银行间同业拆放利率 SHIBOR 1 周 (1W) 期限每日定盘报价。"
+
+  - id: cn_shibor_1m
+    group: 利率与债券
+    sub_group: 银行间拆借
+    region: 中国
+    name: "SHIBOR 1 月 (1M) 拆借利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="201")'
+    desc: "上海银行间同业拆放利率 SHIBOR 1 月 (1M) 期限每日定盘报价。"
+
+  - id: cn_shibor_3m
+    group: 利率与债券
+    sub_group: 银行间拆借
+    region: 中国
+    name: "SHIBOR 3 月 (3M) 拆借利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="203")'
+    desc: "上海银行间同业拆放利率 SHIBOR 3 月 (3M) 期限每日定盘报价。"
+
+  - id: cn_shibor_1y
+    group: 利率与债券
+    sub_group: 银行间拆借
+    region: 中国
+    name: "SHIBOR 1 年 (1Y) 拆借利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="301")'
+    desc: "上海银行间同业拆放利率 SHIBOR 1 年 (1Y) 期限每日定盘报价。"
+
+  - id: cn_newhouse_bj
+    group: 中国宏观
+    sub_group: 房地产
+    region: 中国
+    name: 北京新建商品住宅价格同比
+    freq: M
+    unit: "指数(上年=100)"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_HOUSE_PRICE
+      date_col: REPORT_DATE
+      value_col: FIRST_COMHOUSE_SAME
+      filter: '(CITY="北京")'
+    desc: 国家统计局 70 大中城市住宅销售价格统计中北京新建商品住宅同比指数（上年同月=100）。
+
+  - id: cn_newhouse_sh
+    group: 中国宏观
+    sub_group: 房地产
+    region: 中国
+    name: 上海新建商品住宅价格同比
+    freq: M
+    unit: "指数(上年=100)"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_HOUSE_PRICE
+      date_col: REPORT_DATE
+      value_col: FIRST_COMHOUSE_SAME
+      filter: '(CITY="上海")'
+    desc: 国家统计局 70 大中城市住宅销售价格统计中上海新建商品住宅同比指数（上年同月=100）。
+
+  - id: cn_newhouse_gz
+    group: 中国宏观
+    sub_group: 房地产
+    region: 中国
+    name: 广州新建商品住宅价格同比
+    freq: M
+    unit: "指数(上年=100)"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_HOUSE_PRICE
+      date_col: REPORT_DATE
+      value_col: FIRST_COMHOUSE_SAME
+      filter: '(CITY="广州")'
+    desc: 国家统计局 70 大中城市住宅销售价格统计中广州新建商品住宅同比指数（上年同月=100）。
+
+  - id: cn_newhouse_sz
+    group: 中国宏观
+    sub_group: 房地产
+    region: 中国
+    name: 深圳新建商品住宅价格同比
+    freq: M
+    unit: "指数(上年=100)"
+    source: 中国国家统计局（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_HOUSE_PRICE
+      date_col: REPORT_DATE
+      value_col: FIRST_COMHOUSE_SAME
+      filter: '(CITY="深圳")'
+    desc: 国家统计局 70 大中城市住宅销售价格统计中深圳新建商品住宅同比指数（上年同月=100）。
+
+  - id: us_gdp_real_qoq
+    group: 欧美宏观
+    sub_group: 国民核算
+    region: 美国
+    name: 美国 实际 GDP 季调环比折年率
+    freq: Q
+    unit: "%"
+    source: BEA / FRED
+    important: true
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: A191RL1Q225SBEA
+    desc: "美国经济分析局 (BEA) 实际国内生产总值季调环比折年率。"
+
+  - id: us_gdp_real_yoy
+    group: 欧美宏观
+    sub_group: 国民核算
+    region: 美国
+    name: 美国 实际 GDP 同比增速
+    freq: Q
+    unit: "%"
+    source: BEA / FRED
+    important: true
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: GDPC1
+      transform: yoy_pct
+    desc: 美国链式 2017 年美元实际国内生产总值同比变动百分比。
+
+  - id: us_gdp_nom_yoy
+    group: 欧美宏观
+    sub_group: 国民核算
+    region: 美国
+    name: 美国 名义 GDP 同比增速
+    freq: Q
+    unit: "%"
+    source: BEA / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: GDP
+      transform: yoy_pct
+    desc: 美国现价名义国内生产总值同比变动百分比。
+
+  - id: us_pce_real_yoy
+    group: 欧美宏观
+    sub_group: 景气与消费
+    region: 美国
+    name: 美国 实际个人消费支出同比
+    freq: M
+    unit: "%"
+    source: BEA / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: PCEC96
+      transform: yoy_pct
+    desc: "美国链式 2017 年美元实际个人消费支出 (Real PCE) 同比增速。"
+
+  - id: us_pdi_yoy
+    group: 欧美宏观
+    sub_group: 景气与消费
+    region: 美国
+    name: 美国 实际个人可支配收入同比
+    freq: M
+    unit: "%"
+    source: BEA / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: DSPIC96
+      transform: yoy_pct
+    desc: "美国实际个人可支配收入 (Real DPI) 月度同比增速。"
+
+  - id: us_trade_bal
+    group: 欧美宏观
+    sub_group: 外贸与储备
+    region: 美国
+    name: 美国 商品与服务贸易差额
+    freq: M
+    unit: 百万美元
+    source: US Census / BEA / FRED
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: BOPGSTB
+    desc: 美国月度商品与服务国际贸易净差额（季调，百万美元）。
+
+  - id: us_ppi_all_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 美国 PPI 全部商品同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: PPIACO
+      transform: yoy_pct
+    desc: 美国劳工统计局生产者物价指数（全部商品口径）同比变动百分比。
+
+  - id: us_ppi_final_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 美国 最终需求 PPI 同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: PPIFIS
+      transform: yoy_pct
+    desc: "美国最终需求生产者物价指数 (Final Demand PPI) 同比变动百分比。"
+
+  - id: us_cpi_shelter_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 美国 CPI 居住分项同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CUSR0000SAH1
+      transform: yoy_pct
+    desc: "美国城市 CPI 居住 (Shelter) 分项季调同比变动百分比。"
+
+  - id: us_cpi_rent_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 美国 CPI 主要居所租金同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CUSR0000SEHA
+      transform: yoy_pct
+    desc: "美国城市 CPI 主要居所租金 (Rent of Primary Residence) 同比变动。"
+
+  - id: us_cpi_food_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 美国 CPI 食品分项同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CPIUFDSL
+      transform: yoy_pct
+    desc: 美国城市 CPI 食品分项季调同比变动百分比。
+
+  - id: us_cpi_energy_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 美国 CPI 能源分项同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CPIENGSL
+      transform: yoy_pct
+    desc: 美国城市 CPI 能源分项季调同比变动百分比。
+
+  - id: us_cpi_services_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 美国 CPI 服务分项同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CUSR0000SAS
+      transform: yoy_pct
+    desc: "美国城市 CPI 服务 (Services) 分项季调同比变动百分比。"
+
+  - id: us_mich_infl_1y
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 美国
+    name: 密歇根大学 1 年期通胀预期
+    freq: M
+    unit: "%"
+    source: UMich / FRED
+    important: false
+    default_chart: line
+    ref_line: 2.0
+    upstream:
+      adapter: fred
+      series_id: MICH
+    desc: 密歇根大学消费者调查未来 1 年预期物价涨幅中位数。
+
+  - id: us_breakeven_5y
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 5 年期盈亏平衡通胀预期
+    freq: D
+    unit: "%"
+    source: St. Louis Fed / FRED
+    important: false
+    default_chart: line
+    ref_line: 2.0
+    upstream:
+      adapter: fred
+      series_id: T5YIE
+    desc: 美国 5 年期名义国债与 5 年期 TIPS 收益率之差。
+
+  - id: us_u6_rate
+    group: 欧美宏观
+    sub_group: 劳动力市场
+    region: 美国
+    name: "美国 广义失业率 (U-6)"
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: U6RATE
+    desc: 美国总失业人口加上边缘劳动力与因经济原因兼职人口占广义劳动力比率。
+
+  - id: us_lfpr
+    group: 欧美宏观
+    sub_group: 劳动力市场
+    region: 美国
+    name: 美国 劳动力参与率
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: CIVPART
+    desc: 美国 16 岁及以上平民劳动力占非机构化成年人口比率（季调）。
+
+  - id: us_prime_epop
+    group: 欧美宏观
+    sub_group: 劳动力市场
+    region: 美国
+    name: 美国 25-54 岁就业人口比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: LNS12300060
+    desc: 美国 25–54 岁核心劳动年龄段就业人数占该年龄段总人口比例。
+
+  - id: us_ahe_yoy
+    group: 欧美宏观
+    sub_group: 劳动力市场
+    region: 美国
+    name: 美国 非农私营平均时薪同比
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: true
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CES0500000003
+      transform: yoy_pct
+    desc: 美国全部非农私营部门员工平均时薪同比变动百分比。
+
+  - id: us_cont_claims
+    group: 欧美宏观
+    sub_group: 劳动力市场
+    region: 美国
+    name: 美国 当周续请失业金人数
+    freq: W
+    unit: 人
+    source: DOL / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: CCSA
+    desc: 美国持续领取失业保险救济人数（季调周频）。
+
+  - id: us_jolts_quits
+    group: 欧美宏观
+    sub_group: 劳动力市场
+    region: 美国
+    name: 美国 JOLTS 自愿离职率
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: JTSQUR
+    desc: 美国非农岗位月度主动离职人数占总就业人数百分比（季调）。
+
+  - id: us_jolts_hires
+    group: 欧美宏观
+    sub_group: 劳动力市场
+    region: 美国
+    name: 美国 JOLTS 招聘率
+    freq: M
+    unit: "%"
+    source: BLS / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: JTSHIR
+    desc: 美国非农岗位月度新招聘人数占总就业人数百分比（季调）。
+
+  - id: us_durable_orders_yoy
+    group: 欧美宏观
+    sub_group: 工业与投资
+    region: 美国
+    name: 美国 耐用品新订单同比
+    freq: M
+    unit: "%"
+    source: US Census / FRED
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: DGORDER
+      transform: yoy_pct
+    desc: 美国制造业耐用品新订单总额季调同比变动百分比。
+
+  - id: us_core_capex_yoy
+    group: 欧美宏观
+    sub_group: 工业与投资
+    region: 美国
+    name: 美国 核心资本品新订单同比
+    freq: M
+    unit: "%"
+    source: US Census / FRED
+    important: false
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: NEWORDER
+      transform: yoy_pct
+    desc: 美国非国防不含飞机资本品新订单季调同比变动百分比。
+
+  - id: us_new_home_sales
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 美国
+    name: 美国 新建独栋住宅销售年化
+    freq: M
+    unit: 千套
+    source: US Census / HUD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: HSN1F
+    desc: 美国新建独栋住宅销售折年总数（季调，千套）。
+
+  - id: us_home_price_fhfa_yoy
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 美国
+    name: 美国 FHFA 全美房价指数同比
+    freq: Q
+    unit: "%"
+    source: FHFA / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: USSTHPI
+      transform: yoy_pct
+    desc: 美国联邦住房金融局全美住宅价格指数季度同比变动百分比。
+
+  - id: us_tdsp
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 美国
+    name: "美国 家庭债务偿付比率 (TDSP)"
+    freq: Q
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 220
+    sla_stale_days: 300
+    upstream:
+      adapter: fred
+      series_id: TDSP
+    desc: 美国家庭部门本息偿付总额占个人可支配收入百分比（季度）。
+
+  - id: us_consumer_credit_yoy
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 美国
+    name: 美国 消费信贷余额同比
+    freq: M
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: TOTALSL
+      transform: yoy_pct
+    desc: 美国居民循环与非循环消费信贷总余额同比变动百分比。
+
+  - id: us_ci_loans_yoy
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 美国
+    name: 美国 商业银行工商业贷款同比
+    freq: M
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: BUSLOANS
+      transform: yoy_pct
+    desc: "美国全部商业银行工商业贷款 (C&I Loans) 余额同比变动百分比。"
+
+  - id: us_bank_deposits_yoy
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 美国
+    name: 美国 商业银行总存款同比
+    freq: W
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: DPSACBW027SBOG
+      transform: yoy_pct
+    desc: 美国全部商业银行存款总额同比变动百分比。
+
+  - id: us_m1_yoy
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 美国
+    name: 美国 M1 狭义货币供应同比
+    freq: M
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: M1SL
+      transform: yoy_pct
+    desc: 美国狭义货币供应量 M1 季调同比变动百分比（含 2020 年口径变更）。
+
+  - id: us_m2_velocity
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 美国
+    name: 美国 M2 货币流通速度
+    freq: Q
+    unit: 次
+    source: St. Louis Fed / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: M2V
+    desc: 美国名义 GDP 与季度平均 M2 货币供应量之比。
+
+  - id: us_1m_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 1 个月期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS1MO
+    desc: 美国财政部 1 个月固定期限国债名义收益率（日频）。
+
+  - id: us_3m_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 3 个月期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS3MO
+    desc: 美国财政部 3 个月固定期限国债名义收益率（日频）。
+
+  - id: us_6m_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 6 个月期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS6MO
+    desc: 美国财政部 6 个月固定期限国债名义收益率（日频）。
+
+  - id: us_1y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 1 年期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS1
+    desc: 美国财政部 1 年固定期限国债名义收益率（日频）。
+
+  - id: us_3y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 3 年期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS3
+    desc: 美国财政部 3 年固定期限国债名义收益率（日频）。
+
+  - id: us_5y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 5 年期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS5
+    desc: 美国财政部 5 年固定期限国债名义收益率（日频）。
+
+  - id: us_7y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 7 年期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS7
+    desc: 美国财政部 7 年固定期限国债名义收益率（日频）。
+
+  - id: us_20y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 20 年期国债收益率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGS20
+    desc: 美国财政部 20 年固定期限国债名义收益率（日频）。
+
+  - id: us_real_5y_tips
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 5 年期 TIPS 实际利率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: DFII5
+    desc: "美国 5 年期通胀保值国债 (TIPS) 固定期限实际收益率。"
+
+  - id: us_real_20y_tips
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 20 年期 TIPS 实际利率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: DFII20
+    desc: "美国 20 年期通胀保值国债 (TIPS) 固定期限实际收益率。"
+
+  - id: us_real_30y_tips
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 美国
+    name: 美国 30 年期 TIPS 实际利率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: DFII30
+    desc: "美国 30 年期通胀保值国债 (TIPS) 固定期限实际收益率。"
+
+  - id: us_aaa_oas
+    group: 利率与债券
+    sub_group: 信用利差与房贷
+    region: 美国
+    name: "美国 AAA 级企业债利差 (OAS)"
+    freq: D
+    unit: "%"
+    source: ICE BofA / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: BAMLC0A1CAAA
+    desc: "ICE BofA 美国 AAA 级投资级企业债期权调整利差 (OAS)。"
+
+  - id: us_bbb_oas
+    group: 利率与债券
+    sub_group: 信用利差与房贷
+    region: 美国
+    name: "美国 BBB 级企业债利差 (OAS)"
+    freq: D
+    unit: "%"
+    source: ICE BofA / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: BAMLC0A4CBBB
+    desc: "ICE BofA 美国 BBB 级投资级企业债期权调整利差 (OAS)。"
+
+  - id: us_ccc_oas
+    group: 金融与风险
+    sub_group: 信用利差与房贷
+    region: 美国
+    name: "美国 CCC 级高收益债利差 (OAS)"
+    freq: D
+    unit: "%"
+    source: ICE BofA / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: BAMLH0A3HYC
+    desc: "ICE BofA 美国 CCC 及以下评级高收益企业债期权调整利差 (OAS)。"
+
+  - id: us_mortgage_15y
+    group: 利率与债券
+    sub_group: 信用利差与房贷
+    region: 美国
+    name: 美国 15 年期固定房贷利率
+    freq: W
+    unit: "%"
+    source: Freddie Mac / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: MORTGAGE15US
+    desc: 房地美周度全美 15 年期固定利率抵押贷款平均报价。
+
+  - id: us_fed_discount
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 美国
+    name: 美联储一级信贷贴现率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DPCREDIT
+    desc: 美联储贴现窗口一级信贷贴现利率（日频）。
+
+  - id: us_prime_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 美国
+    name: 美国商业银行最优贷款利率
+    freq: D
+    unit: "%"
+    source: Federal Reserve / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DPRIME
+    desc: "美国主要商业银行公布的基准优惠贷款利率 (Bank Prime Loan Rate)。"
+
+  - id: us_ovx
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 美国
+    name: "CBOE 原油波动率指数 (OVX)"
+    freq: D
+    unit: 点
+    source: CBOE / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: OVXCLS
+    desc: 芝加哥期权交易所基于原油 ETF 期权计算的 30 天隐含波动率指数。
+
+  - id: us_djia
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 美国
+    name: "道琼斯工业平均指数 (DJIA)"
+    freq: D
+    unit: 点
+    source: S&P DJI / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DJIA
+    desc: 美国道琼斯工业平均指数每日收盘点位。
+
+  - id: au_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 澳大利亚
+    name: 澳大利亚央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.AU
+      ref_area: AU
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的澳大利亚中央银行政策目标基准利率（月末值）。
+
+  - id: ca_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 加拿大
+    name: 加拿大央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.CA
+      ref_area: CA
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的加拿大中央银行政策目标基准利率（月末值）。
+
+  - id: ch_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 瑞士
+    name: 瑞士央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.CH
+      ref_area: CH
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的瑞士中央银行政策目标基准利率（月末值）。
+
+  - id: kr_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 韩国
+    name: 韩国央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.KR
+      ref_area: KR
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的韩国中央银行政策目标基准利率（月末值）。
+
+  - id: in_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 印度
+    name: 印度央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.IN
+      ref_area: IN
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的印度中央银行政策目标基准利率（月末值）。
+
+  - id: br_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 巴西
+    name: 巴西央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.BR
+      ref_area: BR
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的巴西中央银行政策目标基准利率（月末值）。
+
+  - id: mx_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 墨西哥
+    name: 墨西哥央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.MX
+      ref_area: MX
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的墨西哥中央银行政策目标基准利率（月末值）。
+
+  - id: id_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 印尼
+    name: 印尼央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.ID
+      ref_area: ID
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的印尼中央银行政策目标基准利率（月末值）。
+
+  - id: tr_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 土耳其
+    name: 土耳其央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.TR
+      ref_area: TR
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的土耳其中央银行政策目标基准利率（月末值）。
+
+  - id: za_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 南非
+    name: 南非央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.ZA
+      ref_area: ZA
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的南非中央银行政策目标基准利率（月末值）。
+
+  - id: se_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 瑞典
+    name: 瑞典央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.SE
+      ref_area: SE
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的瑞典中央银行政策目标基准利率（月末值）。
+
+  - id: no_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 挪威
+    name: 挪威央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.NO
+      ref_area: NO
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的挪威中央银行政策目标基准利率（月末值）。
+
+  - id: nz_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 新西兰
+    name: 新西兰央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.NZ
+      ref_area: NZ
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的新西兰中央银行政策目标基准利率（月末值）。
+
+  - id: pl_policy_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 波兰
+    name: 波兰央行政策基准利率
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: bis
+      dataset: WS_CBPOL
+      key: M.PL
+      ref_area: PL
+      batch_key: M.AU+CA+CH+KR+IN+BR+MX+ID+TR+ZA+SE+NO+NZ+PL
+      start_period: 2000-01
+    desc: BIS 官方统计的波兰中央银行政策目标基准利率（月末值）。
+
+  - id: jp_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 日本
+    name: 日本 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.JP.771
+      ref_area: JP
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的日本总体 CPI 同比变动百分比。
+
+  - id: uk_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 英国
+    name: 英国 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.GB.771
+      ref_area: GB
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的英国总体 CPI 同比变动百分比。
+
+  - id: de_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 德国
+    name: 德国 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.DE.771
+      ref_area: DE
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的德国总体 CPI 同比变动百分比。
+
+  - id: fr_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 法国
+    name: 法国 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.FR.771
+      ref_area: FR
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的法国总体 CPI 同比变动百分比。
+
+  - id: it_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 意大利
+    name: 意大利 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.IT.771
+      ref_area: IT
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的意大利总体 CPI 同比变动百分比。
+
+  - id: kr_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 韩国
+    name: 韩国 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.KR.771
+      ref_area: KR
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的韩国总体 CPI 同比变动百分比。
+
+  - id: in_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 印度
+    name: 印度 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.IN.771
+      ref_area: IN
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的印度总体 CPI 同比变动百分比。
+
+  - id: au_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 澳大利亚
+    name: 澳大利亚 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.AU.771
+      ref_area: AU
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的澳大利亚总体 CPI 同比变动百分比。
+
+  - id: ca_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 加拿大
+    name: 加拿大 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.CA.771
+      ref_area: CA
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的加拿大总体 CPI 同比变动百分比。
+
+  - id: ch_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 瑞士
+    name: 瑞士 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.CH.771
+      ref_area: CH
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的瑞士总体 CPI 同比变动百分比。
+
+  - id: br_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 巴西
+    name: 巴西 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.BR.771
+      ref_area: BR
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的巴西总体 CPI 同比变动百分比。
+
+  - id: mx_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 墨西哥
+    name: 墨西哥 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.MX.771
+      ref_area: MX
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的墨西哥总体 CPI 同比变动百分比。
+
+  - id: id_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 印尼
+    name: 印尼 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.ID.771
+      ref_area: ID
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的印尼总体 CPI 同比变动百分比。
+
+  - id: tr_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 土耳其
+    name: 土耳其 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.TR.771
+      ref_area: TR
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的土耳其总体 CPI 同比变动百分比。
+
+  - id: za_cpi_yoy
+    group: 欧美宏观
+    sub_group: 物价通胀
+    region: 南非
+    name: 南非 CPI 消费物价同比
+    freq: M
+    unit: "%"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: bis
+      dataset: WS_LONG_CPI
+      key: M.ZA.771
+      ref_area: ZA
+      batch_key: M.JP+GB+DE+FR+IT+KR+IN+AU+CA+CH+BR+MX+ID+TR+ZA.771
+      unit_measure: 771
+      start_period: 2000-01
+    desc: BIS 长期消费物价数据库统计的南非总体 CPI 同比变动百分比。
+
+  - id: cn_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 中国
+    name: "中国 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.CN
+      ref_area: CN
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的中国实际有效汇率指数（2020=100）。
+
+  - id: us_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 美国
+    name: "美国 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.US
+      ref_area: US
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的美国实际有效汇率指数（2020=100）。
+
+  - id: eu_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 欧元区
+    name: "欧元区 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.XM
+      ref_area: XM
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的欧元区实际有效汇率指数（2020=100）。
+
+  - id: jp_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 日本
+    name: "日本 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.JP
+      ref_area: JP
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的日本实际有效汇率指数（2020=100）。
+
+  - id: uk_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 英国
+    name: "英国 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.GB
+      ref_area: GB
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的英国实际有效汇率指数（2020=100）。
+
+  - id: kr_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 韩国
+    name: "韩国 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.KR
+      ref_area: KR
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的韩国实际有效汇率指数（2020=100）。
+
+  - id: in_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 印度
+    name: "印度 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.IN
+      ref_area: IN
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的印度实际有效汇率指数（2020=100）。
+
+  - id: au_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 澳大利亚
+    name: "澳大利亚 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.AU
+      ref_area: AU
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的澳大利亚实际有效汇率指数（2020=100）。
+
+  - id: ca_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 加拿大
+    name: "加拿大 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.CA
+      ref_area: CA
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的加拿大实际有效汇率指数（2020=100）。
+
+  - id: ch_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 瑞士
+    name: "瑞士 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.CH
+      ref_area: CH
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的瑞士实际有效汇率指数（2020=100）。
+
+  - id: br_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 巴西
+    name: "巴西 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.BR
+      ref_area: BR
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的巴西实际有效汇率指数（2020=100）。
+
+  - id: mx_bis_reer
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 墨西哥
+    name: "墨西哥 BIS 实际有效汇率 (REER)"
+    freq: M
+    unit: "指数(2020=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    upstream:
+      adapter: bis
+      dataset: WS_EER
+      key: M.R.B.MX
+      ref_area: MX
+      batch_key: M.R.B.CN+US+XM+JP+GB+KR+IN+AU+CA+CH+BR+MX
+      start_period: 2000-01
+    desc: BIS 广义贸易加权（64 经济体）剔除通胀后的墨西哥实际有效汇率指数（2020=100）。
+
+  - id: cn_bis_prop_real
+    group: 中国宏观
+    sub_group: 房地产
+    region: 中国
+    name: 中国 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.CN.R.628
+      ref_area: CN
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的中国经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: us_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 美国
+    name: 美国 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.US.R.628
+      ref_area: US
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的美国经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: eu_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 欧元区
+    name: 欧元区 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.XM.R.628
+      ref_area: XM
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的欧元区经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: uk_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 英国
+    name: 英国 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.GB.R.628
+      ref_area: GB
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的英国经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: de_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 德国
+    name: 德国 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.DE.R.628
+      ref_area: DE
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的德国经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: kr_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 韩国
+    name: 韩国 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.KR.R.628
+      ref_area: KR
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的韩国经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: au_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 澳大利亚
+    name: 澳大利亚 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.AU.R.628
+      ref_area: AU
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的澳大利亚经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: ca_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 加拿大
+    name: 加拿大 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.CA.R.628
+      ref_area: CA
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的加拿大经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: ch_bis_prop_real
+    group: 欧美宏观
+    sub_group: 房地产
+    region: 瑞士
+    name: 瑞士 BIS 实际住宅价格指数
+    freq: Q
+    unit: "指数(2010=100)"
+    source: "国际清算银行 (BIS)"
+    important: false
+    default_chart: line
+    ref_line: 100.0
+    sla_warn_days: 220
+    sla_stale_days: 320
+    upstream:
+      adapter: bis
+      dataset: WS_SPP
+      key: Q.CH.R.628
+      ref_area: CH
+      batch_key: Q.CN+US+XM+GB+DE+KR+AU+CA+CH.R.628
+      start_period: 2000-Q1
+    desc: BIS 统计的瑞士经 CPI 平减后的实际住宅价格指数（2010=100）。
+
+  - id: eu_gdp_yoy
+    group: 欧美宏观
+    sub_group: 国民核算
+    region: 欧元区
+    name: 欧元区 实际 GDP 同比增速
+    freq: Q
+    unit: "%"
+    source: Eurostat / FRED
+    important: true
+    default_chart: bar
+    ref_line: 0.0
+    upstream:
+      adapter: fred
+      series_id: CLVMNACSCAB1GQEA19
+      transform: yoy_pct
+    desc: 欧元区链式不变价实际国内生产总值季度同比增速。
+
+  - id: eu_m3_yoy
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 欧元区
+    name: 欧元区 M3 广义货币供应同比
+    freq: M
+    unit: "%"
+    source: "欧洲央行 (ECB via DBnomics)"
+    important: false
+    default_chart: line
+    ref_line: 0.0
+    upstream:
+      adapter: dbnomics
+      provider: ECB
+      dataset: BSI
+      series: M.U2.Y.V.M30.X.I.U2.2300.Z01.A
+    desc: 欧洲央行公布的欧元区广义货币供应量 M3 季调同比变动百分比。
+
+  - id: jp_boj_assets
+    group: 欧美宏观
+    sub_group: 货币与信贷
+    region: 日本
+    name: 日本央行总资产规模
+    freq: M
+    unit: 亿日元
+    source: 日本央行 / FRED
+    important: false
+    default_chart: area
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: JPNASSETS
+    desc: "日本银行 (Bank of Japan) 资产负债表总资产余额（亿日元）。"
+
+  - id: fr_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 法国
+    name: 法国 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01FRM156N
+    desc: OECD 统计口径的法国 10 年期长期国债月均收益率。
+
+  - id: it_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 意大利
+    name: 意大利 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01ITM156N
+    desc: OECD 统计口径的意大利 10 年期长期国债月均收益率。
+
+  - id: es_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 西班牙
+    name: 西班牙 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01ESM156N
+    desc: OECD 统计口径的西班牙 10 年期长期国债月均收益率。
+
+  - id: au_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 澳大利亚
+    name: 澳大利亚 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01AUM156N
+    desc: OECD 统计口径的澳大利亚 10 年期长期国债月均收益率。
+
+  - id: ca_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 加拿大
+    name: 加拿大 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01CAM156N
+    desc: OECD 统计口径的加拿大 10 年期长期国债月均收益率。
+
+  - id: kr_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 韩国
+    name: 韩国 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01KRM156N
+    desc: OECD 统计口径的韩国 10 年期长期国债月均收益率。
+
+  - id: ch_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 瑞士
+    name: 瑞士 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01CHM156N
+    desc: OECD 统计口径的瑞士 10 年期长期国债月均收益率。
+
+  - id: se_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 瑞典
+    name: 瑞典 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01SEM156N
+    desc: OECD 统计口径的瑞典 10 年期长期国债月均收益率。
+
+  - id: nz_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 新西兰
+    name: 新西兰 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01NZM156N
+    desc: OECD 统计口径的新西兰 10 年期长期国债月均收益率。
+
+  - id: mx_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 墨西哥
+    name: 墨西哥 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01MXM156N
+    desc: OECD 统计口径的墨西哥 10 年期长期国债月均收益率。
+
+  - id: za_10y_yield
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 南非
+    name: 南非 10 年期国债收益率
+    freq: M
+    unit: "%"
+    source: OECD / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: IRLTLT01ZAM156N
+    desc: OECD 统计口径的南非 10 年期长期国债月均收益率。
+
+  - id: fx_usdchf
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 瑞士
+    name: 美元兑瑞郎 USD/CHF
+    freq: D
+    unit: CHF/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXSZUS
+    desc: 美联储 H.10 公布的美元兑瑞郎 USD/CHF纽约市场中午即期参考汇率。
+
+  - id: fx_usdhkd
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 香港
+    name: 美元兑港元 USD/HKD
+    freq: D
+    unit: HKD/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXHKUS
+    desc: 美联储 H.10 公布的美元兑港元 USD/HKD纽约市场中午即期参考汇率。
+
+  - id: fx_usdsgd
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 新加坡
+    name: 美元兑新加坡元 USD/SGD
+    freq: D
+    unit: SGD/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXSIUS
+    desc: 美联储 H.10 公布的美元兑新加坡元 USD/SGD纽约市场中午即期参考汇率。
+
+  - id: fx_usdtwd
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 中国台湾
+    name: 美元兑新台币 USD/TWD
+    freq: D
+    unit: TWD/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXTAUS
+    desc: 美联储 H.10 公布的美元兑新台币 USD/TWD纽约市场中午即期参考汇率。
+
+  - id: fx_usdthb
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 泰国
+    name: 美元兑泰铢 USD/THB
+    freq: D
+    unit: THB/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXTHUS
+    desc: 美联储 H.10 公布的美元兑泰铢 USD/THB纽约市场中午即期参考汇率。
+
+  - id: fx_usdzar
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 南非
+    name: 美元兑南非兰特 USD/ZAR
+    freq: D
+    unit: ZAR/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXSFUS
+    desc: 美联储 H.10 公布的美元兑南非兰特 USD/ZAR纽约市场中午即期参考汇率。
+
+  - id: fx_usdsek
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 瑞典
+    name: 美元兑瑞典克朗 USD/SEK
+    freq: D
+    unit: SEK/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXSDUS
+    desc: 美联储 H.10 公布的美元兑瑞典克朗 USD/SEK纽约市场中午即期参考汇率。
+
+  - id: fx_usdnok
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 挪威
+    name: 美元兑挪威克朗 USD/NOK
+    freq: D
+    unit: NOK/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXNOUS
+    desc: 美联储 H.10 公布的美元兑挪威克朗 USD/NOK纽约市场中午即期参考汇率。
+
+  - id: fx_nzdusd
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 新西兰
+    name: 纽元兑美元 NZD/USD
+    freq: D
+    unit: USD/NZD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXUSNZ
+    desc: 美联储 H.10 公布的纽元兑美元 NZD/USD纽约市场中午即期参考汇率。
+
+  - id: fx_usdmyr
+    group: 大宗与汇率
+    sub_group: 外汇与有效汇率
+    region: 马来西亚
+    name: 美元兑马来西亚林吉特 USD/MYR
+    freq: D
+    unit: MYR/USD
+    source: Federal Reserve H.10 / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 20
+    sla_stale_days: 35
+    upstream:
+      adapter: fred
+      series_id: DEXMAUS
+    desc: 美联储 H.10 公布的美元兑马来西亚林吉特 USD/MYR纽约市场中午即期参考汇率。
+
+  - id: global_coal_au
+    group: 大宗与汇率
+    sub_group: 能源商品
+    region: 全球
+    name: 澳大利亚纽卡斯尔动力煤价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PCOALAUUSDM
+    desc: IMF 全球大宗商品数据库澳大利亚动力煤月均基准价。
+
+  - id: global_uranium
+    group: 大宗与汇率
+    sub_group: 能源商品
+    region: 全球
+    name: 全球天然铀现货价
+    freq: M
+    unit: 美元/磅
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PURANUSDM
+    desc: IMF 全球大宗商品数据库 U3O8 天然铀月均基准价。
+
+  - id: global_lng_asia
+    group: 大宗与汇率
+    sub_group: 能源商品
+    region: 全球
+    name: "亚洲液化天然气 (LNG) 到岸价"
+    freq: M
+    unit: 美元/百万英热
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PNGASJPUSDM
+    desc: IMF 统计的日本/东北亚 LNG 进口月均到岸价格。
+
+  - id: global_gas_eu
+    group: 大宗与汇率
+    sub_group: 能源商品
+    region: 全球
+    name: 欧洲 TTF 天然气现货价
+    freq: M
+    unit: 美元/百万英热
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PNGASEUUSDM
+    desc: IMF 统计的荷兰 TTF 欧洲基准天然气月均现货价。
+
+  - id: global_diesel_us
+    group: 大宗与汇率
+    sub_group: 能源商品
+    region: 全球
+    name: 美国墨西哥湾超低硫柴油价
+    freq: D
+    unit: 美元/加仑
+    source: EIA / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DDFUELUSGULF
+    desc: "美国能源信息署 (EIA) 墨西哥湾沿岸超低硫柴油现货日频报价。"
+
+  - id: global_gasoline_us
+    group: 大宗与汇率
+    sub_group: 能源商品
+    region: 全球
+    name: 美国墨西哥湾常规汽油现货价
+    freq: D
+    unit: 美元/加仑
+    source: EIA / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: DGASUSGULF
+    desc: "美国能源信息署 (EIA) 墨西哥湾沿岸常规汽油现货日频报价。"
+
+  - id: global_zinc
+    group: 大宗与汇率
+    sub_group: 工业金属
+    region: 全球
+    name: LME 全球精炼锌现货价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PZINCUSDM
+    desc: IMF 统计的伦敦金属交易所精炼锌月均现货基准价。
+
+  - id: global_lead
+    group: 大宗与汇率
+    sub_group: 工业金属
+    region: 全球
+    name: LME 全球精炼铅现货价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PLEADUSDM
+    desc: IMF 统计的伦敦金属交易所精炼铅月均现货基准价。
+
+  - id: global_tin
+    group: 大宗与汇率
+    sub_group: 工业金属
+    region: 全球
+    name: LME 全球精炼锡现货价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PTINUSDM
+    desc: IMF 统计的伦敦金属交易所精炼锡月均现货基准价。
+
+  - id: global_copper_comex
+    group: 大宗与汇率
+    sub_group: 工业金属
+    region: 全球
+    name: "COMEX 精铜期货主连 (日频)"
+    freq: D
+    unit: 美元/磅
+    source: COMEX（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 101.HG00Y
+      min_date: 2005-01-01
+    desc: 纽约商品交易所 COMEX 铜期货主力连续合约日收盘价。
+
+  - id: global_corn
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球玉米基准价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PMAIZMTUSDM
+    desc: IMF 统计的美国墨西哥湾二号黄玉米月均离岸价。
+
+  - id: global_soybeans
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球大豆基准价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PSOYBUSDM
+    desc: IMF 统计的芝加哥期货基准全球大豆月均价。
+
+  - id: global_barley
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球大麦基准价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PBARLUSDM
+    desc: IMF 统计的全球大麦月均基准价格。
+
+  - id: global_rice
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: "全球大米基准价 (泰国5%)"
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PRICENPQUSDM
+    desc: "IMF 统计的泰国 5% 碎米率白米月均离岸价。"
+
+  - id: global_sugar
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: "全球原糖基准价 (ISA)"
+    freq: M
+    unit: 美分/磅
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PSUGAISAUSDM
+    desc: IMF 统计的国际糖业组织原糖月均基准价。
+
+  - id: global_coffee
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球阿拉比卡咖啡基准价
+    freq: M
+    unit: 美分/磅
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PCOFFOTMUSDM
+    desc: IMF 统计的国际咖啡组织其他温和阿拉比卡咖啡月均价。
+
+  - id: global_cocoa
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球可可豆基准价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PCOCOUSDM
+    desc: IMF 统计的国际可可组织可可豆月均基准价。
+
+  - id: global_cotton
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: "全球棉花基准价 (Cotlook A)"
+    freq: M
+    unit: 美分/磅
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PCOTTINDUSDM
+    desc: IMF 统计的 Cotlook A 指数全球棉花月均基准价。
+
+  - id: global_rubber
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球天然橡胶基准价
+    freq: M
+    unit: 美分/磅
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PRUBBUSDM
+    desc: IMF 统计的新加坡 TSR20 天然橡胶月均基准价。
+
+  - id: global_palm_oil
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球棕榈油基准价
+    freq: M
+    unit: 美元/吨
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PPOILUSDM
+    desc: IMF 统计的马来西亚棕榈油月均离岸基准价。
+
+  - id: global_beef
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球牛肉基准价
+    freq: M
+    unit: 美分/磅
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PBEEFUSDM
+    desc: IMF 统计的澳大利亚与新西兰冷冻牛肉月均基准价。
+
+  - id: global_pork
+    group: 大宗与汇率
+    sub_group: 农产品与软商品
+    region: 全球
+    name: 全球猪肉基准价
+    freq: M
+    unit: 美分/磅
+    source: IMF / FRED
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: fred
+      series_id: PPORKUSDM
+    desc: IMF 统计的美国瘦肉猪胴体月均基准价。
+
+  - id: cn_shcomp
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 中国
+    name: 上证综合指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 1.000001
+      min_date: 2005-01-01
+    desc: 上海证券交易所全部上市股票综合价格指数日收盘点位。
+
+  - id: cn_sse50
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 中国
+    name: 上证 50 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 1.000016
+      min_date: 2005-01-01
+    desc: 沪市规模大、流动性好的 50 只大盘样本股指数日收盘点位。
+
+  - id: cn_csi500
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 中国
+    name: 中证 500 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 1.000905
+      min_date: 2005-01-01
+    desc: 沪深市场剔除沪深 300 后总市值排名前 500 只中盘股指数。
+
+  - id: cn_csi1000
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 中国
+    name: 中证 1000 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 1.000852
+      min_date: 2005-01-01
+    desc: 沪深市场剔除中证 800 后的 1000 只小盘样本股指数。
+
+  - id: cn_chinext
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 中国
+    name: 创业板指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 0.399006
+      min_date: 2005-01-01
+    desc: 深圳证券交易所创业板 100 只样本股价格指数日收盘点位。
+
+  - id: cn_star50
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 中国
+    name: 科创 50 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 1.000688
+      min_date: 2005-01-01
+    desc: 上交所科创板市值大、流动性好的 50 只证券价格指数。
+
+  - id: us_ndx100
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 美国
+    name: "纳斯达克 100 指数 (NDX)"
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.NDX
+      min_date: 2005-01-01
+    desc: 纳斯达克交易所市值前 100 家非金融企业价格指数日收盘点位。
+
+  - id: uk_ftse100
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 英国
+    name: "英国富时 100 指数 (FTSE 100)"
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.FTSE
+      min_date: 2005-01-01
+    desc: 伦敦证券交易所市值最大的 100 家上市公司价格指数。
+
+  - id: fr_cac40
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 法国
+    name: 法国 CAC 40 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.FCHI
+      min_date: 2005-01-01
+    desc: 泛欧巴黎证券交易所 40 只基准蓝筹股价格指数。
+
+  - id: eu_stoxx50
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 欧元区
+    name: "欧洲斯托克 50 指数 (STOXX 50)"
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.SX5E
+      min_date: 2005-01-01
+    desc: 欧元区 50 家大型蓝筹上市公司股票价格指数。
+
+  - id: kr_kospi
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 韩国
+    name: "韩国综合股价指数 (KOSPI)"
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.KS11
+      min_date: 2005-01-01
+    desc: 韩国交易所主板市场全部上市普通股综合价格指数。
+
+  - id: in_sensex
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 印度
+    name: 印度孟买 SENSEX 30 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.SENSEX
+      min_date: 2005-01-01
+    desc: 印度孟买证券交易所 30 家代表性上市公司基准指数。
+
+  - id: tw_taiex
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 中国台湾
+    name: "台湾加权股价指数 (TAIEX)"
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.TWII
+      min_date: 2005-01-01
+    desc: 台湾证券交易所全部上市普通股市值加权价格指数。
+
+  - id: au_asx200
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 澳大利亚
+    name: 澳大利亚标普 ASX 200 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.AS51
+      min_date: 2005-01-01
+    desc: 澳大利亚证券交易所市值前 200 家公司股价指数。
+
+  - id: ca_tsx
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 加拿大
+    name: 加拿大标普 TSX 综合指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.TSX
+      min_date: 2005-01-01
+    desc: 多伦多证券交易所主要上市股票市值加权综合指数。
+
+  - id: br_ibovespa
+    group: 金融与风险
+    sub_group: 全球股指与波动率
+    region: 巴西
+    name: 巴西圣保罗 IBOVESPA 指数
+    freq: D
+    unit: 点
+    source: 交易所行情（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney_kline
+      secid: 100.BVSP
+      min_date: 2005-01-01
+    desc: 巴西 B3 证券交易所最具流动性蓝筹股基准价格指数。

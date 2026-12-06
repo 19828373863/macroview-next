@@ -25,10 +25,13 @@ def main() -> int:
     # 1. Config vs Manifest vs Series
     specs = load_indicators_config(ROOT / "config" / "indicators.yaml")
     spec_ids = [str(s["id"]) for s in specs]
+    if len(spec_ids) < 300:
+        errors.append(f"config/indicators.yaml expected >=300 indicators, got {len(spec_ids)}")
     if len(spec_ids) != len(set(spec_ids)):
         errors.append("Duplicate indicator IDs in config/indicators.yaml")
 
     manifest_path = ROOT / "data" / "manifest.json"
+    manifest_by_id = {}
     if not manifest_path.exists():
         errors.append("Missing data/manifest.json")
         manifest_ids = []
@@ -36,6 +39,7 @@ def main() -> int:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest_inds = manifest.get("indicators") or []
         manifest_ids = [str(i["id"]) for i in manifest_inds]
+        manifest_by_id = {str(i["id"]): i for i in manifest_inds}
         if set(manifest_ids) != set(spec_ids):
             missing_in_manifest = sorted(set(spec_ids) - set(manifest_ids))
             extra_in_manifest = sorted(set(manifest_ids) - set(spec_ids))
@@ -63,7 +67,7 @@ def main() -> int:
                     errors.append(f"Series {ind_id} contains NaN/Inf at {d}")
                     break
 
-    # 2. web/knowledge.js 100% coverage
+    # 2. web/knowledge.js + manifest structured caliber 100% effective coverage
     know_path = ROOT / "web" / "knowledge.js"
     if not know_path.exists():
         errors.append("Missing web/knowledge.js")
@@ -71,18 +75,62 @@ def main() -> int:
         know_txt = know_path.read_text(encoding="utf-8")
         ind_section = know_txt.split("export const MODEL_GUIDES")[0]
         check_ids = manifest_ids or spec_ids
-        missing_know = [mid for mid in check_ids if not re.search(rf"\b{re.escape(mid)}\s*:\s*\{{", ind_section)]
-        if missing_know:
-            errors.append(f"web/knowledge.js missing {len(missing_know)} indicators: {missing_know}")
+        manual_ids = {
+            mid for mid in check_ids if re.search(rf"\b{re.escape(mid)}\s*:\s*\{{", ind_section)
+        }
+        if len(manual_ids) < 100:
+            errors.append(f"web/knowledge.js manual guide coverage dropped below 100 ({len(manual_ids)})")
+        missing_effective = []
+        for mid in check_ids:
+            if mid in manual_ids:
+                continue
+            m = manifest_by_id.get(mid) or {}
+            if not (m.get("desc") and m.get("source") and m.get("unit")):
+                missing_effective.append(mid)
+        if missing_effective:
+            errors.append(
+                f"Indicators missing both manual knowledge.js entry and manifest desc/source/unit ({len(missing_effective)}): {missing_effective[:15]}"
+            )
 
-    # 3. global_economy.json & cn_provinces.json
+    # 3. global_economy.json + data/countries/*.json + cn_cities_house.json + cn_provinces.json
     ge_path = ROOT / "data" / "global_economy.json"
+    ge_count = 0
+    ge_metrics = 0
+    arch_count = 0
     if not ge_path.exists():
         errors.append("Missing data/global_economy.json")
     else:
         ge = json.loads(ge_path.read_text(encoding="utf-8"))
-        if len(ge.get("countries") or []) < 70:
-            errors.append(f"data/global_economy.json has <70 countries ({len(ge.get('countries') or [])})")
+        ge_countries = ge.get("countries") or []
+        ge_count = len(ge_countries)
+        ge_metrics = len(ge.get("metrics_meta") or [])
+        if ge_count < 180:
+            errors.append(f"data/global_economy.json has <180 countries ({ge_count})")
+        if ge_metrics < 20:
+            errors.append(f"data/global_economy.json has <20 metrics_meta ({ge_metrics})")
+        countries_dir = ROOT / "data" / "countries"
+        missing_arch = []
+        for c in ge_countries:
+            iso3 = str(c.get("iso3") or "").strip().upper()
+            ap = countries_dir / f"{iso3}.json"
+            if not ap.exists():
+                missing_arch.append(iso3)
+            else:
+                arch_count += 1
+        if missing_arch:
+            errors.append(f"Missing {len(missing_arch)} country archives under data/countries/: {missing_arch[:10]}")
+
+    cities_path = ROOT / "data" / "cn_cities_house.json"
+    cities_count = 0
+    if not cities_path.exists():
+        errors.append("Missing data/cn_cities_house.json")
+    else:
+        ch = json.loads(cities_path.read_text(encoding="utf-8"))
+        cities_count = len(ch.get("cities") or [])
+        if cities_count < 70:
+            errors.append(f"data/cn_cities_house.json expected >=70 cities, got {cities_count}")
+        if len(ch.get("dates") or []) < 150:
+            errors.append(f"data/cn_cities_house.json expected >=150 months, got {len(ch.get('dates') or [])}")
 
     prov_path = ROOT / "data" / "cn_provinces.json"
     if not prov_path.exists():
@@ -150,7 +198,9 @@ def main() -> int:
 
     print(
         f"[VERIFY_RELEASE PASSED] indicators={len(spec_ids)}, "
-        f"knowledge=100%, models=parity_ok, global>=70, provinces=31, health=ok, ops_digest=ok, pwa=ok, frontend_relative=ok"
+        f"knowledge=100%, models=parity_ok, global={ge_count}x{ge_metrics}, "
+        f"country_archives={arch_count}, cities_house={cities_count}, provinces=31, "
+        f"health=ok, ops_digest=ok, pwa=ok, frontend_relative=ok"
     )
     return 0
 

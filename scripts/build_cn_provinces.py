@@ -16,7 +16,11 @@ from validator import atomic_write_json
 REGION_ORDER = ["东部", "中部", "西部", "东北"]
 
 
-def build_provinces_payload(raw: Dict[str, Any], updated_at: str) -> Dict[str, Any]:
+def build_provinces_payload(
+    raw: Dict[str, Any],
+    updated_at: str,
+    cities_house: Dict[str, Any] = None,
+) -> Dict[str, Any]:
     raw_provinces = raw.get("provinces") or []
     if not raw_provinces:
         raise ValueError("Source provinces list is empty")
@@ -26,11 +30,23 @@ def build_provinces_payload(raw: Dict[str, Any], updated_at: str) -> Dict[str, A
     if total_gdp <= 0:
         raise ValueError("Total provincial GDP must be positive")
 
+    nat_bench = raw.get("national_benchmark") or {}
+    nat_yoy = float(nat_bench.get("gdp_yoy") or 0.0)
+    nat_pc = float(nat_bench.get("gdp_per_capita_cny") or 0.0)
+
+    house_by_prov: Dict[str, List[Dict[str, Any]]] = {}
+    if isinstance(cities_house, dict):
+        for c in cities_house.get("cities") or []:
+            prov_name = str(c.get("province") or "").strip()
+            if prov_name:
+                house_by_prov.setdefault(prov_name, []).append(c)
+
     sorted_rows = sorted(raw_provinces, key=lambda x: float(x["gdp_cny_100m"]), reverse=True)
     provinces: List[Dict[str, Any]] = []
     region_buckets: Dict[str, Dict[str, Any]] = {}
 
     for idx, p in enumerate(sorted_rows, start=1):
+        name = str(p["name"]).strip()
         gdp = round(float(p["gdp_cny_100m"]), 2)
         pop = round(float(p["population_10k"]), 2)
         yoy = round(float(p["gdp_yoy"]), 2)
@@ -39,18 +55,37 @@ def build_provinces_payload(raw: Dict[str, Any], updated_at: str) -> Dict[str, A
 
         gdp_per_capita_cny = round(gdp * 10000.0 / pop) if pop > 0 else None
         share_pct = round(gdp / total_gdp * 100.0, 2)
+        pop_share_pct = round(pop / total_pop * 100.0, 2) if total_pop > 0 else None
+        pop_yoy_pct = round(pop_chg / max(1.0, pop - pop_chg) * 100.0, 2) if pop > 0 else None
+        gdp_vs_nat_pp = round(yoy - nat_yoy, 2) if nat_yoy else None
+        per_capita_vs_nat_pct = (
+            round(gdp_per_capita_cny / nat_pc * 100.0, 1)
+            if gdp_per_capita_cny and nat_pc > 0
+            else None
+        )
+
+        prov_cities = house_by_prov.get(name) or []
+        new_vals = [c["new_yoy"] for c in prov_cities if c.get("new_yoy") is not None]
+        sec_vals = [c["sec_yoy"] for c in prov_cities if c.get("sec_yoy") is not None]
 
         provinces.append(
             {
                 "rank": idx,
-                "name": str(p["name"]).strip(),
+                "name": name,
                 "region": region,
                 "gdp_cny_100m": gdp,
                 "gdp_yoy": yoy,
+                "gdp_vs_nat_pp": gdp_vs_nat_pp,
                 "population_10k": pop,
+                "pop_share_pct": pop_share_pct,
                 "pop_chg_10k": pop_chg,
+                "pop_yoy_pct": pop_yoy_pct,
                 "gdp_per_capita_cny": gdp_per_capita_cny,
+                "per_capita_vs_nat_pct": per_capita_vs_nat_pct,
                 "share_pct": share_pct,
+                "house_cities_count": len(prov_cities),
+                "house_new_yoy_avg": round(sum(new_vals) / len(new_vals), 2) if new_vals else None,
+                "house_sec_yoy_avg": round(sum(sec_vals) / len(sec_vals), 2) if sec_vals else None,
             }
         )
 
@@ -107,11 +142,23 @@ def main() -> int:
         type=Path,
         default=ROOT_DIR / "data" / "cn_provinces.json",
     )
+    parser.add_argument(
+        "--cities-house",
+        type=Path,
+        default=ROOT_DIR / "data" / "cn_cities_house.json",
+    )
     args = parser.parse_args()
 
     raw = json.loads(args.input.read_text(encoding="utf-8"))
+    cities_house = (
+        json.loads(args.cities_house.read_text(encoding="utf-8"))
+        if args.cities_house.exists()
+        else None
+    )
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    payload = build_provinces_payload(raw, updated_at=now_iso)
+    payload = build_provinces_payload(raw, updated_at=now_iso, cities_house=cities_house)
+    if cities_house:
+        payload["house_latest_date"] = cities_house.get("latest_date")
     atomic_write_json(args.output, payload)
     print(
         f"[OK] Built {args.output} ({len(payload['provinces'])} provinces, "

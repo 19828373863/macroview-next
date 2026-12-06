@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Build data/global_economy.json from World Bank Open Data API v2."""
+"""Build data/global_economy.json & data/countries/{ISO3}.json from World Bank & IMF WEO."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import sys
 import time
@@ -21,11 +22,59 @@ WB_INDICATORS: Dict[str, Tuple[str, float, int]] = {
     "gdp_usd_bn": ("NY.GDP.MKTP.CD", 1e-9, 2),
     "gdp_growth": ("NY.GDP.MKTP.KD.ZG", 1.0, 2),
     "gdp_per_capita": ("NY.GDP.PCAP.CD", 1.0, 0),
+    "gdp_pc_ppp": ("NY.GDP.PCAP.PP.CD", 1.0, 0),
     "cpi": ("FP.CPI.TOTL.ZG", 1.0, 2),
     "unemp": ("SL.UEM.TOTL.ZS", 1.0, 2),
     "trade_gdp": ("NE.TRD.GNFS.ZS", 1.0, 1),
     "debt_gdp": ("GC.DOD.TOTL.GD.ZS", 1.0, 1),
+    "population_m": ("SP.POP.TOTL", 1e-6, 2),
+    "pop_growth": ("SP.POP.GROW", 1.0, 2),
+    "aging_65_pct": ("SP.POP.65UP.TO.ZS", 1.0, 1),
+    "urban_pct": ("SP.URB.TOTL.IN.ZS", 1.0, 1),
+    "mfg_gdp": ("NV.IND.MANF.ZS", 1.0, 1),
+    "services_gdp": ("NV.SRV.TOTL.ZS", 1.0, 1),
+    "cons_gdp": ("NE.CON.PRVT.ZS", 1.0, 1),
+    "invest_gdp": ("NE.GDI.TOTL.ZS", 1.0, 1),
+    "fx_reserves_bn": ("FI.RES.TOTL.CD", 1e-9, 2),
+    "fdi_gdp": ("BX.KLT.DINV.WD.GD.ZS", 1.0, 2),
+    "private_credit_gdp": ("FS.AST.PRVT.GD.ZS", 1.0, 1),
+    "rd_gdp": ("GB.XPD.RSDV.GD.ZS", 1.0, 2),
+    "life_exp": ("SP.DYN.LE00.IN", 1.0, 1),
 }
+
+IMF_WEO_INDICATORS: Dict[str, Tuple[str, float, int]] = {
+    "debt_gdp": ("GGXWDG_NGDP", 1.0, 1),
+    "fiscal_bal_gdp": ("GGXCNL_NGDP", 1.0, 2),
+    "gov_rev_gdp": ("GGR_NGDP", 1.0, 1),
+    "ca_gdp": ("BCA_NGDPD", 1.0, 2),
+}
+
+METRICS_META: List[Dict[str, Any]] = [
+    {"key": "gdp_usd_bn", "label": "名义 GDP", "unit": "十亿美元", "decimals": 2, "group": "总量与增长"},
+    {"key": "gdp_growth", "label": "实际 GDP 增速", "unit": "%", "decimals": 2, "group": "总量与增长"},
+    {"key": "gdp_per_capita", "label": "人均名义 GDP", "unit": "美元", "decimals": 0, "group": "总量与增长"},
+    {"key": "gdp_pc_ppp", "label": "人均 PPP GDP", "unit": "国际元", "decimals": 0, "group": "总量与增长"},
+    {"key": "cpi", "label": "CPI 通胀率", "unit": "%", "decimals": 2, "group": "物价与就业"},
+    {"key": "unemp", "label": "失业率", "unit": "%", "decimals": 2, "group": "物价与就业"},
+    {"key": "debt_gdp", "label": "政府总债务/GDP", "unit": "%", "decimals": 1, "group": "财政与外部"},
+    {"key": "fiscal_bal_gdp", "label": "财政收支差额/GDP", "unit": "%", "decimals": 2, "group": "财政与外部"},
+    {"key": "gov_rev_gdp", "label": "政府财政收入/GDP", "unit": "%", "decimals": 1, "group": "财政与外部"},
+    {"key": "ca_gdp", "label": "经常账户余额/GDP", "unit": "%", "decimals": 2, "group": "财政与外部"},
+    {"key": "trade_gdp", "label": "贸易总额/GDP", "unit": "%", "decimals": 1, "group": "财政与外部"},
+    {"key": "fx_reserves_bn", "label": "外汇及黄金储备", "unit": "十亿美元", "decimals": 2, "group": "财政与外部"},
+    {"key": "fdi_gdp", "label": "FDI 净流入/GDP", "unit": "%", "decimals": 2, "group": "财政与外部"},
+    {"key": "mfg_gdp", "label": "制造业增加值/GDP", "unit": "%", "decimals": 1, "group": "产业与金融"},
+    {"key": "services_gdp", "label": "服务业增加值/GDP", "unit": "%", "decimals": 1, "group": "产业与金融"},
+    {"key": "cons_gdp", "label": "居民消费/GDP", "unit": "%", "decimals": 1, "group": "产业与金融"},
+    {"key": "invest_gdp", "label": "资本形成(投资)/GDP", "unit": "%", "decimals": 1, "group": "产业与金融"},
+    {"key": "private_credit_gdp", "label": "私人部门信贷/GDP", "unit": "%", "decimals": 1, "group": "产业与金融"},
+    {"key": "rd_gdp", "label": "研发支出/GDP", "unit": "%", "decimals": 2, "group": "产业与金融"},
+    {"key": "population_m", "label": "总人口", "unit": "百万人", "decimals": 2, "group": "人口与社会"},
+    {"key": "pop_growth", "label": "人口年增速", "unit": "%", "decimals": 2, "group": "人口与社会"},
+    {"key": "aging_65_pct", "label": "65岁及以上占比", "unit": "%", "decimals": 1, "group": "人口与社会"},
+    {"key": "urban_pct", "label": "城镇化率", "unit": "%", "decimals": 1, "group": "人口与社会"},
+    {"key": "life_exp", "label": "出生预期寿命", "unit": "岁", "decimals": 1, "group": "人口与社会"},
+]
 
 NAME_ZH: Dict[str, str] = {
     "USA": "美国",
@@ -119,6 +168,17 @@ NAME_ZH: Dict[str, str] = {
     "KHM": "柬埔寨",
     "LAO": "老挝",
     "BRN": "文莱",
+    "TUN": "突尼斯", "JOR": "约旦", "LBN": "黎巴嫩", "BHR": "巴林", "CYP": "塞浦路斯",
+    "ISL": "冰岛", "EST": "爱沙尼亚", "LVA": "拉脱维亚", "MLT": "马耳他", "BIH": "波黑",
+    "ALB": "阿尔巴尼亚", "MKD": "北马其顿", "MDA": "摩尔多瓦", "MNE": "黑山", "ARM": "亚美尼亚",
+    "GEO": "格鲁吉亚", "KGZ": "吉尔吉斯斯坦", "TJK": "塔吉克斯坦", "TKM": "土库曼斯坦", "MNG": "蒙古",
+    "NPL": "尼泊尔", "AFG": "阿富汗", "YEM": "也门", "SYR": "叙利亚", "SDN": "苏丹",
+    "UGA": "乌干达", "CMR": "喀麦隆", "SEN": "塞内加尔", "ZMB": "赞比亚", "ZWE": "津巴布韦",
+    "BWA": "博茨瓦纳", "NAM": "纳米比亚", "MUS": "毛里求斯", "RWA": "卢旺达", "MOZ": "莫桑比克",
+    "MDG": "马达加斯加", "COD": "刚果(金)", "COG": "刚果(布)", "GAB": "加蓬", "LBY": "利比亚",
+    "BOL": "玻利维亚", "PRY": "巴拉圭", "SLV": "萨尔瓦多", "HND": "洪都拉斯", "NIC": "尼加拉瓜",
+    "JAM": "牙买加", "TTO": "特立尼达和多巴哥", "BHS": "巴哈马", "BRB": "巴巴多斯", "GUY": "圭亚那",
+    "PNG": "巴布亚新几内亚", "FJI": "斐济", "MDV": "马尔代夫", "BTN": "不丹", "TLS": "东帝汶",
 }
 
 G7_SET: Set[str] = {"USA", "JPN", "DEU", "GBR", "FRA", "ITA", "CAN"}
@@ -215,10 +275,11 @@ def build_global_economy_payload(
     indicator_data: Dict[str, Dict[str, Dict[int, float]]],
     updated_at: str,
     start_year: int = 1980,
-    top_n: int = 80,
+    top_n: int = 300,
     race_top_k: int = 20,
     imf_debt_data: Optional[Dict[str, Dict[int, float]]] = None,
     imf_vintage: str = "",
+    imf_extra_data: Optional[Dict[str, Dict[str, Dict[int, float]]]] = None,
 ) -> Dict[str, Any]:
     gdp_map = indicator_data.get("gdp_usd_bn") or {}
     growth_map = indicator_data.get("gdp_growth") or {}
@@ -234,8 +295,10 @@ def build_global_economy_payload(
         raise ValueError("No valid sovereign GDP observations found")
 
     latest_year = max(all_gdp_years)
-    # Require a recent GDP reading (within 3 years of latest_year) to enter the main table
-    min_recent_year = latest_year - 3
+    min_recent_year = latest_year - 5
+    imf_all: Dict[str, Dict[str, Dict[int, float]]] = dict(imf_extra_data or {})
+    if imf_debt_data and "debt_gdp" not in imf_all:
+        imf_all["debt_gdp"] = imf_debt_data
 
     country_entries: List[Dict[str, Any]] = []
     for iso3, meta in countries_meta.items():
@@ -252,9 +315,9 @@ def build_global_economy_payload(
         for key, (_, scale, decimals) in WB_INDICATORS.items():
             if key == "gdp_usd_bn":
                 continue
-            if key == "debt_gdp" and imf_debt_data:
+            if key == "debt_gdp" and imf_all.get("debt_gdp"):
                 y_imf, v_imf = _latest_value(
-                    imf_debt_data.get(iso3) or {}, scale, decimals, max_year=latest_year
+                    imf_all["debt_gdp"].get(iso3) or {}, scale, decimals, max_year=latest_year + 1
                 )
                 if v_imf is not None and y_imf is not None:
                     latest_block["debt_gdp"] = v_imf
@@ -262,11 +325,23 @@ def build_global_economy_payload(
                     latest_block["debt_source"] = "IMF WEO"
                     continue
             y_m, v_m = _latest_value((indicator_data.get(key) or {}).get(iso3) or {}, scale, decimals)
-            latest_block[key] = v_m
-            if y_m is not None:
+            if v_m is not None:
+                latest_block[key] = v_m
                 latest_block[f"year_{key}"] = y_m
                 if key == "debt_gdp":
                     latest_block["debt_source"] = "World Bank"
+            elif key in ("gdp_growth", "gdp_per_capita", "cpi", "unemp", "trade_gdp", "debt_gdp"):
+                latest_block[key] = None
+
+        for key, (_, scale, decimals) in IMF_WEO_INDICATORS.items():
+            if key == "debt_gdp":
+                continue
+            y_m, v_m = _latest_value(
+                (imf_all.get(key) or {}).get(iso3) or {}, scale, decimals, max_year=latest_year + 1
+            )
+            if v_m is not None:
+                latest_block[key] = v_m
+                latest_block[f"year_{key}"] = y_m
 
         country_entries.append(
             {
@@ -274,6 +349,7 @@ def build_global_economy_payload(
                 "name_zh": NAME_ZH.get(iso3, meta["name_en"]),
                 "name_en": meta["name_en"],
                 "region": _region_zh(continent),
+                "income_level": meta.get("income_level", ""),
                 "groups": _groups_for(iso3, continent),
                 "latest": latest_block,
                 "gdp_sparkline": _recent_sparkline(gdp_series, year_gdp, 15, 1e-9, 2),
@@ -320,9 +396,14 @@ def build_global_economy_payload(
             }
         )
 
+    imf_label = (
+        imf_vintage
+        if (imf_vintage and imf_vintage.startswith("IMF"))
+        else (f"IMF {imf_vintage}" if imf_vintage else "IMF WEO")
+    )
     source_label = (
-        f"World Bank Open Data (CC BY 4.0) · IMF {imf_vintage or 'WEO'} (via DBnomics)"
-        if imf_debt_data
+        f"World Bank Open Data (CC BY 4.0) · {imf_label}"
+        if (imf_debt_data or imf_extra_data)
         else "World Bank Open Data (CC BY 4.0)"
     )
 
@@ -330,12 +411,63 @@ def build_global_economy_payload(
         "updated_at": updated_at,
         "latest_year": latest_year,
         "source": source_label,
+        "country_archives": True,
+        "metrics_meta": METRICS_META,
         "countries": top_countries,
         "race": {
             "years": race_years,
             "series": race_series,
         },
     }
+
+
+def write_country_archives(
+    countries: List[Dict[str, Any]],
+    indicator_data: Dict[str, Dict[str, Dict[int, float]]],
+    imf_extra_data: Dict[str, Dict[str, Dict[int, float]]],
+    out_dir: Path,
+    updated_at: str,
+    start_year: int = 1980,
+) -> int:
+    """Write lazy-loaded per-country historical archive data/countries/{ISO3}.json."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for c in countries:
+        iso3 = c["iso3"]
+        series_out: Dict[str, List[List[Any]]] = {}
+        for meta in METRICS_META:
+            key = meta["key"]
+            if key in IMF_WEO_INDICATORS:
+                _, scale, dec = IMF_WEO_INDICATORS[key]
+                raw = (imf_extra_data.get(key) or {}).get(iso3) or {}
+                if not raw and key in WB_INDICATORS:
+                    _, scale, dec = WB_INDICATORS[key]
+                    raw = (indicator_data.get(key) or {}).get(iso3) or {}
+            else:
+                _, scale, dec = WB_INDICATORS[key]
+                raw = (indicator_data.get(key) or {}).get(iso3) or {}
+            pts = []
+            for y in sorted(raw.keys()):
+                if y < start_year:
+                    continue
+                v = round(raw[y] * scale, dec)
+                pts.append([y, int(v) if dec == 0 else v])
+            if pts:
+                series_out[key] = pts
+        archive = {
+            "iso3": iso3,
+            "name_zh": c["name_zh"],
+            "name_en": c["name_en"],
+            "region": c["region"],
+            "income_level": c.get("income_level", ""),
+            "groups": c.get("groups", []),
+            "updated_at": updated_at,
+            "start_year": start_year,
+            "series": series_out,
+        }
+        atomic_write_json(out_dir / f"{iso3}.json", archive)
+        written += 1
+    return written
 
 
 def patch_global_economy_imf_debt(
@@ -409,22 +541,34 @@ def main() -> int:
     print(f"[OK]   Loaded {len(countries_meta)} sovereign countries/territories")
 
     indicator_data: Dict[str, Dict[str, Dict[int, float]]] = {}
-    for metric_key, (wb_code, _, _) in WB_INDICATORS.items():
+    imf_extra_data: Dict[str, Dict[str, Dict[int, float]]] = {}
+    imf_vintage = ""
+
+    def _fetch_wb(item: Tuple[str, Tuple[str, float, int]]) -> Tuple[str, str, Dict[str, Dict[int, float]], int]:
+        m_key, (wb_code, _, _) = item
         t1 = time.monotonic()
         data = fetch_wb_indicator(wb_code, start_year=args.start_year, timeout=args.timeout)
-        indicator_data[metric_key] = data
-        ms = int((time.monotonic() - t1) * 1000)
-        print(f"[OK]   {metric_key:<16} ({wb_code:<18}) countries={len(data)} [{ms}ms]")
+        return m_key, wb_code, data, int((time.monotonic() - t1) * 1000)
 
-    t_imf = time.monotonic()
-    imf_vintage, imf_debt_data = fetch_imf_weo_indicator(
-        "GGXWDG_NGDP", start_year=args.start_year, timeout=args.timeout
-    )
-    ms_imf = int((time.monotonic() - t_imf) * 1000)
-    print(
-        f"[OK]   {'debt_gdp_imf':<16} ({imf_vintage + '/GGXWDG':<18}) "
-        f"countries={len(imf_debt_data)} [{ms_imf}ms]"
-    )
+    def _fetch_imf(item: Tuple[str, Tuple[str, float, int]]) -> Tuple[str, str, str, Dict[str, Dict[int, float]], int]:
+        m_key, (subj, _, _) = item
+        t1 = time.monotonic()
+        vint, data = fetch_imf_weo_indicator(subj, start_year=args.start_year, timeout=args.timeout)
+        return m_key, subj, vint, data, int((time.monotonic() - t1) * 1000)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        wb_futs = [pool.submit(_fetch_wb, it) for it in WB_INDICATORS.items()]
+        imf_futs = [pool.submit(_fetch_imf, it) for it in IMF_WEO_INDICATORS.items()]
+        for fut in as_completed(wb_futs):
+            m_key, wb_code, data, ms = fut.result()
+            indicator_data[m_key] = data
+            print(f"[OK]   WB  {m_key:<18} ({wb_code:<20}) countries={len(data)} [{ms}ms]")
+        for fut in as_completed(imf_futs):
+            m_key, subj, vint, data, ms = fut.result()
+            imf_extra_data[m_key] = data
+            if vint:
+                imf_vintage = vint
+            print(f"[OK]   IMF {m_key:<18} ({subj:<20}) countries={len(data)} [{ms}ms]")
 
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload = build_global_economy_payload(
@@ -432,16 +576,21 @@ def main() -> int:
         indicator_data=indicator_data,
         updated_at=now_iso,
         start_year=args.start_year,
-        imf_debt_data=imf_debt_data,
+        imf_debt_data=imf_extra_data.get("debt_gdp"),
         imf_vintage=imf_vintage,
+        imf_extra_data=imf_extra_data,
     )
     atomic_write_json(args.output, payload)
+    countries_dir = args.output.parent / "countries"
+    n_arch = write_country_archives(
+        payload["countries"], indicator_data, imf_extra_data, countries_dir, now_iso, args.start_year
+    )
     size_kb = args.output.stat().st_size / 1024.0
     total_s = time.monotonic() - t0
     print(
         f"\n[DONE] Wrote {args.output} ({size_kb:.1f} KB, "
-        f"countries={len(payload['countries'])}, race_series={len(payload['race']['series'])}, "
-        f"latest_year={payload['latest_year']}) in {total_s:.1f}s"
+        f"countries={len(payload['countries'])}, archives={n_arch}, metrics={len(METRICS_META)}, "
+        f"race_series={len(payload['race']['series'])}, latest_year={payload['latest_year']}) in {total_s:.1f}s"
     )
     return 0
 

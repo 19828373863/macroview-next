@@ -1483,7 +1483,32 @@ export function renderModelGuideCard(modelKey) {
 export function renderIndicatorGuideHtml(id, meta, liveStatsText = "") {
   const g = INDICATOR_GUIDES[id];
   if (!g) {
-    return `<p class="mv-muted">暂无该指标的统计口径条目。</p>`;
+    if (!meta) return `<p class="mv-muted">暂无该指标的统计口径条目。</p>`;
+    const freqMap = { D: "日频", W: "周频", M: "月频", Q: "季频", Y: "年频" };
+    const fLabel = freqMap[meta.freq] || meta.freq || "—";
+    const subTag = meta.sub_group ? ` · ${meta.sub_group}` : "";
+    const spanText =
+      meta.start_date && meta.latest_date
+        ? `历史覆盖 ${meta.start_date} 至 ${meta.latest_date}，累计 ${meta.count || "—"} 条官方观测点。`
+        : "随数据流水线按官方发布节奏自动同步。";
+    return `
+      <div class="mv-ind-guide-wrap">
+        <div class="mv-guide-summary-banner">
+          <strong>指标定义：</strong>${meta.desc || `${meta.region || ""}${meta.name || id}公开统计序列。`}
+          ${liveStatsText ? `<div class="mv-muted num" style="margin-top:4px">${liveStatsText}</div>` : ""}
+        </div>
+        <div class="mv-guide-grid">
+          <div class="mv-quad-box">
+            <strong>01 · 统计口径与发布节奏</strong>
+            <p>所属分类：${meta.group || "—"}${subTag}（${meta.region || "全球"}）；统计频率：${fLabel}；计量单位：${meta.unit || "—"}；数据来源：${meta.source || "公开官方机构"}。</p>
+          </div>
+          <div class="mv-quad-box">
+            <strong>02 · 序列覆盖与边界说明</strong>
+            <p>${spanText} 本条目由 <code>config/indicators.yaml</code> 单一事实源自动生成，仅展示客观数值与统计口径。</p>
+          </div>
+        </div>
+      </div>
+    `;
   }
   return `
     <div class="mv-ind-guide-wrap">

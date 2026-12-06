@@ -103,6 +103,7 @@ export async function mountExplorerView(container, ctx, routeState) {
     showExtrema: true,
     base100: false,
     sidebarQuery: "",
+    sidebarRegion: "ALL",
     onlyImportant: false,
     collapsedGroups: new Set(),
     tableMode: "aligned",
@@ -292,10 +293,14 @@ export async function mountExplorerView(container, ctx, routeState) {
   const btnToggleBase100 = container.querySelector("#btnToggleBase100");
   const btnResetZoom = container.querySelector("#btnResetZoom");
 
+  const regions = store.getRegions();
+
   const renderSidebarInto = (host) => {
     if (!host) return;
     const q = state.sidebarQuery.trim().toLowerCase();
-    const accName = q ? "" : `name="exp-acc-${host.id || "rail"}"`;
+    const reg = state.sidebarRegion || "ALL";
+    const isFiltering = Boolean(q) || reg !== "ALL";
+    const accName = isFiltering ? "" : `name="exp-acc-${host.id || "rail"}"`;
     const activeGroup = store.getIndicatorMeta(state.id)?.group || groups[0];
     const hasActivePreset = MACRO_PRESETS.some((p) => p.id === state.id && p.cmp === state.cmp && p.mode === state.mode);
 
@@ -304,11 +309,12 @@ export async function mountExplorerView(container, ctx, routeState) {
         const items = indicators.filter((i) => {
           if (i.group !== g) return false;
           if (state.onlyImportant && !i.important) return false;
-          if (q && !`${i.name} ${i.region} ${i.id}`.toLowerCase().includes(q)) return false;
+          if (reg !== "ALL" && i.region !== reg) return false;
+          if (q && !`${i.name} ${i.region} ${i.sub_group || ""} ${i.source || ""} ${i.id}`.toLowerCase().includes(q)) return false;
           return true;
         });
         if (!items.length) return "";
-        const isOpen = q ? true : !hasActivePreset && !state.activeCrisis && g === activeGroup;
+        const isOpen = isFiltering ? true : !hasActivePreset && !state.activeCrisis && g === activeGroup;
         return `
           <details class="mv-rail-acc" ${accName} ${isOpen ? "open" : ""}>
             <summary>
@@ -341,8 +347,15 @@ export async function mountExplorerView(container, ctx, routeState) {
       return `<button type="button" class="mv-vnav-btn ${on ? "active" : ""}" data-crisis="${c.key}"><span>${c.label}</span><span class="mono mv-muted" style="font-size:0.68rem">${c.from.slice(0, 4)}</span></button>`;
     }).join("");
 
+    const regionOpts = `<option value="ALL">全部经济体 (${indicators.length})</option>` +
+      regions.map((r) => {
+        const cnt = indicators.filter((x) => x.region === r).length;
+        return `<option value="${r}" ${reg === r ? "selected" : ""}>${r} (${cnt})</option>`;
+      }).join("");
+
     host.innerHTML = `
-      <input type="search" class="mv-input" data-side-search placeholder="筛选指标… (快捷键 /)" value="${state.sidebarQuery.replace(/"/g, "&quot;")}" />
+      <input type="search" class="mv-input" data-side-search placeholder="检索 310 项指标 / 经济体 / 子类… (/)" value="${state.sidebarQuery.replace(/"/g, "&quot;")}" />
+      <select class="mv-select" data-side-region aria-label="按经济体筛选" style="width:100%">${regionOpts}</select>
       <label class="mv-muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 4px">
         <input type="checkbox" data-side-imp ${state.onlyImportant ? "checked" : ""} /> 仅看核心指标
       </label>
@@ -847,6 +860,9 @@ export async function mountExplorerView(container, ctx, routeState) {
     host.onchange = (e) => {
       if (e.target.matches("[data-side-imp]")) {
         state.onlyImportant = e.target.checked;
+        renderSidebars();
+      } else if (e.target.matches("[data-side-region]")) {
+        state.sidebarRegion = e.target.value || "ALL";
         renderSidebars();
       }
     };

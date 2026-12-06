@@ -249,10 +249,10 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
         scaled = parse_eastmoney_kline_response(payload, value_index=2, scale=0.1, min_date="2026-12-04")
         self.assertAlmostEqual(scaled[0][1], 400.579, places=4)
 
-    def test_project_indicators_yaml_has_112_complete_unique_entries(self):
+    def test_project_indicators_yaml_has_300plus_complete_unique_entries(self):
         cfg_path = ROOT_DIR / "config" / "indicators.yaml"
         specs = load_indicators_config(cfg_path)
-        self.assertEqual(len(specs), 112)
+        self.assertGreaterEqual(len(specs), 300)
         ids = [s["id"] for s in specs]
         self.assertEqual(len(ids), len(set(ids)), "Duplicate indicator IDs found")
 
@@ -264,7 +264,7 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
             self.assertIn(spec["freq"], ("D", "W", "M", "Q", "Y"))
             self.assertIn(
                 spec["upstream"].get("adapter"),
-                ("eastmoney", "eastmoney_kline", "dbnomics", "us_treasury", "fred"),
+                ("eastmoney", "eastmoney_kline", "dbnomics", "us_treasury", "fred", "bis", "imf"),
             )
 
         by_id = {s["id"]: s for s in specs}
@@ -492,6 +492,83 @@ class TestOpsNotifyDigest(unittest.TestCase):
         ch_s, pl_s = format_webhook_payload(digest, "https://hooks.slack.com/services/T/B/X")
         self.assertEqual(ch_s, "slack")
         self.assertIn("text", pl_s)
+
+
+class TestExpandedDataLakeAdaptersAndBuilders(unittest.TestCase):
+    def test_bis_sdmx_batch_cache_and_yoy_transform(self):
+        from adapters import bis
+
+        bis._BATCH_CACHE.clear()
+        sample_csv = (
+            "REF_AREA,UNIT_MEASURE,TIME_PERIOD,OBS_VALUE\n"
+            "JP,628,2025-01,100.0\n"
+            "JP,628,2026-01,102.5\n"
+            "KR,628,2026-01,110.0\n"
+        )
+        with mock.patch.object(bis, "get_text", return_value=sample_csv) as m_get:
+            pts_level = bis.fetch_bis({
+                "dataset": "WS_LONG_CPI",
+                "batch_key": "M.JP+KR.628",
+                "ref_area": "KR",
+                "unit_measure": "628",
+                "start_period": "2025-01",
+            })
+            pts_yoy = bis.fetch_bis({
+                "dataset": "WS_LONG_CPI",
+                "batch_key": "M.JP+KR.628",
+                "ref_area": "JP",
+                "unit_measure": "628",
+                "start_period": "2025-01",
+                "transform": "yoy_pct",
+            })
+            self.assertEqual(m_get.call_count, 1)
+            self.assertEqual(pts_level, [("2026-01", 110.0)])
+            self.assertEqual(len(pts_yoy), 1)
+            self.assertAlmostEqual(pts_yoy[0][1], 2.5, places=6)
+
+    def test_imf_datamapper_parser(self):
+        from adapters.imf import parse_imf_datamapper_response
+
+        payload = {
+            "values": {
+                "GGXWDG_NGDP": {
+                    "USA": {"1979": 30.0, "2024": 120.8, "2025": "122.4", "2029": 135.0},
+                    "INVALID1": {"2024": 99.0},
+                }
+            }
+        }
+        parsed = parse_imf_datamapper_response(payload, "GGXWDG_NGDP", start_year=1980, end_year=2026)
+        self.assertEqual(list(parsed.keys()), ["USA"])
+        self.assertEqual(parsed["USA"], {2024: 120.8, 2025: 122.4})
+
+    def test_build_cn_cities_payload_and_country_archives(self):
+        from build_cn_cities_house import build_cn_cities_payload
+        from build_global_economy import write_country_archives
+
+        rows = [
+            {"CITY": "北京", "REPORT_DATE": "2026-09-01 00:00:00", "FIRST_COMHOUSE_SAME": 97.3, "FIRST_COMHOUSE_SEQUENTIAL": 99.8, "SECOND_HOUSE_SAME": 97.5, "SECOND_HOUSE_SEQUENTIAL": 100.1},
+            {"CITY": "北京", "REPORT_DATE": "2026-10-01 00:00:00", "FIRST_COMHOUSE_SAME": 97.4, "FIRST_COMHOUSE_SEQUENTIAL": 99.9, "SECOND_HOUSE_SAME": 98.5, "SECOND_HOUSE_SEQUENTIAL": 100.0},
+            {"CITY": "杭州", "REPORT_DATE": "2026-10-01 00:00:00", "FIRST_COMHOUSE_SAME": 101.9, "FIRST_COMHOUSE_SEQUENTIAL": 100.2, "SECOND_HOUSE_SAME": 96.9, "SECOND_HOUSE_SEQUENTIAL": 99.7},
+        ]
+        ch = build_cn_cities_payload(rows, updated_at="2026-12-07T00:00:00Z")
+        self.assertEqual(ch["city_count"], 2)
+        self.assertEqual(ch["latest_date"], "2026-10-01")
+        self.assertEqual(ch["cities"][0]["tier"], "一线")
+        self.assertEqual(ch["cities"][1]["province"], "浙江")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arch_dir = Path(tmp) / "countries"
+            written = write_country_archives(
+                countries=[{"iso3": "CHN", "name_zh": "中国", "name_en": "China", "region": "亚洲"}],
+                indicator_data={"gdp_usd_bn": {"CHN": {1980: 1.91e11, 2025: 1.95e13}}},
+                imf_extra_data={"debt_gdp": {"CHN": {2025: 88.3}}},
+                out_dir=arch_dir,
+                updated_at="2026-12-07T00:00:00Z",
+            )
+            self.assertEqual(written, 1)
+            chn = json.loads((arch_dir / "CHN.json").read_text(encoding="utf-8"))
+            self.assertEqual(chn["series"]["gdp_usd_bn"][0], [1980, 191.0])
+            self.assertEqual(chn["series"]["debt_gdp"], [[2025, 88.3]])
 
 
 if __name__ == "__main__":
