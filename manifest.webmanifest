@@ -1,7 +1,7 @@
 {
   "name": "MacroView Next — 机构级宏观经济数据工作台",
   "short_name": "MacroView",
-  "description": "零后端、零外链 CDN 的现代宏观经济研究终端：100 项官方指标、13 大机构模型、80 国主权风险与 PK 对比、31 省瓦片地图与宏观学院。",
+  "description": "零后端、零外链 CDN 的宏观经济公开数据工作台：379 项官方时间序列、中国全谱系利率与收益率曲线、16 项分析模型、211 国档案与 31 省多维面板。",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f5f3ee",

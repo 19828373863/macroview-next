@@ -2046,119 +2046,10 @@ dialog::backdrop {
   opacity: 0.95;
 }
 
-/* Macro Academy (Swiss Grid Header & 1px Course Matrix) */
-.mv-academy-hero {
-  background: var(--mv-surface);
-  border: 1px solid var(--mv-border);
-  border-top: 2px solid var(--mv-ink-strong);
-  border-bottom: 0;
-  border-radius: 0;
-  padding: 14px 16px;
-  margin-bottom: 0;
-  color: var(--mv-text);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-.mv-course-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--mv-border);
-  border: 1px solid var(--mv-border);
-  margin-bottom: 14px;
-}
-.mv-course-tab {
-  appearance: none;
-  text-align: left;
-  background: var(--mv-surface);
-  border: 0;
-  border-radius: 0;
-  padding: 12px 14px;
-  cursor: pointer;
-  color: var(--mv-text);
-  transition: background-color 120ms ease-out;
-}
-.mv-course-tab:hover {
-  background: var(--mv-surface-2);
-}
-.mv-course-tab.active {
-  background: var(--mv-surface-2);
-  box-shadow: inset 0 2px 0 var(--mv-ink-strong);
-}
-.mv-chain-steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 12px 0;
-}
-.mv-chain-step {
-  padding: 11px 12px;
-  border-radius: 11px;
-  background: var(--mv-surface-2);
-  border: 1px solid var(--mv-border);
-  position: relative;
-}
-.mv-quiz-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.mv-quiz-card {
-  padding: 13px 14px;
-  border-radius: 12px;
-  background: var(--mv-surface-2);
-  border: 1px solid var(--mv-border);
-}
-.mv-quiz-opts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 9px;
-}
-.mv-quiz-opt {
-  appearance: none;
-  text-align: left;
-  border: 1px solid var(--mv-border);
-  background: var(--mv-surface);
-  color: var(--mv-text);
-  border-radius: 9px;
-  padding: 8px 11px;
-  font-size: 12.5px;
-  cursor: pointer;
-  line-height: 1.45;
-  transition: border-color 0.14s, background-color 0.14s;
-}
-.mv-quiz-opt:hover { border-color: var(--mv-brand); }
-.mv-quiz-opt.correct {
-  background: var(--mv-down-bg);
-  border-color: var(--mv-down);
-  color: var(--mv-text);
-  font-weight: 600;
-}
-.mv-quiz-opt.wrong {
-  background: var(--mv-up-bg);
-  border-color: var(--mv-up);
-  color: var(--mv-text);
-}
-.mv-quiz-explain {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--mv-surface);
-  border-left: 3px solid var(--mv-brand);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--mv-text-2);
-}
 @media (max-width: 1023px) {
-  .mv-map-layout, .mv-course-grid { grid-template-columns: minmax(0, 1fr); }
-  .mv-chain-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mv-map-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .mv-chain-steps, .mv-quiz-opts { grid-template-columns: minmax(0, 1fr); }
   .mv-subtabs-bar .mv-seg { flex-wrap: wrap; overflow-x: visible; }
 }
 
@@ -3157,7 +3048,7 @@ details:not([open])::details-content {
 
 .mv-account-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 

@@ -56,21 +56,6 @@ export function mergeUserStates(localState, cloudState) {
     ...(Array.isArray(cld?.favorites) ? cld.favorites : []),
   ].filter((x) => typeof x === "string" && x));
 
-  const mergedProg = {};
-  const locProg = loc.academy_progress && typeof loc.academy_progress === "object" ? loc.academy_progress : {};
-  const cldProg = cld?.academy_progress && typeof cld.academy_progress === "object" ? cld.academy_progress : {};
-  for (const key of new Set([...Object.keys(locProg), ...Object.keys(cldProg)])) {
-    const lv = locProg[key];
-    const cv = cldProg[key];
-    if (lv && typeof lv === "object" && !Array.isArray(lv) && cv && typeof cv === "object" && !Array.isArray(cv)) {
-      mergedProg[key] = { ...lv, ...cv };
-    } else if (cv !== undefined) {
-      mergedProg[key] = cv;
-    } else {
-      mergedProg[key] = lv;
-    }
-  }
-
   const presetMap = new Map();
   for (const item of [...(Array.isArray(cld?.studio_presets) ? cld.studio_presets : []), ...(Array.isArray(loc.studio_presets) ? loc.studio_presets : [])]) {
     if (!item || typeof item !== "object" || !item.id) continue;
@@ -94,7 +79,6 @@ export function mergeUserStates(localState, cloudState) {
   return {
     display_name: displayName,
     favorites: [...favSet],
-    academy_progress: mergedProg,
     studio_presets: mergedPresets,
     theme,
   };
@@ -451,7 +435,7 @@ class AuthClient {
       const token = await this._ensureValidToken();
       const uid = this._session.user.id;
       const rows = await this._request(
-        `/rest/v1/user_states?user_id=eq.${encodeURIComponent(uid)}&select=display_name,favorites,academy_progress,studio_presets,theme,updated_at`,
+        `/rest/v1/user_states?user_id=eq.${encodeURIComponent(uid)}&select=display_name,favorites,studio_presets,theme,updated_at`,
         { token }
       );
       const cloudRow = Array.isArray(rows) && rows.length ? rows[0] : null;
@@ -505,7 +489,6 @@ class AuthClient {
         user_id: uid,
         display_name: snap.display_name || "",
         favorites: snap.favorites || [],
-        academy_progress: snap.academy_progress || {},
         studio_presets: snap.studio_presets || [],
         theme: snap.theme === "dark" ? "dark" : "light",
       },

@@ -13,12 +13,10 @@ import { INDICATOR_GUIDES, MODEL_GUIDES, renderIndicatorGuideHtml } from "./know
 import { animateStageSwap, initNavGlider, syncGlidersIn } from "./motion.js";
 import { generateMacroBrief } from "./report.js";
 import { parseRouteState, store, syncUrlState } from "./store.js";
-import { mountAcademyView } from "./views/academy.js";
 import { mountExplorerView } from "./views/explorer.js";
 import { mountGlobalView } from "./views/global.js";
 import { mountLabView } from "./views/lab.js";
 import { mountPulseView } from "./views/pulse.js";
-import { mountRatesView } from "./views/rates.js";
 import { mountStudioView } from "./views/studio.js";
 
 const appEl = document.getElementById("app");
@@ -35,15 +33,6 @@ const commandDialog = document.getElementById("commandDialog");
 const authDialog = document.getElementById("authDialog");
 const toastEl = document.getElementById("mvToast");
 
-const ACADEMY_COURSES_INDEX = [
-  { id: "cn_credit", title: "第 1 课：中国信用周期与信贷脉冲", desc: "新增信贷、M1−M2 差值与 12M 信贷脉冲口径" },
-  { id: "fed_liquidity", title: "第 2 课：美联储资产负债表与流动性框架", desc: "WALCL − TGA − ON RRP 净流动性、商业银行准备金与 SOFR" },
-  { id: "yield_tips", title: "第 3 课：国债收益率曲线与 TIPS 拆解", desc: "10Y−2Y 利差、TIPS 实际利率与 5Y5Y 远期通胀预期" },
-  { id: "fx_carry", title: "第 4 课：汇率、利差与跨境资金口径", desc: "中美利差、美日利差与广义美元指数" },
-  { id: "commodities", title: "第 5 课：大宗商品与价格指数统计", desc: "铜价、原油、黄金与 PPI / CPI 序列口径" },
-  { id: "recession_stress", title: "第 6 课：萨姆规则与 6 因子综合分值", desc: "萨姆规则公式、HY/Baa 利差与 6 因子分项构成" },
-];
-
 const MODEL_ROUTE_MAP = {
   cycle_clock: { view: "pulse" },
   model_credit_impulse: { view: "lab", tab: "cycle" },
@@ -59,7 +48,7 @@ const MODEL_ROUTE_MAP = {
   lead_lag: { view: "lab", tab: "quant" },
   corr_matrix: { view: "lab", tab: "quant" },
   historical_analog: { view: "lab", tab: "quant" },
-  cn_rates_workbench: { view: "rates" },
+  cn_rates_workbench: { view: "lab", tab: "cnrates" },
   global_basics: { view: "global" },
 };
 
@@ -309,27 +298,18 @@ async function openCommandPalette() {
       icon: icon("image", 14),
       title: "进入制图工坊（2× 海报导出）",
       sub: "4 序列自由叠图、3 套出版主题与链接分享",
-      badge: "6",
+      badge: "5",
       hay: "制图工坊 海报 studio png 导出 分享",
       run: () => renderRoute({ view: "studio" }, true),
     },
     {
       cat: "快捷指令",
       icon: icon("sliders", 14),
-      title: "进入中国利率与收益率曲线工作台",
-      sub: "央行政策利率走廊、中债 14 条曲线、利差矩阵与离岸 CNH HIBOR",
-      badge: "4",
+      title: "打开中国利率全谱系与收益率曲线",
+      sub: "分析模型 → 央行与流动性：政策利率走廊、中债 14 条曲线、利差与离岸利率",
+      badge: "3",
       hay: "中国利率 政策利率 逆回购 OMO MLF SLF LPR FDR007 DR007 国债 国开 城投 存单 曲线 rates",
-      run: () => renderRoute({ view: "rates" }, true),
-    },
-    {
-      cat: "快捷指令",
-      icon: icon("terminal", 14),
-      title: "进入宏观学院（6 课 18 题推演）",
-      sub: "结合实盘数据拆解传导链条并完成随堂测验",
-      badge: "7",
-      hay: "宏观学院 课程 测验 academy 学习",
-      run: () => renderRoute({ view: "academy" }, true),
+      run: () => renderRoute({ view: "lab", tab: "cnrates" }, true),
     },
   ];
 
@@ -341,16 +321,6 @@ async function openCommandPalette() {
     badge: "MOD",
     hay: `${m.title} ${m.tagline} ${key} 分析模型`,
     run: () => renderRoute(MODEL_ROUTE_MAP[key] || { view: "lab" }, true),
-  }));
-
-  const courseItems = ACADEMY_COURSES_INDEX.map((c) => ({
-    cat: "宏观学院",
-    icon: icon("book", 14),
-    title: c.title,
-    sub: c.desc,
-    badge: "CRS",
-    hay: `${c.title} ${c.desc} ${c.id} 宏观学院 课程`,
-    run: () => renderRoute({ view: "academy", course: c.id }, true),
   }));
 
   const indicatorItems = indicators.map((ind) => ({
@@ -386,7 +356,6 @@ async function openCommandPalette() {
   const allItems = [
     ...quickActions,
     ...modelItems,
-    ...courseItems,
     ...indicatorItems,
     ...countryItems,
     ...provinceItems,
@@ -398,12 +367,12 @@ async function openCommandPalette() {
   commandDialog.innerHTML = `
     <div class="mv-cmd-head">
       <span class="mv-cmd-prompt" aria-hidden="true">⌘K</span>
-      <input id="cmdInput" type="search" class="mv-cmd-input" placeholder="搜索 ${indicators.length} 指标 · ${modelItems.length} 模型 · ${courseItems.length} 课程 · ${countryItems.length} 国家 · ${provinceItems.length} 省市 或输入指令…" autocomplete="off" />
+      <input id="cmdInput" type="search" class="mv-cmd-input" placeholder="搜索 ${indicators.length} 指标 · ${modelItems.length} 模型 · ${countryItems.length} 国家 · ${provinceItems.length} 省市 或输入指令…" autocomplete="off" />
       <button type="button" class="mv-icon-btn" id="btnCloseCmd" aria-label="关闭指令面板">${icon("close", 14)}</button>
     </div>
     <div id="cmdList" class="mv-cmd-list" role="listbox"></div>
     <div class="mv-cmd-foot">
-      <span class="mv-muted num">共索引 ${allItems.length} 条全域对象 · 1-6 切视图 · / 搜指标 · ? 百科 · 画布拖拽缩放/双击还原</span>
+      <span class="mv-muted num">共索引 ${allItems.length} 条全域对象 · 1-5 切视图 · / 搜指标 · ? 百科 · 画布拖拽缩放/双击还原</span>
       <span class="mv-muted">↑↓ 选择 · Enter 直达 · Esc 关闭</span>
     </div>
   `;
@@ -422,7 +391,7 @@ async function openCommandPalette() {
   const renderCmdList = () => {
     const tokens = inputEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!tokens.length) {
-      filtered = [...quickActions, ...modelItems.slice(0, 6), ...courseItems.slice(0, 3), ...indicatorItems.slice(0, 8)];
+      filtered = [...quickActions, ...modelItems.slice(0, 6), ...indicatorItems.slice(0, 10)];
     } else {
       filtered = allItems
         .filter((it) => {
@@ -871,14 +840,10 @@ async function renderRoute(routePatch = null, pushHistory = false) {
       currentViewHandle = await mountExplorerView(viewRoot, ctx, route);
     } else if (targetView === "lab") {
       currentViewHandle = await mountLabView(viewRoot, ctx, route);
-    } else if (targetView === "rates") {
-      currentViewHandle = await mountRatesView(viewRoot, ctx, route);
     } else if (targetView === "global") {
       currentViewHandle = await mountGlobalView(viewRoot, ctx, route);
     } else if (targetView === "studio") {
       currentViewHandle = await mountStudioView(viewRoot, ctx, route);
-    } else if (targetView === "academy") {
-      currentViewHandle = await mountAcademyView(viewRoot, ctx, route);
     }
     if (prevView && prevView !== targetView) {
       animateStageSwap(viewRoot);
@@ -1025,11 +990,7 @@ function initShell() {
       e.preventDefault();
       const key =
         currentViewHandle?.getKnowledgeKey?.() ||
-        (currentViewName === "rates"
-          ? "cn_rates_workbench"
-          : currentViewName === "global"
-            ? "global_basics"
-            : "cycle_clock");
+        (currentViewName === "global" ? "global_basics" : "cycle_clock");
       openKnowledge(key);
       return;
     }
@@ -1047,13 +1008,9 @@ function initShell() {
     } else if (e.key === "3") {
       renderRoute({ view: "lab" }, true);
     } else if (e.key === "4") {
-      renderRoute({ view: "rates" }, true);
-    } else if (e.key === "5") {
       renderRoute({ view: "global" }, true);
-    } else if (e.key === "6") {
+    } else if (e.key === "5") {
       renderRoute({ view: "studio" }, true);
-    } else if (e.key === "7") {
-      renderRoute({ view: "academy" }, true);
     }
   });
 

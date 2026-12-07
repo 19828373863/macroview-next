@@ -39,6 +39,7 @@ import {
 import { renderModelGuideCard } from "../knowledge.js";
 import { animateStageSwap, bindCollapsibleRail, syncGlidersIn } from "../motion.js";
 import { store, syncUrlState } from "../store.js";
+import { mountCnRatesSection } from "./rates.js";
 
 const DESKS = [
   {
@@ -58,6 +59,7 @@ const DESKS = [
       { key: "fed", label: "联储 WALCL 与泰勒公式", guide: "model_fed_liquidity" },
       { key: "realrate", label: "五大央行与实际利率", guide: "real_rate" },
       { key: "yieldcurve", label: "美中收益率曲线", guide: "stress_curve" },
+      { key: "cnrates", label: "中国利率全谱系", guide: "cn_rates_workbench" },
     ],
   },
   {
@@ -94,6 +96,8 @@ function resolveDeskAndSub(tabParam) {
     fed: ["centralbank", "fed"],
     realrate: ["centralbank", "realrate"],
     yieldcurve: ["centralbank", "yieldcurve"],
+    cnrates: ["centralbank", "cnrates"],
+    rates: ["centralbank", "cnrates"],
     stress: ["stress", "fstress"],
     fstress: ["stress", "fstress"],
     recession: ["stress", "recession"],
@@ -206,11 +210,17 @@ export async function mountLabView(container, ctx, routeState) {
   let activeSub = initSub;
   let leadA = store.getIndicatorMeta(routeState.a) ? routeState.a : "cn_m1_yoy";
   let leadB = store.getIndicatorMeta(routeState.b) ? routeState.b : "cn_ppi_yoy";
+  let cnRatesSubtab = routeState.subtab || "policy";
   let activeObservers = [];
+  let activeSubHandle = null;
 
   const clearObservers = () => {
     activeObservers.forEach((o) => o.disconnect());
     activeObservers = [];
+    if (activeSubHandle && typeof activeSubHandle.destroy === "function") {
+      activeSubHandle.destroy();
+    }
+    activeSubHandle = null;
   };
 
   container.innerHTML = `
@@ -2568,6 +2578,7 @@ export async function mountLabView(container, ctx, routeState) {
     syncUrlState({
       view: "lab",
       tab: activeSub,
+      subtab: activeSub === "cnrates" ? cnRatesSubtab : "",
       a: activeSub === "leadlag" ? leadA : "",
       b: activeSub === "leadlag" ? leadB : "",
     });
@@ -2579,7 +2590,16 @@ export async function mountLabView(container, ctx, routeState) {
     else if (activeSub === "fed") await renderFedLiquidityModel();
     else if (activeSub === "realrate") await renderRealRateModel();
     else if (activeSub === "yieldcurve") await renderYieldCurveModel();
-    else if (activeSub === "recession") await renderRecessionModel();
+    else if (activeSub === "cnrates") {
+      clearObservers();
+      activeSubHandle = await mountCnRatesSection(labRoot, ctx, {
+        subtab: cnRatesSubtab,
+        onSubtabChange: (nextSub) => {
+          cnRatesSubtab = nextSub;
+          syncUrlState({ view: "lab", tab: "cnrates", subtab: nextSub }, true);
+        },
+      });
+    } else if (activeSub === "recession") await renderRecessionModel();
     else if (activeSub === "fstress") await renderFinancialStressModel();
     else if (activeSub === "scissors") await renderScissorsModel();
     else if (activeSub === "cnprop") await renderCnPropertyTradeModel();
@@ -2615,7 +2635,13 @@ export async function mountLabView(container, ctx, routeState) {
 
   container.querySelector("#btnLabGuide").addEventListener("click", () => ctx.openKnowledge(getCurrentGuideKey()));
 
-  const onTheme = () => renderActive();
+  const onTheme = () => {
+    if (activeSubHandle && typeof activeSubHandle.redraw === "function") {
+      activeSubHandle.redraw();
+    } else {
+      renderActive();
+    }
+  };
   window.addEventListener("mv-theme-change", onTheme);
 
   await renderActive();

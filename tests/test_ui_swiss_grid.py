@@ -66,10 +66,20 @@ class TestSwissGridUiContract(unittest.TestCase):
         for fn in ("initNavGlider", "syncGlidersIn", "bindCollapsibleRail", "animateStageSwap"):
             self.assertIn(fn, motion_txt)
 
-        for view_file in ("lab.js", "explorer.js", "rates.js", "global.js", "academy.js", "studio.js"):
+        for view_file in ("lab.js", "explorer.js", "global.js", "studio.js"):
             txt = (ROOT_DIR / "web" / "views" / view_file).read_text(encoding="utf-8")
             self.assertIn("mv-workspace-shell", txt, f"{view_file} missing mv-workspace-shell")
             self.assertIn("bindCollapsibleRail", txt, f"{view_file} missing bindCollapsibleRail")
+
+        html = (ROOT_DIR / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn('data-nav="academy"', html)
+        self.assertNotIn('data-nav="rates"', html)
+        self.assertFalse((ROOT_DIR / "web" / "views" / "academy.js").exists())
+        lab_txt = (ROOT_DIR / "web" / "views" / "lab.js").read_text(encoding="utf-8")
+        self.assertIn('key: "cnrates"', lab_txt)
+        app_txt = (ROOT_DIR / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn("courseItems", app_txt)
+        self.assertNotIn("ACADEMY_COURSES_INDEX", app_txt)
 
         exp_txt = (ROOT_DIR / "web" / "views" / "explorer.js").read_text(encoding="utf-8")
         self.assertIn("mv-toolbar-drawer", exp_txt)

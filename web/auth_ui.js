@@ -101,14 +101,6 @@ function wireFormValidation(formEl) {
   });
 }
 
-function countAcademySolved(progress) {
-  let n = 0;
-  for (const v of Object.values(progress || {})) {
-    if (v && typeof v === "object") n += Object.keys(v).length;
-  }
-  return n;
-}
-
 function renderUnconfiguredBanner() {
   if (auth.isConfigured()) return "";
   return `
@@ -218,7 +210,7 @@ function renderGuestBody(mode, statusMsg) {
       </div>
       <button type="submit" class="mv-btn mv-btn-primary mv-auth-submit" data-submit-btn>登录账号</button>
       <div class="mv-auth-foot-row">
-        <span class="mv-muted" style="font-size:0.74rem">登录后自动合并本地收藏、学习进度与自选画布</span>
+        <span class="mv-muted" style="font-size:0.74rem">登录后自动合并本地收藏与自选画布</span>
         <button type="button" class="mv-auth-link" data-auth-mode="forgot">忘记密码？</button>
       </div>
     </form>
@@ -232,7 +224,6 @@ function renderAccountBody(statusMsg) {
   const initial = (name || email || "U").trim().slice(0, 1).toUpperCase();
   const sync = auth.getSyncInfo();
   const snap = store.exportUserStateSnapshot();
-  const solvedCount = countAcademySolved(snap.academy_progress);
 
   const syncMap = {
     synced: { cls: "mv-dot-safe", label: "已云端同步" },
@@ -268,10 +259,6 @@ function renderAccountBody(statusMsg) {
       <div class="mv-account-stat">
         <span class="mv-muted">收藏指标</span>
         <strong class="num">${snap.favorites.length}</strong>
-      </div>
-      <div class="mv-account-stat">
-        <span class="mv-muted">学院题库</span>
-        <strong class="num">${solvedCount} / 18</strong>
       </div>
       <div class="mv-account-stat">
         <span class="mv-muted">自选画布</span>
@@ -330,7 +317,7 @@ export function initAuthUi({ dialogEl, topbarBtn, showToast, onAfterSync }) {
       topbarBtn.innerHTML = `<span class="mv-auth-avatar">${escHtml(initial)}</span><span class="mv-auth-name mv-hide-xs">${escHtml(name)}</span><span class="mv-auth-sync-dot ${dotCls}" aria-hidden="true"></span>`;
     } else {
       topbarBtn.classList.remove("mv-auth-pill");
-      topbarBtn.title = "登录 / 注册以跨设备同步收藏与学习进度";
+      topbarBtn.title = "登录 / 注册以跨设备同步收藏与自选画布";
       topbarBtn.innerHTML = `${icon("user", 14)}<span>登录</span>`;
     }
   };
@@ -349,8 +336,8 @@ export function initAuthUi({ dialogEl, topbarBtn, showToast, onAfterSync }) {
             ? "设置新密码"
             : "登录 MacroView";
     const sub = signedInView
-      ? "个人偏好、收藏指标、学院进度与制图工坊方案自动跨设备同步"
-      : "公开宏观数据免登录畅览；登录后自动云同步你的收藏、学习进度与自选画布";
+      ? "个人偏好、收藏指标与制图工坊方案自动跨设备同步"
+      : "公开宏观数据免登录畅览；登录后自动云同步你的收藏与自选画布";
 
     dialogEl.innerHTML = `
       <div class="mv-modal-head">

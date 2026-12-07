@@ -8,8 +8,8 @@
  */
 import { computeRangeCutoff, formatDelta, formatNum, parseIsoDate } from "../analytics.js";
 import { cssVar, exportCanvasPng, renderTimeSeriesChart, renderYieldCurveChart } from "../charts.js";
-import { animateStageSwap, bindCollapsibleRail, syncGlidersIn } from "../motion.js";
-import { store, syncUrlState } from "../store.js";
+import { animateStageSwap, syncGlidersIn } from "../motion.js";
+import { store } from "../store.js";
 
 const SUB_TABS = [
   { key: "policy", label: "01 政策利率与走廊", desc: "央行短期政策利率、利率走廊上下限、LPR/RRR 与月度工具投放" },
@@ -378,7 +378,7 @@ async function renderCurvesDesk(root, ctx, curvesData, addObserver) {
   const tenorLabels = tenors.map((t) => t.label);
   const curves = curvesData?.curves || [];
   if (!curves.length) {
-    root.innerHTML = `<div class="mv-card mv-stage-card"><p class="mv-muted">暂无收益率曲线数据，请先运行 build_cn_rates_curves.py。</p></div>`;
+    root.innerHTML = `<div class="mv-card"><p class="mv-muted">暂无收益率曲线数据，请先运行 build_cn_rates_curves.py。</p></div>`;
     return () => {};
   }
 
@@ -891,7 +891,7 @@ async function renderMoneyDesk(root, ctx, addObserver) {
   return drawMoney;
 }
 
-export async function mountRatesView(container, ctx, routeState = {}) {
+export async function mountCnRatesSection(container, ctx, opts = {}) {
   const [manifest, curvesData] = await Promise.all([
     store.loadManifest(),
     store.loadCnRatesCurves().catch(() => null),
@@ -900,7 +900,7 @@ export async function mountRatesView(container, ctx, routeState = {}) {
     (i) => i.group === "利率与债券" && i.region === "中国"
   ).length;
 
-  let activeTab = SUB_TABS.some((t) => t.key === routeState.subtab) ? routeState.subtab : "policy";
+  let activeTab = SUB_TABS.some((t) => t.key === opts.subtab) ? opts.subtab : "policy";
   let observers = [];
   let currentRedraw = null;
 
@@ -916,57 +916,26 @@ export async function mountRatesView(container, ctx, routeState = {}) {
   };
 
   container.innerHTML = `
-    <div class="mv-workspace-shell" id="ratesShell">
-      <aside class="mv-vrail" aria-label="中国利率数据模块目录">
-        <div class="mv-rail-head">
-          <span class="mv-rail-title">CN RATES · ${cnRateCount}</span>
-          <button type="button" class="mv-rail-toggle" data-rail-toggle aria-expanded="true"></button>
-        </div>
-        <div class="mv-vrail-body">
-          <nav class="mv-vnav" id="ratesNav">
-            ${SUB_TABS.map(
-              (t) =>
-                `<button type="button" class="mv-vnav-btn ${t.key === activeTab ? "active" : ""}" data-rtab="${t.key}"><span>${t.label}</span></button>`
-            ).join("")}
-          </nav>
-          <div class="mv-card" style="margin-top:12px;padding:10px;font-size:0.75rem">
-            <div class="mv-muted" style="margin-bottom:4px">官方直连数据源</div>
-            <div class="num">· 中国人民银行官网</div>
-            <div class="num">· 全国银行间同业拆借中心</div>
-            <div class="num">· 中央国债登记结算公司</div>
-            <div class="num">· 香港财资市场公会</div>
-          </div>
-        </div>
-      </aside>
-      <div style="min-width:0">
-        <div class="mv-stage-bar">
-          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-            <span class="mono mv-muted" style="font-size:0.74rem">中国利率全谱系</span>
-            <span class="mv-muted">/</span>
-            <strong id="ratesCrumb" style="font-size:0.9rem"></strong>
-          </div>
-          <div class="mv-btn-group">
-            <span class="mv-muted mono mv-hide-xs" style="font-size:0.72rem">${cnRateCount} CN RATE SERIES · 14 CURVES</span>
-            <button type="button" id="btnRatesGuide" class="mv-btn mv-btn-sm">数据口径 (?)</button>
-          </div>
-        </div>
-        <div id="ratesRoot" class="mv-fade-in">
-          <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载中国利率全谱系数据…</p></div>
-        </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1px solid var(--mv-border);padding-bottom:6px">
+      <div class="mv-underline-tabs" id="cnRatesSubTabs" style="border-bottom:0;margin:0">
+        ${SUB_TABS.map(
+          (t) =>
+            `<button type="button" class="mv-utab ${t.key === activeTab ? "active" : ""}" data-rtab="${t.key}">${t.label}</button>`
+        ).join("")}
       </div>
+      <span class="mv-muted mono mv-hide-xs" style="font-size:0.72rem">${cnRateCount} CN RATE SERIES · 14 CURVES · PBOC / CFETS / CHINABOND</span>
+    </div>
+    <div id="ratesRoot" class="mv-fade-in">
+      <div class="mv-loading-screen"><div class="mv-spinner"></div><p>正在加载中国利率全谱系数据…</p></div>
     </div>
   `;
 
-  const shell = container.querySelector("#ratesShell");
   const root = container.querySelector("#ratesRoot");
-  const crumb = container.querySelector("#ratesCrumb");
-  bindCollapsibleRail(shell, "rates");
 
   const renderTab = async () => {
     clearObservers();
     const meta = SUB_TABS.find((t) => t.key === activeTab) || SUB_TABS[0];
-    if (crumb) crumb.textContent = meta.label;
-    container.querySelectorAll("#ratesNav .mv-vnav-btn").forEach((b) => {
+    container.querySelectorAll("#cnRatesSubTabs .mv-utab").forEach((b) => {
       b.classList.toggle("active", b.dataset.rtab === activeTab);
     });
     root.innerHTML = `<div class="mv-loading-screen"><div class="mv-spinner"></div><p>加载 ${meta.label}…</p></div>`;
@@ -980,32 +949,26 @@ export async function mountRatesView(container, ctx, routeState = {}) {
       currentRedraw = await renderMoneyDesk(root, ctx, addObserver);
     }
     animateStageSwap(root);
-    requestAnimationFrame(() => syncGlidersIn(root));
+    requestAnimationFrame(() => syncGlidersIn(container));
   };
 
-  container.querySelector("#ratesNav")?.addEventListener("click", (e) => {
+  container.querySelector("#cnRatesSubTabs")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-rtab]");
     if (!b || b.dataset.rtab === activeTab) return;
     activeTab = b.dataset.rtab;
-    syncUrlState({ view: "rates", subtab: activeTab }, true);
+    opts.onSubtabChange?.(activeTab);
     renderTab();
   });
-  container.querySelector("#btnRatesGuide")?.addEventListener("click", () => {
-    ctx.openKnowledge("cn_rates_workbench");
-  });
-
-  const onTheme = () => {
-    if (typeof currentRedraw === "function") requestAnimationFrame(currentRedraw);
-  };
-  window.addEventListener("mv-theme-change", onTheme);
 
   await renderTab();
 
   return {
-    getKnowledgeKey: () => "cn_rates_workbench",
+    redraw: () => {
+      if (typeof currentRedraw === "function") requestAnimationFrame(currentRedraw);
+    },
     destroy: () => {
       clearObservers();
-      window.removeEventListener("mv-theme-change", onTheme);
+      currentRedraw = null;
     },
   };
 }

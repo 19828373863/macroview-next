@@ -4,7 +4,6 @@
 
 const FAV_KEY = "mv_favorites_v1";
 const THEME_KEY = "mv_theme_v1";
-const ACADEMY_KEY = "mv_academy_progress_v1";
 const STUDIO_PRESETS_KEY = "mv_studio_presets_v1";
 
 class DataStore {
@@ -22,7 +21,6 @@ class DataStore {
     this._opsDigestCache = null;
     this._byId = new Map();
     this._favorites = this._readFavorites();
-    this._academyProgress = this._readAcademyProgress();
     this._studioPresets = this._readStudioPresets();
     this._userStateListeners = new Set();
     this._activeFetches = 0;
@@ -56,24 +54,6 @@ class DataStore {
   _saveFavorites() {
     try {
       localStorage.setItem(FAV_KEY, JSON.stringify([...this._favorites]));
-    } catch {
-      // Ignore storage quota / private mode errors
-    }
-  }
-
-  _readAcademyProgress() {
-    try {
-      const raw = localStorage.getItem(ACADEMY_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-
-  _saveAcademyProgress() {
-    try {
-      localStorage.setItem(ACADEMY_KEY, JSON.stringify(this._academyProgress));
     } catch {
       // Ignore storage quota / private mode errors
     }
@@ -131,17 +111,6 @@ class DataStore {
     return [...this._favorites];
   }
 
-  getAcademyProgress() {
-    return JSON.parse(JSON.stringify(this._academyProgress));
-  }
-
-  setAcademyProgress(prog) {
-    this._academyProgress = prog && typeof prog === "object" && !Array.isArray(prog) ? prog : {};
-    this._saveAcademyProgress();
-    this._emitUserStateMutation("academy_progress");
-    return this.getAcademyProgress();
-  }
-
   getStudioPresets() {
     return this._studioPresets.map((p) => ({ ...p }));
   }
@@ -165,7 +134,6 @@ class DataStore {
   exportUserStateSnapshot() {
     return {
       favorites: this.getFavorites(),
-      academy_progress: this.getAcademyProgress(),
       studio_presets: this.getStudioPresets(),
       theme: this.getTheme(),
     };
@@ -176,10 +144,6 @@ class DataStore {
     if (Array.isArray(snapshot.favorites)) {
       this._favorites = new Set(snapshot.favorites.filter((x) => typeof x === "string" && x));
       this._saveFavorites();
-    }
-    if (snapshot.academy_progress && typeof snapshot.academy_progress === "object" && !Array.isArray(snapshot.academy_progress)) {
-      this._academyProgress = snapshot.academy_progress;
-      this._saveAcademyProgress();
     }
     if (Array.isArray(snapshot.studio_presets)) {
       this._studioPresets = snapshot.studio_presets.slice(0, 20);
@@ -342,12 +306,17 @@ class DataStore {
 
 export const store = new DataStore();
 
-const VALID_VIEWS = new Set(["pulse", "explorer", "lab", "rates", "global", "studio", "academy"]);
+const VALID_VIEWS = new Set(["pulse", "explorer", "lab", "global", "studio"]);
 
 export function parseRouteState() {
   const params = new URLSearchParams(window.location.search);
   const hashView = (window.location.hash || "").replace(/^#\/?/, "").split("?")[0];
   let view = params.get("view") || hashView || "pulse";
+  let tab = params.get("tab") || "";
+  if (view === "rates") {
+    view = "lab";
+    tab = "cnrates";
+  }
   if (!VALID_VIEWS.has(view)) view = "pulse";
 
   return {
@@ -359,10 +328,9 @@ export function parseRouteState() {
     ctype: params.get("ctype") || "",
     from: params.get("from") || "",
     to: params.get("to") || "",
-    tab: params.get("tab") || "",
+    tab,
     a: params.get("a") || "",
     b: params.get("b") || "",
-    course: params.get("course") || "",
     subtab: params.get("subtab") || "",
     iso3: params.get("iso3") || "",
     prov: params.get("prov") || "",
@@ -373,6 +341,11 @@ export function parseRouteState() {
 export function syncUrlState(patch, replace = true) {
   const cur = parseRouteState();
   const next = { ...cur, ...patch };
+  if (next.view === "rates") {
+    next.view = "lab";
+    next.tab = "cnrates";
+  }
+  if (!VALID_VIEWS.has(next.view)) next.view = "pulse";
   const params = new URLSearchParams();
   params.set("view", next.view);
   if (next.view === "explorer") {
@@ -385,12 +358,9 @@ export function syncUrlState(patch, replace = true) {
     if (next.to) params.set("to", next.to);
   } else if (next.view === "lab") {
     if (next.tab) params.set("tab", next.tab);
+    if (next.tab === "cnrates" && next.subtab && next.subtab !== "policy") params.set("subtab", next.subtab);
     if (next.a) params.set("a", next.a);
     if (next.b) params.set("b", next.b);
-  } else if (next.view === "academy") {
-    if (next.course) params.set("course", next.course);
-  } else if (next.view === "rates") {
-    if (next.subtab && next.subtab !== "policy") params.set("subtab", next.subtab);
   } else if (next.view === "global") {
     if (next.subtab && next.subtab !== "matrix") params.set("subtab", next.subtab);
     if (next.iso3) params.set("iso3", next.iso3);
