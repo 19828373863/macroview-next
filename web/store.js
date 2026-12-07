@@ -6,6 +6,44 @@ const FAV_KEY = "mv_favorites_v1";
 const THEME_KEY = "mv_theme_v1";
 const STUDIO_PRESETS_KEY = "mv_studio_presets_v1";
 
+export const GROUP_ORDER = [
+  "中国宏观",
+  "美国宏观",
+  "国际宏观",
+  "利率与债券",
+  "外汇与大宗",
+  "股市与金融压力",
+];
+
+export const SUB_GROUP_ORDER = {
+  "中国宏观": ["国民核算", "景气与消费", "工业与投资", "物价通胀", "货币与信贷", "外贸与储备", "房地产", "财政与税收"],
+  "美国宏观": ["国民核算", "劳动力市场", "物价通胀", "景气与消费", "工业与外贸", "房地产", "联储与货币信贷", "财政与债务"],
+  "国际宏观": ["物价通胀 (CPI)", "住宅价格 (BIS)", "产出、就业与货币"],
+  "利率与债券": [
+    "中国政策利率与工具",
+    "中国银行间与离岸利率",
+    "中国国债与政金债",
+    "中国存单与信用债",
+    "中国利率利差",
+    "海外央行政策利率",
+    "美债曲线与通胀预期",
+    "海外国债收益率 (10Y)",
+  ],
+  "外汇与大宗": ["主要货币汇率", "亚太与新兴汇率", "实际有效汇率 (REER)", "能源商品", "贵金属与工业金属", "农产品与软商品"],
+  "股市与金融压力": ["中国与港台股指", "欧美与全球股指", "波动率与金融压力", "信用利差与违约"],
+};
+
+export function sortSubGroups(group, subGroups) {
+  const pref = SUB_GROUP_ORDER[group] || [];
+  const rank = new Map(pref.map((s, idx) => [s, idx]));
+  return [...subGroups].sort((a, b) => {
+    const ra = rank.has(a) ? rank.get(a) : 999;
+    const rb = rank.has(b) ? rank.get(b) : 999;
+    if (ra !== rb) return ra - rb;
+    return a.localeCompare(b, "zh-CN");
+  });
+}
+
 class DataStore {
   constructor() {
     this._manifest = null;
@@ -225,12 +263,23 @@ class DataStore {
 
   getGroups() {
     if (!this._manifest) return [];
-    return [...new Set((this._manifest.indicators || []).map((i) => i.group))];
+    const present = new Set((this._manifest.indicators || []).map((i) => i.group).filter(Boolean));
+    const ordered = GROUP_ORDER.filter((g) => present.has(g));
+    for (const g of present) {
+      if (!ordered.includes(g)) ordered.push(g);
+    }
+    return ordered;
   }
 
   getRegions() {
     if (!this._manifest) return [];
-    return [...new Set((this._manifest.indicators || []).map((i) => i.region).filter(Boolean))];
+    const counts = new Map();
+    for (const i of this._manifest.indicators || []) {
+      if (i.region) counts.set(i.region, (counts.get(i.region) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"))
+      .map(([r]) => r);
   }
 
   async loadSeries(id, force = false) {

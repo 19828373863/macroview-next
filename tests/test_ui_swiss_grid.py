@@ -84,7 +84,24 @@ class TestSwissGridUiContract(unittest.TestCase):
         exp_txt = (ROOT_DIR / "web" / "views" / "explorer.js").read_text(encoding="utf-8")
         self.assertIn("mv-toolbar-drawer", exp_txt)
         self.assertIn("mv-rail-acc", exp_txt)
+        self.assertIn("mv-sub-acc", exp_txt)
         self.assertIn("mv-flyout-details", exp_txt)
+        self.assertNotIn("检索 310 项指标", exp_txt)
+
+    def test_manifest_taxonomy_complete_two_level_groups(self):
+        import json
+
+        manifest = json.loads((ROOT_DIR / "data" / "manifest.json").read_text(encoding="utf-8"))
+        allowed_groups = {"中国宏观", "美国宏观", "国际宏观", "利率与债券", "外汇与大宗", "股市与金融压力"}
+        bad_groups = []
+        missing_sub = []
+        for ind in manifest.get("indicators", []):
+            if ind.get("group") not in allowed_groups:
+                bad_groups.append((ind.get("id"), ind.get("group")))
+            if not str(ind.get("sub_group") or "").strip():
+                missing_sub.append(ind.get("id"))
+        self.assertEqual(bad_groups, [], f"Unexpected indicator groups: {bad_groups[:10]}")
+        self.assertEqual(missing_sub, [], f"Indicators missing sub_group: {missing_sub[:10]}")
 
         pulse_txt = (ROOT_DIR / "web" / "views" / "pulse.js").read_text(encoding="utf-8")
         self.assertIn("mv-underline-tabs", pulse_txt)

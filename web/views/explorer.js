@@ -17,7 +17,7 @@ import { exportCanvasPng, renderTimeSeriesChart } from "../charts.js";
 import { icon } from "../icons.js";
 import { renderIndicatorGuideHtml } from "../knowledge.js";
 import { animateStageSwap, bindCollapsibleRail, syncGlidersIn } from "../motion.js";
-import { store, syncUrlState } from "../store.js";
+import { sortSubGroups, store, syncUrlState } from "../store.js";
 
 const MACRO_PRESETS = [
   { key: "cn_us_10y", label: "中美 10Y 利差", id: "cn_10y_yield", cmp: "us_10y_yield", mode: "spread", range: "5Y" },
@@ -105,7 +105,7 @@ export async function mountExplorerView(container, ctx, routeState) {
     sidebarQuery: "",
     sidebarRegion: "ALL",
     onlyImportant: false,
-    collapsedGroups: new Set(),
+    onlyFavorites: false,
     tableMode: "aligned",
     tableDesc: true,
     page: 1,
@@ -299,39 +299,72 @@ export async function mountExplorerView(container, ctx, routeState) {
     if (!host) return;
     const q = state.sidebarQuery.trim().toLowerCase();
     const reg = state.sidebarRegion || "ALL";
-    const isFiltering = Boolean(q) || reg !== "ALL";
+    const isFiltering = Boolean(q) || reg !== "ALL" || state.onlyImportant || state.onlyFavorites;
     const accName = isFiltering ? "" : `name="exp-acc-${host.id || "rail"}"`;
-    const activeGroup = store.getIndicatorMeta(state.id)?.group || groups[0];
+    const activeMeta = store.getIndicatorMeta(state.id);
+    const activeGroup = activeMeta?.group || groups[0];
+    const activeSubGroup = activeMeta?.sub_group || "其他";
     const hasActivePreset = MACRO_PRESETS.some((p) => p.id === state.id && p.cmp === state.cmp && p.mode === state.mode);
 
+    let matchedTotal = 0;
     const groupsHtml = groups
-      .map((g) => {
+      .map((g, gIdx) => {
         const items = indicators.filter((i) => {
           if (i.group !== g) return false;
           if (state.onlyImportant && !i.important) return false;
+          if (state.onlyFavorites && !store.isFavorite(i.id)) return false;
           if (reg !== "ALL" && i.region !== reg) return false;
-          if (q && !`${i.name} ${i.region} ${i.sub_group || ""} ${i.source || ""} ${i.id}`.toLowerCase().includes(q)) return false;
+          if (q && !`${i.name} ${i.region} ${i.group} ${i.sub_group || ""} ${i.source || ""} ${i.id}`.toLowerCase().includes(q)) return false;
           return true;
         });
         if (!items.length) return "";
-        const isOpen = isFiltering ? true : !hasActivePreset && !state.activeCrisis && g === activeGroup;
+        matchedTotal += items.length;
+
+        const bySub = new Map();
+        for (const it of items) {
+          const sg = it.sub_group || "其他";
+          if (!bySub.has(sg)) bySub.set(sg, []);
+          bySub.get(sg).push(it);
+        }
+        const subKeys = sortSubGroups(g, bySub.keys());
+        const isGroupOpen = isFiltering ? true : !hasActivePreset && !state.activeCrisis && g === activeGroup;
+        const subAccName = isFiltering ? "" : `name="exp-sub-${host.id || "rail"}-${gIdx}"`;
+
+        const subGroupsHtml = subKeys
+          .map((sg) => {
+            const subItems = [...bySub.get(sg)].sort((a, b) => Number(Boolean(b.important)) - Number(Boolean(a.important)));
+            const isSubOpen = isFiltering
+              ? true
+              : (g === activeGroup && sg === activeSubGroup) || subKeys.length === 1;
+            return `
+              <details class="mv-sub-acc" ${subAccName} ${isSubOpen ? "open" : ""}>
+                <summary>
+                  <span>${sg}</span>
+                  <span class="mono mv-muted" style="font-size:0.68rem">${subItems.length} <span class="mv-drawer-caret">▾</span></span>
+                </summary>
+                <nav class="mv-vnav">
+                  ${subItems
+                    .map((i) => {
+                      const fav = store.isFavorite(i.id);
+                      return `<button type="button" class="mv-vnav-btn ${i.id === state.id ? "active" : ""}" data-select-id="${i.id}">
+                        <span class="mv-tree-item-name">${fav ? `${icon("starFill", 11)} ` : ""}${i.name}</span>
+                        <span class="num mv-muted" style="font-size:0.74rem">${formatNum(i.latest_value)}</span>
+                      </button>`;
+                    })
+                    .join("")}
+                </nav>
+              </details>
+            `;
+          })
+          .join("");
+
         return `
-          <details class="mv-rail-acc" ${accName} ${isOpen ? "open" : ""}>
+          <details class="mv-rail-acc" ${accName} ${isGroupOpen ? "open" : ""}>
             <summary>
               <span>${g}</span>
               <span class="mono mv-muted" style="font-size:0.7rem">${items.length} <span class="mv-drawer-caret">▾</span></span>
             </summary>
-            <nav class="mv-vnav" style="margin-top:4px">
-              ${items
-                .map((i) => {
-                  const fav = store.isFavorite(i.id);
-                  return `<button type="button" class="mv-vnav-btn ${i.id === state.id ? "active" : ""}" data-select-id="${i.id}">
-                    <span class="mv-tree-item-name">${fav ? `${icon("starFill", 11)} ` : ""}${i.name}</span>
-                    <span class="num mv-muted" style="font-size:0.74rem">${formatNum(i.latest_value)}</span>
-                  </button>`;
-                })
-                .join("")}
-            </nav>
+            <div class="mv-rail-sublist">${subGroupsHtml}</div>
           </details>
         `;
       })
@@ -353,22 +386,36 @@ export async function mountExplorerView(container, ctx, routeState) {
         return `<option value="${r}" ${reg === r ? "selected" : ""}>${r} (${cnt})</option>`;
       }).join("");
 
+    const favCount = store.getFavorites().length;
     host.innerHTML = `
-      <input type="search" class="mv-input" data-side-search placeholder="检索 310 项指标 / 经济体 / 子类… (/)" value="${state.sidebarQuery.replace(/"/g, "&quot;")}" />
+      <input type="search" class="mv-input" data-side-search placeholder="检索 ${indicators.length} 项指标 / 经济体 / 子类… (/)" value="${state.sidebarQuery.replace(/"/g, "&quot;")}" />
       <select class="mv-select" data-side-region aria-label="按经济体筛选" style="width:100%">${regionOpts}</select>
-      <label class="mv-muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 4px">
-        <input type="checkbox" data-side-imp ${state.onlyImportant ? "checked" : ""} /> 仅看核心指标
-      </label>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px">
+        <label class="mv-muted" style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:0.75rem">
+          <input type="checkbox" data-side-imp ${state.onlyImportant ? "checked" : ""} /> 仅核心
+        </label>
+        <label class="mv-muted" style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:0.75rem">
+          <input type="checkbox" data-side-fav ${state.onlyFavorites ? "checked" : ""} /> 仅收藏 (${favCount})
+        </label>
+      </div>
       <div style="display:flex;flex-direction:column;gap:4px">
-        <details class="mv-rail-acc" ${accName} ${!q && hasActivePreset ? "open" : ""}>
+        <div class="mv-rail-section-label">
+          <span>官方指标分类</span>
+          <span>${matchedTotal}/${indicators.length}</span>
+        </div>
+        ${groupsHtml || '<p class="mv-muted" style="padding:8px">无匹配指标</p>'}
+        <div class="mv-rail-section-label mv-rail-section-divider">
+          <span>快捷组合与窗口</span>
+          <span>${MACRO_PRESETS.length + CRISIS_PRESETS.length}</span>
+        </div>
+        <details class="mv-rail-acc" ${accName} ${!isFiltering && hasActivePreset ? "open" : ""}>
           <summary><span>经典利差预设</span><span class="mono mv-muted" style="font-size:0.7rem">${MACRO_PRESETS.length} <span class="mv-drawer-caret">▾</span></span></summary>
           <nav class="mv-vnav" style="margin-top:4px">${presetsHtml}</nav>
         </details>
-        <details class="mv-rail-acc" ${accName} ${!q && state.activeCrisis ? "open" : ""}>
+        <details class="mv-rail-acc" ${accName} ${!isFiltering && state.activeCrisis ? "open" : ""}>
           <summary><span>历史危机复盘</span><span class="mono mv-muted" style="font-size:0.7rem">${CRISIS_PRESETS.length} <span class="mv-drawer-caret">▾</span></span></summary>
           <nav class="mv-vnav" style="margin-top:4px">${crisisHtml}</nav>
         </details>
-        ${groupsHtml || '<p class="mv-muted" style="padding:8px">无匹配指标</p>'}
       </div>
     `;
     requestAnimationFrame(() => syncGlidersIn(host));
@@ -380,12 +427,17 @@ export async function mountExplorerView(container, ctx, routeState) {
   };
 
   const syncCompareDropdown = () => {
-    selCompare.innerHTML =
-      `<option value="">不叠加对比</option>` +
-      indicators
-        .filter((i) => i.id !== state.id)
-        .map((i) => `<option value="${i.id}" ${i.id === state.cmp ? "selected" : ""}>${i.name} (${i.unit})</option>`)
-        .join("");
+    const optGroups = groups
+      .map((g) => {
+        const items = indicators.filter((i) => i.group === g && i.id !== state.id);
+        if (!items.length) return "";
+        const opts = items
+          .map((i) => `<option value="${i.id}" ${i.id === state.cmp ? "selected" : ""}>${i.name} (${i.unit})</option>`)
+          .join("");
+        return `<optgroup label="${g}">${opts}</optgroup>`;
+      })
+      .join("");
+    selCompare.innerHTML = `<option value="">不叠加对比</option>${optGroups}`;
   };
 
   const syncControlsUi = () => {
@@ -786,14 +838,6 @@ export async function mountExplorerView(container, ctx, routeState) {
   const bindSidebarEvents = (host) => {
     if (!host) return;
     host.onclick = (e) => {
-      const grpBtn = e.target.closest("[data-toggle-group]");
-      if (grpBtn) {
-        const g = grpBtn.dataset.toggleGroup;
-        if (state.collapsedGroups.has(g)) state.collapsedGroups.delete(g);
-        else state.collapsedGroups.add(g);
-        renderSidebars();
-        return;
-      }
       const presetBtn = e.target.closest("[data-preset]");
       if (presetBtn) {
         const preset = MACRO_PRESETS.find((p) => p.key === presetBtn.dataset.preset);
@@ -860,6 +904,9 @@ export async function mountExplorerView(container, ctx, routeState) {
     host.onchange = (e) => {
       if (e.target.matches("[data-side-imp]")) {
         state.onlyImportant = e.target.checked;
+        renderSidebars();
+      } else if (e.target.matches("[data-side-fav]")) {
+        state.onlyFavorites = e.target.checked;
         renderSidebars();
       } else if (e.target.matches("[data-side-region]")) {
         state.sidebarRegion = e.target.value || "ALL";

@@ -5,6 +5,7 @@ indicators:
   # ================= 中国宏观（东方财富实测可用，~100ms） =================
   - id: cn_gdp_yoy
     group: 中国宏观
+    sub_group: 国民核算
     region: 中国
     name: 中国 GDP 同比增速
     freq: Q
@@ -21,6 +22,7 @@ indicators:
 
   - id: cn_cpi_yoy
     group: 中国宏观
+    sub_group: 物价通胀
     region: 中国
     name: 中国 CPI 同比
     freq: M
@@ -37,6 +39,7 @@ indicators:
 
   - id: cn_ppi_yoy
     group: 中国宏观
+    sub_group: 物价通胀
     region: 中国
     name: 中国 PPI 同比
     freq: M
@@ -53,6 +56,7 @@ indicators:
 
   - id: cn_pmi_mfg
     group: 中国宏观
+    sub_group: 景气与消费
     region: 中国
     name: 中国官方制造业 PMI
     freq: M
@@ -70,6 +74,7 @@ indicators:
 
   - id: cn_m2_yoy
     group: 中国宏观
+    sub_group: 货币与信贷
     region: 中国
     name: 中国 M2 货币供应同比
     freq: M
@@ -86,6 +91,7 @@ indicators:
 
   - id: cn_fx_reserve
     group: 中国宏观
+    sub_group: 外贸与储备
     region: 中国
     name: 中国外汇储备
     freq: M
@@ -102,6 +108,7 @@ indicators:
 
   - id: cn_retail_yoy
     group: 中国宏观
+    sub_group: 景气与消费
     region: 中国
     name: 社会消费品零售总额同比
     freq: M
@@ -118,6 +125,7 @@ indicators:
 
   - id: cn_ind_yoy
     group: 中国宏观
+    sub_group: 工业与投资
     region: 中国
     name: 规模以上工业增加值同比
     freq: M
@@ -134,6 +142,7 @@ indicators:
 
   - id: cn_export_yoy
     group: 中国宏观
+    sub_group: 外贸与储备
     region: 中国
     name: 中国出口金额同比
     freq: M
@@ -150,6 +159,7 @@ indicators:
 
   - id: cn_lpr_5y
     group: 利率与债券
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国 5 年期以上 LPR
     freq: D
@@ -168,6 +178,7 @@ indicators:
 
   - id: cn_10y_yield
     group: 利率与债券
+    sub_group: 中国国债与政金债
     region: 中国
     name: 中国 10 年期国债收益率
     freq: D
@@ -184,6 +195,7 @@ indicators:
 
   - id: us_10y_yield
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 10 年期国债收益率
     freq: D
@@ -203,6 +215,7 @@ indicators:
 
   - id: us_10y2y_spread
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 10Y-2Y 国债期限利差
     freq: D
@@ -223,7 +236,8 @@ indicators:
 
   # ================= 欧美官方一手接口（免 Key 实测直通） =================
   - id: eu_ecb_rate
-    group: 欧美宏观
+    group: 利率与债券
+    sub_group: 海外央行政策利率
     region: 欧元区
     name: 欧洲央行主要再融资利率
     freq: D
@@ -241,7 +255,8 @@ indicators:
     desc: 欧元区基准政策利率，决定欧元流动性与欧债短端收益率中枢。
 
   - id: us_public_debt
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 财政与债务
     region: 美国
     name: 美国联邦公众持有国债总额
     freq: D
@@ -259,7 +274,8 @@ indicators:
 
   # ================= FRED 核心序列（建议 GitHub Actions 海外节点拉取） =================
   - id: us_cpi_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 物价通胀
     region: 美国
     name: 美国 CPI 同比增速 (SA)
     freq: M
@@ -275,7 +291,8 @@ indicators:
     desc: 美国城市消费者价格指数（季调）按年同比增速，2.0% 为美联储长期通胀目标锚。
 
   - id: us_fed_funds
-    group: 欧美宏观
+    group: 利率与债券
+    sub_group: 海外央行政策利率
     region: 美国
     name: 美国联邦基金有效利率 (EFFR)
     freq: D
@@ -289,7 +306,8 @@ indicators:
     desc: 美元无风险隔夜资金定价基准，全球流动性总阀门。
 
   - id: us_unrate
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 劳动力市场
     region: 美国
     name: 美国失业率 (U-3)
     freq: M
@@ -303,7 +321,8 @@ indicators:
     desc: 美国季调标准失业率，结合萨姆规则监测美国衰退拐点。
 
   - id: us_core_cpi_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 物价通胀
     region: 美国
     name: 美国核心 CPI 同比增速 (SA)
     freq: M
@@ -319,7 +338,8 @@ indicators:
     desc: 剔除食品与能源后的美国核心消费者价格指数同比增速，2.0% 为美联储通胀锚。
 
   - id: us_payems_chg
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 劳动力市场
     region: 美国
     name: 美国非农就业人数月度变动
     freq: M
@@ -335,7 +355,8 @@ indicators:
     desc: 美国季调非农就业总人数月度环比变动（千人），衡量美国劳动力市场景气度。
 
   - id: us_wti_crude
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 能源商品
     region: 全球
     name: WTI 原油现货价格
     freq: D
@@ -349,7 +370,8 @@ indicators:
     desc: 西德克萨斯中质原油（WTI）日度现货价格，全球能源通胀与大宗商品定价核心。
 
   - id: us_usdcny
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 中国
     name: 美元兑人民币即期汇率
     freq: D
@@ -370,6 +392,7 @@ indicators:
   # ================= 新增中国核心宏观与利率（东方财富已实测核验） =================
   - id: cn_pmi_nonmfg
     group: 中国宏观
+    sub_group: 景气与消费
     region: 中国
     name: 中国官方非制造业 PMI
     freq: M
@@ -387,6 +410,7 @@ indicators:
 
   - id: cn_m1_yoy
     group: 中国宏观
+    sub_group: 货币与信贷
     region: 中国
     name: 中国 M1 货币供应同比
     freq: M
@@ -403,6 +427,7 @@ indicators:
 
   - id: cn_rmb_loan
     group: 中国宏观
+    sub_group: 货币与信贷
     region: 中国
     name: 中国新增人民币贷款
     freq: M
@@ -419,6 +444,7 @@ indicators:
 
   - id: cn_fai_yoy
     group: 中国宏观
+    sub_group: 工业与投资
     region: 中国
     name: 城镇固定资产投资累计同比
     freq: M
@@ -435,6 +461,7 @@ indicators:
 
   - id: cn_trade_balance
     group: 中国宏观
+    sub_group: 外贸与储备
     region: 中国
     name: 中国当月贸易差额
     freq: M
@@ -454,6 +481,7 @@ indicators:
 
   - id: cn_gold_reserve
     group: 中国宏观
+    sub_group: 外贸与储备
     region: 中国
     name: 中国官方黄金储备
     freq: M
@@ -470,6 +498,7 @@ indicators:
 
   - id: cn_lpr_1y
     group: 利率与债券
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国 1 年期 LPR
     freq: D
@@ -488,6 +517,7 @@ indicators:
 
   - id: cn_2y_yield
     group: 利率与债券
+    sub_group: 中国国债与政金债
     region: 中国
     name: 中国 2 年期国债收益率
     freq: D
@@ -504,6 +534,7 @@ indicators:
 
   - id: cn_shibor_on
     group: 利率与债券
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: SHIBOR 隔夜拆借利率
     freq: D
@@ -521,7 +552,8 @@ indicators:
 
   # ================= 新增欧元区官方汇率（ECB via DBnomics） =================
   - id: eu_eurusd
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 欧元区
     name: 欧元兑美元参考汇率
     freq: D
@@ -537,7 +569,8 @@ indicators:
     desc: 欧洲央行官方日度欧元兑美元汇率，衡量欧美货币政策分化与美元强弱。
 
   - id: eu_eurcny
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 欧元区
     name: 欧元兑人民币参考汇率
     freq: D
@@ -556,6 +589,7 @@ indicators:
   # ================= Milestone 5 扩充：美债全期限、TIPS、通胀预期与日英央行 (17项，总计50项) =================
   - id: us_2y_yield
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 2 年期国债收益率
     freq: D
@@ -570,6 +604,7 @@ indicators:
 
   - id: us_30y_yield
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 30 年期国债收益率
     freq: D
@@ -584,6 +619,7 @@ indicators:
 
   - id: us_real_10y_tips
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 10 年期 TIPS 实际利率
     freq: D
@@ -599,6 +635,7 @@ indicators:
 
   - id: us_breakeven_10y
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 10 年期盈亏平衡通胀预期
     freq: D
@@ -614,6 +651,7 @@ indicators:
 
   - id: jp_policy_rate
     group: 利率与债券
+    sub_group: 海外央行政策利率
     region: 日本
     name: 日本央行政策基准利率
     freq: M
@@ -629,6 +667,7 @@ indicators:
 
   - id: jp_10y_yield
     group: 利率与债券
+    sub_group: 海外国债收益率 (10Y)
     region: 日本
     name: 日本 10 年期国债收益率
     freq: M
@@ -643,6 +682,7 @@ indicators:
 
   - id: uk_boe_rate
     group: 利率与债券
+    sub_group: 海外央行政策利率
     region: 英国
     name: 英国央行 SONIA 基准利率
     freq: D
@@ -656,7 +696,8 @@ indicators:
     desc: 英镑隔夜平均指数利率，紧密锚定英国央行货币政策利率，反映英国紧缩/宽松周期。
 
   - id: us_m2_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美国 M2 货币供应同比
     freq: M
@@ -672,7 +713,8 @@ indicators:
     desc: 美国广义货币供应量按年同比增速，与中国 M2 对照可追踪中美 G2 全球流动性周期。
 
   - id: us_umcsent
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 景气与消费
     region: 美国
     name: 美国密歇根消费者信心指数
     freq: M
@@ -686,7 +728,8 @@ indicators:
     desc: 美国居民对财务状况、通胀感受与耐用品消费意愿的经典月度情绪调查指数。
 
   - id: us_houst
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 房地产
     region: 美国
     name: 美国新屋开工年化总数
     freq: M
@@ -700,7 +743,8 @@ indicators:
     desc: 对按揭利率最为敏感的美国实体周期领先指标，历史上多次早于非农反映衰退与复苏拐点。
 
   - id: us_dxy_broad
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 全球
     name: 美元广义贸易加权指数
     freq: D
@@ -714,7 +758,8 @@ indicators:
     desc: 美联储编制的美元对一篮子主要及新兴市场贸易伙伴的广义名义汇率指数，反映全球美元松紧。
 
   - id: us_usdjpy
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 日本
     name: 美元兑日元即期汇率
     freq: D
@@ -728,7 +773,8 @@ indicators:
     desc: 反映美日利差与全球套息交易（Carry Trade）冷暖的核心亚洲汇率风向标。
 
   - id: global_copper
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: 全球铜价（铜博士）
     freq: M
@@ -742,7 +788,8 @@ indicators:
     desc: 伦敦金属交易所月度精炼铜均价，因广泛用于电力与制造业而被称为「铜博士」，领先反映全球工业周期。
 
   - id: us_vix
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 波动率与金融压力
     region: 全球
     name: CBOE VIX 股市恐慌指数
     freq: D
@@ -757,7 +804,8 @@ indicators:
     desc: 衡量标普 500 指数未来 30 天隐含波动率，低于 15 偏乐观、突破 30 通常标志全球避险冲击。
 
   - id: us_hy_oas
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 信用利差与违约
     region: 美国
     name: 美国高收益债信用利差 (HY OAS)
     freq: D
@@ -772,7 +820,8 @@ indicators:
     desc: 美国垃圾债相对同期限国债的期权调整利差，是华尔街监测企业违约风险与流动性危机的头号温度计。
 
   - id: us_sp500
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 美国
     name: 标普 500 指数 (S&P 500)
     freq: D
@@ -787,6 +836,7 @@ indicators:
 
   - id: cn_house_sh
     group: 中国宏观
+    sub_group: 房地产
     region: 中国
     name: 上海二手住宅价格同比指数
     freq: M
@@ -806,6 +856,7 @@ indicators:
   # ================= Milestone 6 新增 22 项全球宏观深度指标（总计 72 项） =================
   - id: cn_tax_yoy
     group: 中国宏观
+    sub_group: 财政与税收
     region: 中国
     name: 中国全国税收收入同比
     freq: Q
@@ -823,6 +874,7 @@ indicators:
 
   - id: cn_m0_yoy
     group: 中国宏观
+    sub_group: 货币与信贷
     region: 中国
     name: 中国 M0 流通中现金同比
     freq: M
@@ -839,6 +891,7 @@ indicators:
 
   - id: cn_house_bj
     group: 中国宏观
+    sub_group: 房地产
     region: 中国
     name: 北京二手住宅价格同比指数
     freq: M
@@ -856,7 +909,8 @@ indicators:
     desc: 国家统计局 70 城北京二手住宅价格同比指数（上年同月=100），与上海构成一线楼市双锚。
 
   - id: us_core_pce_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 物价通胀
     region: 美国
     name: 美国核心 PCE 物价同比
     freq: M
@@ -872,7 +926,8 @@ indicators:
     desc: 美联储法定 2.0% 通胀目标锚定口径，剔除食品与能源并涵盖替代效应。
 
   - id: us_fed_assets
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美联储总资产负债表 (WALCL)
     freq: W
@@ -887,7 +942,8 @@ indicators:
     desc: 美联储每周资产负债表总规模（万亿美元），直观追踪 QE 扩表与 QT 缩表流动性周期。
 
   - id: us_initial_claims
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 劳动力市场
     region: 美国
     name: 美国当周初请失业金人数
     freq: W
@@ -902,7 +958,8 @@ indicators:
     desc: 美国每周首次申领失业金人数（千人），全球最高频灵敏的美国劳动力市场预警雷达。
 
   - id: us_indpro_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 工业与外贸
     region: 美国
     name: 美国工业产出同比
     freq: M
@@ -918,7 +975,8 @@ indicators:
     desc: 美国制造业、采矿业与公用事业实际产出同比增速，历史纵深跨越 1919 年逾百年。
 
   - id: us_retail_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 景气与消费
     region: 美国
     name: 美国零售销售同比
     freq: M
@@ -934,7 +992,8 @@ indicators:
     desc: 美国零售与餐饮名义销售额同比增速，检验占美国 GDP 近七成的居民消费韧性。
 
   - id: us_saving_rate
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 景气与消费
     region: 美国
     name: 美国居民个人储蓄率
     freq: M
@@ -948,7 +1007,8 @@ indicators:
     desc: 美国家庭个人储蓄占可支配收入比重，衡量居民消费缓冲垫与透支风险。
 
   - id: us_deficit_gdp
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 财政与债务
     region: 美国
     name: 美国联邦财政盈余/赤字占 GDP
     freq: Y
@@ -963,7 +1023,8 @@ indicators:
     desc: 美国联邦财年财政盈余/赤字占 GDP 比重（负值为赤字），刻画财政扩张烈度与债务可持续性。
 
   - id: eu_cpi_yoy
-    group: 欧美宏观
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 欧元区
     name: 欧元区调和 CPI 同比 (HICP)
     freq: M
@@ -979,7 +1040,8 @@ indicators:
     desc: 欧元区统一口径调和通胀同比增速，欧洲央行 2.0% 物价稳定法定单一锚。
 
   - id: jp_unrate
-    group: 欧美宏观
+    group: 国际宏观
+    sub_group: 产出、就业与货币
     region: 日本
     name: 日本标准失业率
     freq: M
@@ -994,6 +1056,7 @@ indicators:
 
   - id: us_10y3m_spread
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 10Y-3M 国债期限利差
     freq: D
@@ -1009,6 +1072,7 @@ indicators:
 
   - id: us_mortgage_30y
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 30 年期固定房贷利率
     freq: W
@@ -1022,7 +1086,8 @@ indicators:
     desc: 房地美周度 30 年期固定抵押贷款平均利率，决定美国地产交易量与居民购房负担。
 
   - id: us_baa_spread
-    group: 利率与债券
+    group: 股市与金融压力
+    sub_group: 信用利差与违约
     region: 美国
     name: 穆迪 Baa 企业债信用利差 (73年)
     freq: M
@@ -1037,6 +1102,7 @@ indicators:
 
   - id: de_10y_yield
     group: 利率与债券
+    sub_group: 海外国债收益率 (10Y)
     region: 欧元区
     name: 德国 10 年期国债收益率
     freq: M
@@ -1051,6 +1117,7 @@ indicators:
 
   - id: uk_10y_yield
     group: 利率与债券
+    sub_group: 海外国债收益率 (10Y)
     region: 英国
     name: 英国 10 年期国债收益率
     freq: M
@@ -1064,7 +1131,8 @@ indicators:
     desc: 英国 10 年期金边国债（Gilt）收益率，反映英国财政纪律与英镑长期利率中枢。
 
   - id: global_brent
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 能源商品
     region: 全球
     name: 布伦特原油现货价格
     freq: D
@@ -1078,7 +1146,8 @@ indicators:
     desc: 全球国际原油贸易定价基准，灵敏反映中东地缘风险与亚欧输入性通胀。
 
   - id: global_aluminum
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: 全球原铝现货价格
     freq: M
@@ -1092,7 +1161,8 @@ indicators:
     desc: LME 全球基准原铝现货价，紧密关联绿色能源、轻量化制造与全球电力成本。
 
   - id: us_nfci
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 波动率与金融压力
     region: 美国
     name: 芝加哥联储全国金融状况指数 (NFCI)
     freq: W
@@ -1107,7 +1177,8 @@ indicators:
     desc: 综合逾百项金融指标的周频指数：负值代表金融条件宽松，正值代表金融条件紧缩。
 
   - id: us_stl_stress
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 波动率与金融压力
     region: 美国
     name: 圣路易斯联储金融压力指数 (STLFSI4)
     freq: W
@@ -1122,7 +1193,8 @@ indicators:
     desc: 由 18 项利率与波动率合成的周频压力指数，0 为常态均值，正值上升警示金融动荡。
 
   - id: us_nasdaq
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 美国
     name: 纳斯达克综合指数 (NASDAQ)
     freq: D
@@ -1139,6 +1211,7 @@ indicators:
   # --- 中国宏观 (+3 -> 22) ---
   - id: cn_import_yoy
     group: 中国宏观
+    sub_group: 外贸与储备
     region: 中国
     name: 中国进口金额同比
     freq: M
@@ -1156,6 +1229,7 @@ indicators:
 
   - id: cn_house_sz
     group: 中国宏观
+    sub_group: 房地产
     region: 中国
     name: 深圳二手住宅价格同比
     freq: M
@@ -1174,6 +1248,7 @@ indicators:
 
   - id: cn_house_gz
     group: 中国宏观
+    sub_group: 房地产
     region: 中国
     name: 广州二手住宅价格同比
     freq: M
@@ -1192,7 +1267,8 @@ indicators:
 
   # --- 欧美宏观 (+9 -> 28) ---
   - id: us_tga
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美国财政部一般账户 TGA
     freq: W
@@ -1207,7 +1283,8 @@ indicators:
     desc: 美国财政部在美联储的现金活期账户余额（万亿美元），TGA 上升抽水市场流动性、下降释放流动性。
 
   - id: us_on_rrp
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美联储隔夜逆回购 ON RRP
     freq: D
@@ -1222,7 +1299,8 @@ indicators:
     desc: 货币市场基金存放在美联储的隔夜逆回购余额（万亿美元），是观察美元超额流动性蓄水池耗尽的核心指标。
 
   - id: us_bank_reserves
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 商业银行在联储准备金余额
     freq: W
@@ -1238,7 +1316,8 @@ indicators:
     desc: 美国存款机构在美联储的准备金余额（万亿美元），3.0 万亿美元附近被华尔街视为充足准备金警戒下限。
 
   - id: us_pce_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 物价通胀
     region: 美国
     name: 美国总体 PCE 物价同比
     freq: M
@@ -1254,7 +1333,8 @@ indicators:
     desc: 美国个人消费支出总体物价指数同比增速，包含食品能源，与核心 PCE 共同刻画美国通胀全貌。
 
   - id: us_jolts_openings
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 劳动力市场
     region: 美国
     name: 美国 JOLTS 非农职位空缺
     freq: M
@@ -1268,7 +1348,8 @@ indicators:
     desc: 美国企业当月末未填补职位空缺总数（千人），鲍威尔重点盯防的劳动力市场供需失衡温度计。
 
   - id: us_case_shiller_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 房地产
     region: 美国
     name: 美国 Case-Shiller 房价同比
     freq: M
@@ -1284,7 +1365,8 @@ indicators:
     desc: 标普凯斯-席勒全美房价指数同比增速，领先美国 CPI 房租分项（OER）约 12–15 个月。
 
   - id: us_permits
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 房地产
     region: 美国
     name: 美国新屋营建许可
     freq: M
@@ -1298,7 +1380,8 @@ indicators:
     desc: 美国私人新建住宅获批营建许可折年数（千套），比新屋开工更早一环且受天气扰动更小。
 
   - id: us_cap_util
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 工业与外贸
     region: 美国
     name: 美国工业产能利用率
     freq: M
@@ -1313,7 +1396,8 @@ indicators:
     desc: 美国制造业、采矿业与公用事业实际产出占潜在产能比重，突破 80% 往往预示产能瓶颈与通胀压力。
 
   - id: us_corp_profits_yoy
-    group: 欧美宏观
+    group: 美国宏观
+    sub_group: 国民核算
     region: 美国
     name: 美国企业税后利润同比
     freq: Q
@@ -1331,6 +1415,7 @@ indicators:
   # --- 利率与债券 (+2 -> 21) ---
   - id: us_sofr
     group: 利率与债券
+    sub_group: 海外央行政策利率
     region: 美国
     name: 美国有担保隔夜融资利率 SOFR
     freq: D
@@ -1345,6 +1430,7 @@ indicators:
 
   - id: us_5y5y_infl
     group: 利率与债券
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 5Y5Y 远期通胀预期
     freq: D
@@ -1360,7 +1446,8 @@ indicators:
 
   # --- 大宗与汇率 (+11 -> 20) ---
   - id: global_natgas
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 能源商品
     region: 全球
     name: Henry Hub 天然气现货价
     freq: D
@@ -1374,7 +1461,8 @@ indicators:
     desc: 北美亨利港天然气日度现货价，牵动全球 LNG 贸易、化肥化工成本与北美发电电价。
 
   - id: global_iron_ore
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: 全球铁矿石价格
     freq: M
@@ -1388,7 +1476,8 @@ indicators:
     desc: 国际基准铁矿石月度均价，与中国地产开工、基建实物工作量及钢铁产量高度绑定。
 
   - id: global_wheat
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 农产品与软商品
     region: 全球
     name: 全球小麦价格
     freq: M
@@ -1402,7 +1491,8 @@ indicators:
     desc: 国际基准小麦月度现货价，监测全球粮食安全、极端气候与新兴市场食品通胀压力。
 
   - id: global_nickel
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: 全球精炼镍价格
     freq: M
@@ -1416,7 +1506,8 @@ indicators:
     desc: LME 全球基准精炼镍价，紧密关联不锈钢制造与新能源汽车三元锂电池产业链。
 
   - id: fx_gbpusd
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 英国
     name: 英镑兑美元 GBP/USD
     freq: D
@@ -1430,7 +1521,8 @@ indicators:
     desc: 1 英镑兑换美元汇率（数值上升=英镑升值），反映英美利差与英国财政信用。
 
   - id: fx_usdkrw
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 韩国
     name: 美元兑韩元 USD/KRW
     freq: D
@@ -1444,7 +1536,8 @@ indicators:
     desc: 1 美元兑换韩元汇率，因韩国深度嵌入全球半导体与出口周期，被称为亚洲贸易“金丝雀汇率”。
 
   - id: fx_usdinr
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 印度
     name: 美元兑印度卢比 USD/INR
     freq: D
@@ -1458,7 +1551,8 @@ indicators:
     desc: 1 美元兑换印度卢比汇率，反映南亚最大新兴市场资本流入、油价输入与经常项目平衡。
 
   - id: fx_usdmxn
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 墨西哥
     name: 美元兑墨西哥比索 USD/MXN
     freq: D
@@ -1472,7 +1566,8 @@ indicators:
     desc: 1 美元兑换墨西哥比索汇率，是北美近岸外包（Nearshoring）与高息套息交易的旗舰新兴市场货币。
 
   - id: fx_usdbrl
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 巴西
     name: 美元兑巴西雷亚尔 USD/BRL
     freq: D
@@ -1486,7 +1581,8 @@ indicators:
     desc: 1 美元兑换巴西雷亚尔汇率，受铁矿石/大豆大宗周期与拉美高利率政策驱动。
 
   - id: fx_usdcad
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 加拿大
     name: 美元兑加元 USD/CAD
     freq: D
@@ -1500,7 +1596,8 @@ indicators:
     desc: 1 美元兑换加元汇率，经典石油商品货币，与 WTI 原油价格及美加利差高度联动。
 
   - id: fx_audusd
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 澳大利亚
     name: 澳元兑美元 AUD/USD
     freq: D
@@ -1515,7 +1612,8 @@ indicators:
 
   # --- 金融与风险 (+3 -> 9) ---
   - id: us_ig_oas
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 信用利差与违约
     region: 美国
     name: 美国投资级企业债利差 IG OAS
     freq: D
@@ -1530,7 +1628,8 @@ indicators:
     desc: 美国投资级（优质大企业）债券相对同期美债利差，与高收益债 HY OAS 共同构成完整企业信用谱系。
 
   - id: us_cc_delinq
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 信用利差与违约
     region: 美国
     name: 美国信用卡违约率
     freq: Q
@@ -1545,7 +1644,8 @@ indicators:
     desc: 美国商业银行信用卡贷款逾期 30 天以上违约率（季调 %），精准监测中低收入美国家庭现金流压力。
 
   - id: us_gvz
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 波动率与金融压力
     region: 全球
     name: CBOE 黄金波动率指数 GVZ
     freq: D
@@ -1562,7 +1662,8 @@ indicators:
   # ================= 第四批扩充（全球核心股市、现货贵金属、中国超长债与消费财政，100 -> 112） =================
   # --- 全球/中国核心股市 (+5 -> 金融与风险 14) ---
   - id: cn_csi300
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国
     name: 沪深 300 指数
     freq: D
@@ -1577,7 +1678,8 @@ indicators:
     desc: A 股沪深两市最具代表性的 300 只大盘蓝筹股综合指数，与中债 10Y 收益率对照可观测中国股债跷跷板与风险溢价。
 
   - id: hk_hsi
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 香港
     name: 恒生指数
     freq: D
@@ -1592,7 +1694,8 @@ indicators:
     desc: 香港股市与离岸中国资产核心基准，同时受中国盈利周期与美联储美元流动性双重定价。
 
   - id: hk_hstech
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 香港
     name: 恒生科技指数
     freq: D
@@ -1607,7 +1710,8 @@ indicators:
     desc: 追踪港股前 30 大科技与互联网龙头，对全球无风险利率与离岸风险偏好变化高度敏感。
 
   - id: jp_nikkei225
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 日本
     name: 日经 225 指数
     freq: D
@@ -1622,7 +1726,8 @@ indicators:
     desc: 日本东京证券交易所核心蓝筹股指，是观察日元汇率、套息交易与日央行货币正常化的关键权益映射。
 
   - id: eu_dax
-    group: 金融与风险
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 欧元区
     name: 德国 DAX 30 指数
     freq: D
@@ -1638,7 +1743,8 @@ indicators:
 
   # --- 现货贵金属与市场美元 (+3 -> 大宗与汇率 23) ---
   - id: global_gold
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: 伦敦现货黄金 (XAU/USD)
     freq: D
@@ -1657,7 +1763,8 @@ indicators:
     desc: 国际现货黄金美元计价基准（美元/盎司），与美债 10Y TIPS 实际利率及全球央行购金周期共同定价。
 
   - id: global_silver
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: 伦敦现货白银 (XAG/USD)
     freq: D
@@ -1676,7 +1783,8 @@ indicators:
     desc: 国际现货白银美元报价，兼具工业制造（光伏/电子）与贵金属金融属性，与黄金共同构成金银比周期。
 
   - id: us_dxy_ice
-    group: 大宗与汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 全球
     name: ICE 美元指数 (DXY)
     freq: D
@@ -1694,6 +1802,7 @@ indicators:
   # --- 中国超长债与期限利差 (+2 -> 利率与债券 23) ---
   - id: cn_30y_yield
     group: 利率与债券
+    sub_group: 中国国债与政金债
     region: 中国
     name: 中国 30 年期国债收益率
     freq: D
@@ -1710,6 +1819,7 @@ indicators:
 
   - id: cn_10y2y_spread
     group: 利率与债券
+    sub_group: 中国利率利差
     region: 中国
     name: 中国 10Y-2Y 国债期限利差
     freq: D
@@ -1728,6 +1838,7 @@ indicators:
   # --- 中国消费信心与财政收入 (+2 -> 中国宏观 24) ---
   - id: cn_consumer_conf
     group: 中国宏观
+    sub_group: 景气与消费
     region: 中国
     name: 中国消费者信心指数
     freq: M
@@ -1745,6 +1856,7 @@ indicators:
 
   - id: cn_fiscal_rev_yoy
     group: 中国宏观
+    sub_group: 财政与税收
     region: 中国
     name: 中国全国财政收入累计同比
     freq: M
@@ -2195,7 +2307,7 @@ indicators:
 
   - id: cn_rrr_large
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国大型金融机构存款准备金率
     freq: M
@@ -2215,7 +2327,7 @@ indicators:
 
   - id: cn_rrr_small
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国中小金融机构存款准备金率
     freq: M
@@ -2235,7 +2347,7 @@ indicators:
 
   - id: cn_5y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: 中国 5 年期国债收益率
     freq: D
@@ -2253,7 +2365,7 @@ indicators:
 
   - id: cn_shibor_1w
     group: 利率与债券
-    sub_group: 银行间拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "SHIBOR 1 周 (1W) 拆借利率"
     freq: D
@@ -2272,7 +2384,7 @@ indicators:
 
   - id: cn_shibor_1m
     group: 利率与债券
-    sub_group: 银行间拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "SHIBOR 1 月 (1M) 拆借利率"
     freq: D
@@ -2291,7 +2403,7 @@ indicators:
 
   - id: cn_shibor_3m
     group: 利率与债券
-    sub_group: 银行间拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "SHIBOR 3 月 (3M) 拆借利率"
     freq: D
@@ -2310,7 +2422,7 @@ indicators:
 
   - id: cn_shibor_1y
     group: 利率与债券
-    sub_group: 银行间拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "SHIBOR 1 年 (1Y) 拆借利率"
     freq: D
@@ -2404,7 +2516,7 @@ indicators:
     desc: 国家统计局 70 大中城市住宅销售价格统计中深圳新建商品住宅同比指数（上年同月=100）。
 
   - id: us_gdp_real_qoq
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 国民核算
     region: 美国
     name: 美国 实际 GDP 季调环比折年率
@@ -2420,7 +2532,7 @@ indicators:
     desc: "美国经济分析局 (BEA) 实际国内生产总值季调环比折年率。"
 
   - id: us_gdp_real_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 国民核算
     region: 美国
     name: 美国 实际 GDP 同比增速
@@ -2437,7 +2549,7 @@ indicators:
     desc: 美国链式 2017 年美元实际国内生产总值同比变动百分比。
 
   - id: us_gdp_nom_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 国民核算
     region: 美国
     name: 美国 名义 GDP 同比增速
@@ -2454,7 +2566,7 @@ indicators:
     desc: 美国现价名义国内生产总值同比变动百分比。
 
   - id: us_pce_real_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 景气与消费
     region: 美国
     name: 美国 实际个人消费支出同比
@@ -2471,7 +2583,7 @@ indicators:
     desc: "美国链式 2017 年美元实际个人消费支出 (Real PCE) 同比增速。"
 
   - id: us_pdi_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 景气与消费
     region: 美国
     name: 美国 实际个人可支配收入同比
@@ -2488,8 +2600,8 @@ indicators:
     desc: "美国实际个人可支配收入 (Real DPI) 月度同比增速。"
 
   - id: us_trade_bal
-    group: 欧美宏观
-    sub_group: 外贸与储备
+    group: 美国宏观
+    sub_group: 工业与外贸
     region: 美国
     name: 美国 商品与服务贸易差额
     freq: M
@@ -2504,7 +2616,7 @@ indicators:
     desc: 美国月度商品与服务国际贸易净差额（季调，百万美元）。
 
   - id: us_ppi_all_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 美国 PPI 全部商品同比
@@ -2521,7 +2633,7 @@ indicators:
     desc: 美国劳工统计局生产者物价指数（全部商品口径）同比变动百分比。
 
   - id: us_ppi_final_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 美国 最终需求 PPI 同比
@@ -2538,7 +2650,7 @@ indicators:
     desc: "美国最终需求生产者物价指数 (Final Demand PPI) 同比变动百分比。"
 
   - id: us_cpi_shelter_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 美国 CPI 居住分项同比
@@ -2555,7 +2667,7 @@ indicators:
     desc: "美国城市 CPI 居住 (Shelter) 分项季调同比变动百分比。"
 
   - id: us_cpi_rent_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 美国 CPI 主要居所租金同比
@@ -2572,7 +2684,7 @@ indicators:
     desc: "美国城市 CPI 主要居所租金 (Rent of Primary Residence) 同比变动。"
 
   - id: us_cpi_food_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 美国 CPI 食品分项同比
@@ -2589,7 +2701,7 @@ indicators:
     desc: 美国城市 CPI 食品分项季调同比变动百分比。
 
   - id: us_cpi_energy_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 美国 CPI 能源分项同比
@@ -2606,7 +2718,7 @@ indicators:
     desc: 美国城市 CPI 能源分项季调同比变动百分比。
 
   - id: us_cpi_services_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 美国 CPI 服务分项同比
@@ -2623,7 +2735,7 @@ indicators:
     desc: "美国城市 CPI 服务 (Services) 分项季调同比变动百分比。"
 
   - id: us_mich_infl_1y
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 物价通胀
     region: 美国
     name: 密歇根大学 1 年期通胀预期
@@ -2640,7 +2752,7 @@ indicators:
 
   - id: us_breakeven_5y
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 5 年期盈亏平衡通胀预期
     freq: D
@@ -2655,7 +2767,7 @@ indicators:
     desc: 美国 5 年期名义国债与 5 年期 TIPS 收益率之差。
 
   - id: us_u6_rate
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 劳动力市场
     region: 美国
     name: "美国 广义失业率 (U-6)"
@@ -2671,7 +2783,7 @@ indicators:
     desc: 美国总失业人口加上边缘劳动力与因经济原因兼职人口占广义劳动力比率。
 
   - id: us_lfpr
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 劳动力市场
     region: 美国
     name: 美国 劳动力参与率
@@ -2687,7 +2799,7 @@ indicators:
     desc: 美国 16 岁及以上平民劳动力占非机构化成年人口比率（季调）。
 
   - id: us_prime_epop
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 劳动力市场
     region: 美国
     name: 美国 25-54 岁就业人口比
@@ -2703,7 +2815,7 @@ indicators:
     desc: 美国 25–54 岁核心劳动年龄段就业人数占该年龄段总人口比例。
 
   - id: us_ahe_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 劳动力市场
     region: 美国
     name: 美国 非农私营平均时薪同比
@@ -2720,7 +2832,7 @@ indicators:
     desc: 美国全部非农私营部门员工平均时薪同比变动百分比。
 
   - id: us_cont_claims
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 劳动力市场
     region: 美国
     name: 美国 当周续请失业金人数
@@ -2736,7 +2848,7 @@ indicators:
     desc: 美国持续领取失业保险救济人数（季调周频）。
 
   - id: us_jolts_quits
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 劳动力市场
     region: 美国
     name: 美国 JOLTS 自愿离职率
@@ -2752,7 +2864,7 @@ indicators:
     desc: 美国非农岗位月度主动离职人数占总就业人数百分比（季调）。
 
   - id: us_jolts_hires
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 劳动力市场
     region: 美国
     name: 美国 JOLTS 招聘率
@@ -2768,8 +2880,8 @@ indicators:
     desc: 美国非农岗位月度新招聘人数占总就业人数百分比（季调）。
 
   - id: us_durable_orders_yoy
-    group: 欧美宏观
-    sub_group: 工业与投资
+    group: 美国宏观
+    sub_group: 工业与外贸
     region: 美国
     name: 美国 耐用品新订单同比
     freq: M
@@ -2785,8 +2897,8 @@ indicators:
     desc: 美国制造业耐用品新订单总额季调同比变动百分比。
 
   - id: us_core_capex_yoy
-    group: 欧美宏观
-    sub_group: 工业与投资
+    group: 美国宏观
+    sub_group: 工业与外贸
     region: 美国
     name: 美国 核心资本品新订单同比
     freq: M
@@ -2802,7 +2914,7 @@ indicators:
     desc: 美国非国防不含飞机资本品新订单季调同比变动百分比。
 
   - id: us_new_home_sales
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 房地产
     region: 美国
     name: 美国 新建独栋住宅销售年化
@@ -2818,7 +2930,7 @@ indicators:
     desc: 美国新建独栋住宅销售折年总数（季调，千套）。
 
   - id: us_home_price_fhfa_yoy
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 房地产
     region: 美国
     name: 美国 FHFA 全美房价指数同比
@@ -2835,8 +2947,8 @@ indicators:
     desc: 美国联邦住房金融局全美住宅价格指数季度同比变动百分比。
 
   - id: us_tdsp
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: "美国 家庭债务偿付比率 (TDSP)"
     freq: Q
@@ -2853,8 +2965,8 @@ indicators:
     desc: 美国家庭部门本息偿付总额占个人可支配收入百分比（季度）。
 
   - id: us_consumer_credit_yoy
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美国 消费信贷余额同比
     freq: M
@@ -2870,8 +2982,8 @@ indicators:
     desc: 美国居民循环与非循环消费信贷总余额同比变动百分比。
 
   - id: us_ci_loans_yoy
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美国 商业银行工商业贷款同比
     freq: M
@@ -2887,8 +2999,8 @@ indicators:
     desc: "美国全部商业银行工商业贷款 (C&I Loans) 余额同比变动百分比。"
 
   - id: us_bank_deposits_yoy
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美国 商业银行总存款同比
     freq: W
@@ -2904,8 +3016,8 @@ indicators:
     desc: 美国全部商业银行存款总额同比变动百分比。
 
   - id: us_m1_yoy
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美国 M1 狭义货币供应同比
     freq: M
@@ -2921,8 +3033,8 @@ indicators:
     desc: 美国狭义货币供应量 M1 季调同比变动百分比（含 2020 年口径变更）。
 
   - id: us_m2_velocity
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 美国宏观
+    sub_group: 联储与货币信贷
     region: 美国
     name: 美国 M2 货币流通速度
     freq: Q
@@ -2938,7 +3050,7 @@ indicators:
 
   - id: us_1m_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 1 个月期国债收益率
     freq: D
@@ -2954,7 +3066,7 @@ indicators:
 
   - id: us_3m_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 3 个月期国债收益率
     freq: D
@@ -2970,7 +3082,7 @@ indicators:
 
   - id: us_6m_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 6 个月期国债收益率
     freq: D
@@ -2986,7 +3098,7 @@ indicators:
 
   - id: us_1y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 1 年期国债收益率
     freq: D
@@ -3002,7 +3114,7 @@ indicators:
 
   - id: us_3y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 3 年期国债收益率
     freq: D
@@ -3018,7 +3130,7 @@ indicators:
 
   - id: us_5y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 5 年期国债收益率
     freq: D
@@ -3034,7 +3146,7 @@ indicators:
 
   - id: us_7y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 7 年期国债收益率
     freq: D
@@ -3050,7 +3162,7 @@ indicators:
 
   - id: us_20y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 20 年期国债收益率
     freq: D
@@ -3066,7 +3178,7 @@ indicators:
 
   - id: us_real_5y_tips
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 5 年期 TIPS 实际利率
     freq: D
@@ -3082,7 +3194,7 @@ indicators:
 
   - id: us_real_20y_tips
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 20 年期 TIPS 实际利率
     freq: D
@@ -3098,7 +3210,7 @@ indicators:
 
   - id: us_real_30y_tips
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 30 年期 TIPS 实际利率
     freq: D
@@ -3113,8 +3225,8 @@ indicators:
     desc: "美国 30 年期通胀保值国债 (TIPS) 固定期限实际收益率。"
 
   - id: us_aaa_oas
-    group: 利率与债券
-    sub_group: 信用利差与房贷
+    group: 股市与金融压力
+    sub_group: 信用利差与违约
     region: 美国
     name: "美国 AAA 级企业债利差 (OAS)"
     freq: D
@@ -3129,8 +3241,8 @@ indicators:
     desc: "ICE BofA 美国 AAA 级投资级企业债期权调整利差 (OAS)。"
 
   - id: us_bbb_oas
-    group: 利率与债券
-    sub_group: 信用利差与房贷
+    group: 股市与金融压力
+    sub_group: 信用利差与违约
     region: 美国
     name: "美国 BBB 级企业债利差 (OAS)"
     freq: D
@@ -3145,8 +3257,8 @@ indicators:
     desc: "ICE BofA 美国 BBB 级投资级企业债期权调整利差 (OAS)。"
 
   - id: us_ccc_oas
-    group: 金融与风险
-    sub_group: 信用利差与房贷
+    group: 股市与金融压力
+    sub_group: 信用利差与违约
     region: 美国
     name: "美国 CCC 级高收益债利差 (OAS)"
     freq: D
@@ -3162,7 +3274,7 @@ indicators:
 
   - id: us_mortgage_15y
     group: 利率与债券
-    sub_group: 信用利差与房贷
+    sub_group: 美债曲线与通胀预期
     region: 美国
     name: 美国 15 年期固定房贷利率
     freq: W
@@ -3178,7 +3290,7 @@ indicators:
 
   - id: us_fed_discount
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 美国
     name: 美联储一级信贷贴现率
     freq: D
@@ -3194,7 +3306,7 @@ indicators:
 
   - id: us_prime_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 美国
     name: 美国商业银行最优贷款利率
     freq: D
@@ -3209,8 +3321,8 @@ indicators:
     desc: "美国主要商业银行公布的基准优惠贷款利率 (Bank Prime Loan Rate)。"
 
   - id: us_ovx
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 波动率与金融压力
     region: 美国
     name: "CBOE 原油波动率指数 (OVX)"
     freq: D
@@ -3225,8 +3337,8 @@ indicators:
     desc: 芝加哥期权交易所基于原油 ETF 期权计算的 30 天隐含波动率指数。
 
   - id: us_djia
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 美国
     name: "道琼斯工业平均指数 (DJIA)"
     freq: D
@@ -3242,7 +3354,7 @@ indicators:
 
   - id: au_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 澳大利亚
     name: 澳大利亚央行政策基准利率
     freq: M
@@ -3262,7 +3374,7 @@ indicators:
 
   - id: ca_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 加拿大
     name: 加拿大央行政策基准利率
     freq: M
@@ -3282,7 +3394,7 @@ indicators:
 
   - id: ch_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 瑞士
     name: 瑞士央行政策基准利率
     freq: M
@@ -3302,7 +3414,7 @@ indicators:
 
   - id: kr_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 韩国
     name: 韩国央行政策基准利率
     freq: M
@@ -3322,7 +3434,7 @@ indicators:
 
   - id: in_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 印度
     name: 印度央行政策基准利率
     freq: M
@@ -3342,7 +3454,7 @@ indicators:
 
   - id: br_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 巴西
     name: 巴西央行政策基准利率
     freq: M
@@ -3362,7 +3474,7 @@ indicators:
 
   - id: mx_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 墨西哥
     name: 墨西哥央行政策基准利率
     freq: M
@@ -3382,7 +3494,7 @@ indicators:
 
   - id: id_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 印尼
     name: 印尼央行政策基准利率
     freq: M
@@ -3402,7 +3514,7 @@ indicators:
 
   - id: tr_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 土耳其
     name: 土耳其央行政策基准利率
     freq: M
@@ -3422,7 +3534,7 @@ indicators:
 
   - id: za_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 南非
     name: 南非央行政策基准利率
     freq: M
@@ -3442,7 +3554,7 @@ indicators:
 
   - id: se_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 瑞典
     name: 瑞典央行政策基准利率
     freq: M
@@ -3462,7 +3574,7 @@ indicators:
 
   - id: no_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 挪威
     name: 挪威央行政策基准利率
     freq: M
@@ -3482,7 +3594,7 @@ indicators:
 
   - id: nz_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 新西兰
     name: 新西兰央行政策基准利率
     freq: M
@@ -3502,7 +3614,7 @@ indicators:
 
   - id: pl_policy_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 海外央行政策利率
     region: 波兰
     name: 波兰央行政策基准利率
     freq: M
@@ -3521,8 +3633,8 @@ indicators:
     desc: BIS 官方统计的波兰中央银行政策目标基准利率（月末值）。
 
   - id: jp_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 日本
     name: 日本 CPI 消费物价同比
     freq: M
@@ -3542,8 +3654,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的日本总体 CPI 同比变动百分比。
 
   - id: uk_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 英国
     name: 英国 CPI 消费物价同比
     freq: M
@@ -3563,8 +3675,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的英国总体 CPI 同比变动百分比。
 
   - id: de_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 德国
     name: 德国 CPI 消费物价同比
     freq: M
@@ -3584,8 +3696,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的德国总体 CPI 同比变动百分比。
 
   - id: fr_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 法国
     name: 法国 CPI 消费物价同比
     freq: M
@@ -3605,8 +3717,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的法国总体 CPI 同比变动百分比。
 
   - id: it_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 意大利
     name: 意大利 CPI 消费物价同比
     freq: M
@@ -3626,8 +3738,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的意大利总体 CPI 同比变动百分比。
 
   - id: kr_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 韩国
     name: 韩国 CPI 消费物价同比
     freq: M
@@ -3647,8 +3759,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的韩国总体 CPI 同比变动百分比。
 
   - id: in_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 印度
     name: 印度 CPI 消费物价同比
     freq: M
@@ -3668,8 +3780,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的印度总体 CPI 同比变动百分比。
 
   - id: au_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 澳大利亚
     name: 澳大利亚 CPI 消费物价同比
     freq: M
@@ -3689,8 +3801,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的澳大利亚总体 CPI 同比变动百分比。
 
   - id: ca_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 加拿大
     name: 加拿大 CPI 消费物价同比
     freq: M
@@ -3710,8 +3822,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的加拿大总体 CPI 同比变动百分比。
 
   - id: ch_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 瑞士
     name: 瑞士 CPI 消费物价同比
     freq: M
@@ -3731,8 +3843,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的瑞士总体 CPI 同比变动百分比。
 
   - id: br_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 巴西
     name: 巴西 CPI 消费物价同比
     freq: M
@@ -3752,8 +3864,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的巴西总体 CPI 同比变动百分比。
 
   - id: mx_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 墨西哥
     name: 墨西哥 CPI 消费物价同比
     freq: M
@@ -3773,8 +3885,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的墨西哥总体 CPI 同比变动百分比。
 
   - id: id_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 印尼
     name: 印尼 CPI 消费物价同比
     freq: M
@@ -3794,8 +3906,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的印尼总体 CPI 同比变动百分比。
 
   - id: tr_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 土耳其
     name: 土耳其 CPI 消费物价同比
     freq: M
@@ -3815,8 +3927,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的土耳其总体 CPI 同比变动百分比。
 
   - id: za_cpi_yoy
-    group: 欧美宏观
-    sub_group: 物价通胀
+    group: 国际宏观
+    sub_group: 物价通胀 (CPI)
     region: 南非
     name: 南非 CPI 消费物价同比
     freq: M
@@ -3836,8 +3948,8 @@ indicators:
     desc: BIS 长期消费物价数据库统计的南非总体 CPI 同比变动百分比。
 
   - id: cn_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 中国
     name: "中国 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3856,8 +3968,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的中国实际有效汇率指数（2020=100）。
 
   - id: us_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 美国
     name: "美国 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3876,8 +3988,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的美国实际有效汇率指数（2020=100）。
 
   - id: eu_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 欧元区
     name: "欧元区 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3896,8 +4008,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的欧元区实际有效汇率指数（2020=100）。
 
   - id: jp_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 日本
     name: "日本 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3916,8 +4028,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的日本实际有效汇率指数（2020=100）。
 
   - id: uk_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 英国
     name: "英国 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3936,8 +4048,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的英国实际有效汇率指数（2020=100）。
 
   - id: kr_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 韩国
     name: "韩国 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3956,8 +4068,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的韩国实际有效汇率指数（2020=100）。
 
   - id: in_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 印度
     name: "印度 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3976,8 +4088,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的印度实际有效汇率指数（2020=100）。
 
   - id: au_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 澳大利亚
     name: "澳大利亚 BIS 实际有效汇率 (REER)"
     freq: M
@@ -3996,8 +4108,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的澳大利亚实际有效汇率指数（2020=100）。
 
   - id: ca_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 加拿大
     name: "加拿大 BIS 实际有效汇率 (REER)"
     freq: M
@@ -4016,8 +4128,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的加拿大实际有效汇率指数（2020=100）。
 
   - id: ch_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 瑞士
     name: "瑞士 BIS 实际有效汇率 (REER)"
     freq: M
@@ -4036,8 +4148,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的瑞士实际有效汇率指数（2020=100）。
 
   - id: br_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 巴西
     name: "巴西 BIS 实际有效汇率 (REER)"
     freq: M
@@ -4056,8 +4168,8 @@ indicators:
     desc: BIS 广义贸易加权（64 经济体）剔除通胀后的巴西实际有效汇率指数（2020=100）。
 
   - id: mx_bis_reer
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 实际有效汇率 (REER)
     region: 墨西哥
     name: "墨西哥 BIS 实际有效汇率 (REER)"
     freq: M
@@ -4098,7 +4210,7 @@ indicators:
     desc: BIS 统计的中国经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: us_bis_prop_real
-    group: 欧美宏观
+    group: 美国宏观
     sub_group: 房地产
     region: 美国
     name: 美国 BIS 实际住宅价格指数
@@ -4120,8 +4232,8 @@ indicators:
     desc: BIS 统计的美国经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: eu_bis_prop_real
-    group: 欧美宏观
-    sub_group: 房地产
+    group: 国际宏观
+    sub_group: 住宅价格 (BIS)
     region: 欧元区
     name: 欧元区 BIS 实际住宅价格指数
     freq: Q
@@ -4142,8 +4254,8 @@ indicators:
     desc: BIS 统计的欧元区经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: uk_bis_prop_real
-    group: 欧美宏观
-    sub_group: 房地产
+    group: 国际宏观
+    sub_group: 住宅价格 (BIS)
     region: 英国
     name: 英国 BIS 实际住宅价格指数
     freq: Q
@@ -4164,8 +4276,8 @@ indicators:
     desc: BIS 统计的英国经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: de_bis_prop_real
-    group: 欧美宏观
-    sub_group: 房地产
+    group: 国际宏观
+    sub_group: 住宅价格 (BIS)
     region: 德国
     name: 德国 BIS 实际住宅价格指数
     freq: Q
@@ -4186,8 +4298,8 @@ indicators:
     desc: BIS 统计的德国经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: kr_bis_prop_real
-    group: 欧美宏观
-    sub_group: 房地产
+    group: 国际宏观
+    sub_group: 住宅价格 (BIS)
     region: 韩国
     name: 韩国 BIS 实际住宅价格指数
     freq: Q
@@ -4208,8 +4320,8 @@ indicators:
     desc: BIS 统计的韩国经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: au_bis_prop_real
-    group: 欧美宏观
-    sub_group: 房地产
+    group: 国际宏观
+    sub_group: 住宅价格 (BIS)
     region: 澳大利亚
     name: 澳大利亚 BIS 实际住宅价格指数
     freq: Q
@@ -4230,8 +4342,8 @@ indicators:
     desc: BIS 统计的澳大利亚经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: ca_bis_prop_real
-    group: 欧美宏观
-    sub_group: 房地产
+    group: 国际宏观
+    sub_group: 住宅价格 (BIS)
     region: 加拿大
     name: 加拿大 BIS 实际住宅价格指数
     freq: Q
@@ -4252,8 +4364,8 @@ indicators:
     desc: BIS 统计的加拿大经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: ch_bis_prop_real
-    group: 欧美宏观
-    sub_group: 房地产
+    group: 国际宏观
+    sub_group: 住宅价格 (BIS)
     region: 瑞士
     name: 瑞士 BIS 实际住宅价格指数
     freq: Q
@@ -4274,8 +4386,8 @@ indicators:
     desc: BIS 统计的瑞士经 CPI 平减后的实际住宅价格指数（2010=100）。
 
   - id: eu_gdp_yoy
-    group: 欧美宏观
-    sub_group: 国民核算
+    group: 国际宏观
+    sub_group: 产出、就业与货币
     region: 欧元区
     name: 欧元区 实际 GDP 同比增速
     freq: Q
@@ -4291,8 +4403,8 @@ indicators:
     desc: 欧元区链式不变价实际国内生产总值季度同比增速。
 
   - id: eu_m3_yoy
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 国际宏观
+    sub_group: 产出、就业与货币
     region: 欧元区
     name: 欧元区 M3 广义货币供应同比
     freq: M
@@ -4309,8 +4421,8 @@ indicators:
     desc: 欧洲央行公布的欧元区广义货币供应量 M3 季调同比变动百分比。
 
   - id: jp_boj_assets
-    group: 欧美宏观
-    sub_group: 货币与信贷
+    group: 国际宏观
+    sub_group: 产出、就业与货币
     region: 日本
     name: 日本央行总资产规模
     freq: M
@@ -4326,7 +4438,7 @@ indicators:
 
   - id: fr_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 法国
     name: 法国 10 年期国债收益率
     freq: M
@@ -4342,7 +4454,7 @@ indicators:
 
   - id: it_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 意大利
     name: 意大利 10 年期国债收益率
     freq: M
@@ -4358,7 +4470,7 @@ indicators:
 
   - id: es_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 西班牙
     name: 西班牙 10 年期国债收益率
     freq: M
@@ -4374,7 +4486,7 @@ indicators:
 
   - id: au_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 澳大利亚
     name: 澳大利亚 10 年期国债收益率
     freq: M
@@ -4390,7 +4502,7 @@ indicators:
 
   - id: ca_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 加拿大
     name: 加拿大 10 年期国债收益率
     freq: M
@@ -4406,7 +4518,7 @@ indicators:
 
   - id: kr_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 韩国
     name: 韩国 10 年期国债收益率
     freq: M
@@ -4422,7 +4534,7 @@ indicators:
 
   - id: ch_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 瑞士
     name: 瑞士 10 年期国债收益率
     freq: M
@@ -4438,7 +4550,7 @@ indicators:
 
   - id: se_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 瑞典
     name: 瑞典 10 年期国债收益率
     freq: M
@@ -4454,7 +4566,7 @@ indicators:
 
   - id: nz_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 新西兰
     name: 新西兰 10 年期国债收益率
     freq: M
@@ -4470,7 +4582,7 @@ indicators:
 
   - id: mx_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 墨西哥
     name: 墨西哥 10 年期国债收益率
     freq: M
@@ -4486,7 +4598,7 @@ indicators:
 
   - id: za_10y_yield
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 海外国债收益率 (10Y)
     region: 南非
     name: 南非 10 年期国债收益率
     freq: M
@@ -4501,8 +4613,8 @@ indicators:
     desc: OECD 统计口径的南非 10 年期长期国债月均收益率。
 
   - id: fx_usdchf
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 瑞士
     name: 美元兑瑞郎 USD/CHF
     freq: D
@@ -4519,8 +4631,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑瑞郎 USD/CHF纽约市场中午即期参考汇率。
 
   - id: fx_usdhkd
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 香港
     name: 美元兑港元 USD/HKD
     freq: D
@@ -4537,8 +4649,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑港元 USD/HKD纽约市场中午即期参考汇率。
 
   - id: fx_usdsgd
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 新加坡
     name: 美元兑新加坡元 USD/SGD
     freq: D
@@ -4555,8 +4667,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑新加坡元 USD/SGD纽约市场中午即期参考汇率。
 
   - id: fx_usdtwd
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 中国台湾
     name: 美元兑新台币 USD/TWD
     freq: D
@@ -4573,8 +4685,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑新台币 USD/TWD纽约市场中午即期参考汇率。
 
   - id: fx_usdthb
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 泰国
     name: 美元兑泰铢 USD/THB
     freq: D
@@ -4591,8 +4703,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑泰铢 USD/THB纽约市场中午即期参考汇率。
 
   - id: fx_usdzar
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 南非
     name: 美元兑南非兰特 USD/ZAR
     freq: D
@@ -4609,8 +4721,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑南非兰特 USD/ZAR纽约市场中午即期参考汇率。
 
   - id: fx_usdsek
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 瑞典
     name: 美元兑瑞典克朗 USD/SEK
     freq: D
@@ -4627,8 +4739,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑瑞典克朗 USD/SEK纽约市场中午即期参考汇率。
 
   - id: fx_usdnok
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 挪威
     name: 美元兑挪威克朗 USD/NOK
     freq: D
@@ -4645,8 +4757,8 @@ indicators:
     desc: 美联储 H.10 公布的美元兑挪威克朗 USD/NOK纽约市场中午即期参考汇率。
 
   - id: fx_nzdusd
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 主要货币汇率
     region: 新西兰
     name: 纽元兑美元 NZD/USD
     freq: D
@@ -4663,8 +4775,8 @@ indicators:
     desc: 美联储 H.10 公布的纽元兑美元 NZD/USD纽约市场中午即期参考汇率。
 
   - id: fx_usdmyr
-    group: 大宗与汇率
-    sub_group: 外汇与有效汇率
+    group: 外汇与大宗
+    sub_group: 亚太与新兴汇率
     region: 马来西亚
     name: 美元兑马来西亚林吉特 USD/MYR
     freq: D
@@ -4681,7 +4793,7 @@ indicators:
     desc: 美联储 H.10 公布的美元兑马来西亚林吉特 USD/MYR纽约市场中午即期参考汇率。
 
   - id: global_coal_au
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 能源商品
     region: 全球
     name: 澳大利亚纽卡斯尔动力煤价
@@ -4697,7 +4809,7 @@ indicators:
     desc: IMF 全球大宗商品数据库澳大利亚动力煤月均基准价。
 
   - id: global_uranium
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 能源商品
     region: 全球
     name: 全球天然铀现货价
@@ -4713,7 +4825,7 @@ indicators:
     desc: IMF 全球大宗商品数据库 U3O8 天然铀月均基准价。
 
   - id: global_lng_asia
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 能源商品
     region: 全球
     name: "亚洲液化天然气 (LNG) 到岸价"
@@ -4729,7 +4841,7 @@ indicators:
     desc: IMF 统计的日本/东北亚 LNG 进口月均到岸价格。
 
   - id: global_gas_eu
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 能源商品
     region: 全球
     name: 欧洲 TTF 天然气现货价
@@ -4745,7 +4857,7 @@ indicators:
     desc: IMF 统计的荷兰 TTF 欧洲基准天然气月均现货价。
 
   - id: global_diesel_us
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 能源商品
     region: 全球
     name: 美国墨西哥湾超低硫柴油价
@@ -4761,7 +4873,7 @@ indicators:
     desc: "美国能源信息署 (EIA) 墨西哥湾沿岸超低硫柴油现货日频报价。"
 
   - id: global_gasoline_us
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 能源商品
     region: 全球
     name: 美国墨西哥湾常规汽油现货价
@@ -4777,8 +4889,8 @@ indicators:
     desc: "美国能源信息署 (EIA) 墨西哥湾沿岸常规汽油现货日频报价。"
 
   - id: global_zinc
-    group: 大宗与汇率
-    sub_group: 工业金属
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: LME 全球精炼锌现货价
     freq: M
@@ -4793,8 +4905,8 @@ indicators:
     desc: IMF 统计的伦敦金属交易所精炼锌月均现货基准价。
 
   - id: global_lead
-    group: 大宗与汇率
-    sub_group: 工业金属
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: LME 全球精炼铅现货价
     freq: M
@@ -4809,8 +4921,8 @@ indicators:
     desc: IMF 统计的伦敦金属交易所精炼铅月均现货基准价。
 
   - id: global_tin
-    group: 大宗与汇率
-    sub_group: 工业金属
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: LME 全球精炼锡现货价
     freq: M
@@ -4825,8 +4937,8 @@ indicators:
     desc: IMF 统计的伦敦金属交易所精炼锡月均现货基准价。
 
   - id: global_copper_comex
-    group: 大宗与汇率
-    sub_group: 工业金属
+    group: 外汇与大宗
+    sub_group: 贵金属与工业金属
     region: 全球
     name: "COMEX 精铜期货主连 (日频)"
     freq: D
@@ -4842,7 +4954,7 @@ indicators:
     desc: 纽约商品交易所 COMEX 铜期货主力连续合约日收盘价。
 
   - id: global_corn
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球玉米基准价
@@ -4858,7 +4970,7 @@ indicators:
     desc: IMF 统计的美国墨西哥湾二号黄玉米月均离岸价。
 
   - id: global_soybeans
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球大豆基准价
@@ -4874,7 +4986,7 @@ indicators:
     desc: IMF 统计的芝加哥期货基准全球大豆月均价。
 
   - id: global_barley
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球大麦基准价
@@ -4890,7 +5002,7 @@ indicators:
     desc: IMF 统计的全球大麦月均基准价格。
 
   - id: global_rice
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: "全球大米基准价 (泰国5%)"
@@ -4906,7 +5018,7 @@ indicators:
     desc: "IMF 统计的泰国 5% 碎米率白米月均离岸价。"
 
   - id: global_sugar
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: "全球原糖基准价 (ISA)"
@@ -4922,7 +5034,7 @@ indicators:
     desc: IMF 统计的国际糖业组织原糖月均基准价。
 
   - id: global_coffee
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球阿拉比卡咖啡基准价
@@ -4938,7 +5050,7 @@ indicators:
     desc: IMF 统计的国际咖啡组织其他温和阿拉比卡咖啡月均价。
 
   - id: global_cocoa
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球可可豆基准价
@@ -4954,7 +5066,7 @@ indicators:
     desc: IMF 统计的国际可可组织可可豆月均基准价。
 
   - id: global_cotton
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: "全球棉花基准价 (Cotlook A)"
@@ -4970,7 +5082,7 @@ indicators:
     desc: IMF 统计的 Cotlook A 指数全球棉花月均基准价。
 
   - id: global_rubber
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球天然橡胶基准价
@@ -4986,7 +5098,7 @@ indicators:
     desc: IMF 统计的新加坡 TSR20 天然橡胶月均基准价。
 
   - id: global_palm_oil
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球棕榈油基准价
@@ -5002,7 +5114,7 @@ indicators:
     desc: IMF 统计的马来西亚棕榈油月均离岸基准价。
 
   - id: global_beef
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球牛肉基准价
@@ -5018,7 +5130,7 @@ indicators:
     desc: IMF 统计的澳大利亚与新西兰冷冻牛肉月均基准价。
 
   - id: global_pork
-    group: 大宗与汇率
+    group: 外汇与大宗
     sub_group: 农产品与软商品
     region: 全球
     name: 全球猪肉基准价
@@ -5034,8 +5146,8 @@ indicators:
     desc: IMF 统计的美国瘦肉猪胴体月均基准价。
 
   - id: cn_shcomp
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国
     name: 上证综合指数
     freq: D
@@ -5051,8 +5163,8 @@ indicators:
     desc: 上海证券交易所全部上市股票综合价格指数日收盘点位。
 
   - id: cn_sse50
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国
     name: 上证 50 指数
     freq: D
@@ -5068,8 +5180,8 @@ indicators:
     desc: 沪市规模大、流动性好的 50 只大盘样本股指数日收盘点位。
 
   - id: cn_csi500
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国
     name: 中证 500 指数
     freq: D
@@ -5085,8 +5197,8 @@ indicators:
     desc: 沪深市场剔除沪深 300 后总市值排名前 500 只中盘股指数。
 
   - id: cn_csi1000
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国
     name: 中证 1000 指数
     freq: D
@@ -5102,8 +5214,8 @@ indicators:
     desc: 沪深市场剔除中证 800 后的 1000 只小盘样本股指数。
 
   - id: cn_chinext
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国
     name: 创业板指数
     freq: D
@@ -5119,8 +5231,8 @@ indicators:
     desc: 深圳证券交易所创业板 100 只样本股价格指数日收盘点位。
 
   - id: cn_star50
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国
     name: 科创 50 指数
     freq: D
@@ -5136,8 +5248,8 @@ indicators:
     desc: 上交所科创板市值大、流动性好的 50 只证券价格指数。
 
   - id: us_ndx100
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 美国
     name: "纳斯达克 100 指数 (NDX)"
     freq: D
@@ -5153,8 +5265,8 @@ indicators:
     desc: 纳斯达克交易所市值前 100 家非金融企业价格指数日收盘点位。
 
   - id: uk_ftse100
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 英国
     name: "英国富时 100 指数 (FTSE 100)"
     freq: D
@@ -5170,8 +5282,8 @@ indicators:
     desc: 伦敦证券交易所市值最大的 100 家上市公司价格指数。
 
   - id: fr_cac40
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 法国
     name: 法国 CAC 40 指数
     freq: D
@@ -5187,8 +5299,8 @@ indicators:
     desc: 泛欧巴黎证券交易所 40 只基准蓝筹股价格指数。
 
   - id: eu_stoxx50
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 欧元区
     name: "欧洲斯托克 50 指数 (STOXX 50)"
     freq: D
@@ -5204,8 +5316,8 @@ indicators:
     desc: 欧元区 50 家大型蓝筹上市公司股票价格指数。
 
   - id: kr_kospi
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 韩国
     name: "韩国综合股价指数 (KOSPI)"
     freq: D
@@ -5221,8 +5333,8 @@ indicators:
     desc: 韩国交易所主板市场全部上市普通股综合价格指数。
 
   - id: in_sensex
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 印度
     name: 印度孟买 SENSEX 30 指数
     freq: D
@@ -5238,8 +5350,8 @@ indicators:
     desc: 印度孟买证券交易所 30 家代表性上市公司基准指数。
 
   - id: tw_taiex
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 中国与港台股指
     region: 中国台湾
     name: "台湾加权股价指数 (TAIEX)"
     freq: D
@@ -5255,8 +5367,8 @@ indicators:
     desc: 台湾证券交易所全部上市普通股市值加权价格指数。
 
   - id: au_asx200
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 澳大利亚
     name: 澳大利亚标普 ASX 200 指数
     freq: D
@@ -5272,8 +5384,8 @@ indicators:
     desc: 澳大利亚证券交易所市值前 200 家公司股价指数。
 
   - id: ca_tsx
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 加拿大
     name: 加拿大标普 TSX 综合指数
     freq: D
@@ -5289,8 +5401,8 @@ indicators:
     desc: 多伦多证券交易所主要上市股票市值加权综合指数。
 
   - id: br_ibovespa
-    group: 金融与风险
-    sub_group: 全球股指与波动率
+    group: 股市与金融压力
+    sub_group: 欧美与全球股指
     region: 巴西
     name: 巴西圣保罗 IBOVESPA 指数
     freq: D
@@ -5308,7 +5420,7 @@ indicators:
   # ================= 中国利率全谱系扩展（央行政策利率 + 流动性工具） =================
   - id: cn_omo_on_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国央行隔夜逆回购操作利率
     freq: D
@@ -5325,7 +5437,7 @@ indicators:
 
   - id: cn_omo_7d_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国央行 7 天期逆回购操作利率
     freq: D
@@ -5344,7 +5456,7 @@ indicators:
 
   - id: cn_mlf_1y_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国央行 1 年期 MLF 中标利率（历史统一价位）
     freq: M
@@ -5362,7 +5474,7 @@ indicators:
 
   - id: cn_slf_on_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国央行 SLF 隔夜利率
     freq: M
@@ -5381,7 +5493,7 @@ indicators:
 
   - id: cn_slf_7d_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国央行 SLF 7 天利率
     freq: M
@@ -5400,7 +5512,7 @@ indicators:
 
   - id: cn_slf_1m_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: 中国央行 SLF 1 个月利率
     freq: M
@@ -5419,7 +5531,7 @@ indicators:
 
   - id: cn_ioer_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "中国央行超额存款准备金利率"
     freq: M
@@ -5437,7 +5549,7 @@ indicators:
 
   - id: cn_reloan_agri_1y
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "中国央行 1 年期支农支小再贷款利率"
     freq: M
@@ -5456,7 +5568,7 @@ indicators:
 
   - id: cn_rediscount_rate
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "中国央行再贴现利率"
     freq: M
@@ -5475,7 +5587,7 @@ indicators:
 
   - id: cn_mortgage_rate_avg
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "全国新发放个人住房贷款加权平均利率"
     freq: Q
@@ -5491,7 +5603,7 @@ indicators:
 
   - id: cn_bench_deposit_1y
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "中国 1 年期人民币存款基准利率"
     freq: M
@@ -5511,7 +5623,7 @@ indicators:
 
   - id: cn_bench_loan_1y
     group: 利率与债券
-    sub_group: 政策利率
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "中国 1 年期人民币贷款基准利率"
     freq: M
@@ -5531,7 +5643,7 @@ indicators:
 
   - id: cn_pboc_mlf_net
     group: 利率与债券
-    sub_group: 央行流动性工具
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "央行 MLF 月度净投放"
     freq: M
@@ -5548,7 +5660,7 @@ indicators:
 
   - id: cn_pboc_omo_net
     group: 利率与债券
-    sub_group: 央行流动性工具
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "央行逆回购月度净投放"
     freq: M
@@ -5565,7 +5677,7 @@ indicators:
 
   - id: cn_pboc_bond_net
     group: 利率与债券
-    sub_group: 央行流动性工具
+    sub_group: 中国政策利率与工具
     region: 中国
     name: "央行公开市场国债买卖月度净投放"
     freq: M
@@ -5582,7 +5694,7 @@ indicators:
 
   - id: cn_fdr001
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "银银间质押式回购定盘利率 FDR001 (隔夜)"
     freq: D
@@ -5600,7 +5712,7 @@ indicators:
 
   - id: cn_fdr007
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "银银间质押式回购定盘利率 FDR007 (7天)"
     freq: D
@@ -5618,7 +5730,7 @@ indicators:
 
   - id: cn_fdr014
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "银银间质押式回购定盘利率 FDR014 (14天)"
     freq: D
@@ -5636,7 +5748,7 @@ indicators:
 
   - id: cn_fr001
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "银行间质押式回购定盘利率 FR001 (隔夜)"
     freq: D
@@ -5654,7 +5766,7 @@ indicators:
 
   - id: cn_fr007
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "银行间质押式回购定盘利率 FR007 (7天)"
     freq: D
@@ -5672,7 +5784,7 @@ indicators:
 
   - id: cn_fr014
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "银行间质押式回购定盘利率 FR014 (14天)"
     freq: D
@@ -5690,7 +5802,7 @@ indicators:
 
   - id: cn_spread_fr007_fdr007
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "银行间资金分层利差 (FR007 − FDR007)"
     freq: D
@@ -5710,7 +5822,7 @@ indicators:
 
   - id: cn_shibor_2w
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "SHIBOR 2 周 (2W) 拆借利率"
     freq: D
@@ -5729,7 +5841,7 @@ indicators:
 
   - id: cn_shibor_6m
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "SHIBOR 6 月 (6M) 拆借利率"
     freq: D
@@ -5748,7 +5860,7 @@ indicators:
 
   - id: cn_shibor_9m
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "SHIBOR 9 月 (9M) 拆借利率"
     freq: D
@@ -5767,7 +5879,7 @@ indicators:
 
   - id: cn_chibor_7d
     group: 利率与债券
-    sub_group: 银行间回购与拆借
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "CHIBOR 7 天同业拆借加权利率"
     freq: D
@@ -5786,7 +5898,7 @@ indicators:
 
   - id: cn_cnh_hibor_on
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "离岸人民币 CNH HIBOR 隔夜"
     freq: D
@@ -5805,7 +5917,7 @@ indicators:
 
   - id: cn_cnh_hibor_1w
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "离岸人民币 CNH HIBOR 1 周"
     freq: D
@@ -5824,7 +5936,7 @@ indicators:
 
   - id: cn_cnh_hibor_1m
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "离岸人民币 CNH HIBOR 1 月"
     freq: D
@@ -5843,7 +5955,7 @@ indicators:
 
   - id: cn_cnh_hibor_3m
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "离岸人民币 CNH HIBOR 3 月"
     freq: D
@@ -5862,7 +5974,7 @@ indicators:
 
   - id: cn_cnh_hibor_6m
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "离岸人民币 CNH HIBOR 6 月"
     freq: D
@@ -5881,7 +5993,7 @@ indicators:
 
   - id: cn_cnh_hibor_1y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国银行间与离岸利率
     region: 中国
     name: "离岸人民币 CNH HIBOR 1 年"
     freq: D
@@ -5900,7 +6012,7 @@ indicators:
 
   - id: cn_cgb_3m
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中国 3 个月国债收益率"
     freq: D
@@ -5918,7 +6030,7 @@ indicators:
 
   - id: cn_cgb_6m
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中国 6 个月国债收益率"
     freq: D
@@ -5936,7 +6048,7 @@ indicators:
 
   - id: cn_cgb_1y
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中国 1 年期国债收益率"
     freq: D
@@ -5954,7 +6066,7 @@ indicators:
 
   - id: cn_cgb_3y
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中国 3 年期国债收益率"
     freq: D
@@ -5972,7 +6084,7 @@ indicators:
 
   - id: cn_cgb_7y
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中国 7 年期国债收益率"
     freq: D
@@ -5990,7 +6102,7 @@ indicators:
 
   - id: cn_cgb_20y
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中国 20 年期国债收益率"
     freq: D
@@ -6008,7 +6120,7 @@ indicators:
 
   - id: cn_cgb_50y
     group: 利率与债券
-    sub_group: 国债收益率曲线
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中国 50 年期国债收益率"
     freq: D
@@ -6026,7 +6138,7 @@ indicators:
 
   - id: cn_cdb_1y
     group: 利率与债券
-    sub_group: 国开与地方债
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中债 1 年期国开债收益率"
     freq: D
@@ -6044,7 +6156,7 @@ indicators:
 
   - id: cn_cdb_3y
     group: 利率与债券
-    sub_group: 国开与地方债
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中债 3 年期国开债收益率"
     freq: D
@@ -6062,7 +6174,7 @@ indicators:
 
   - id: cn_cdb_5y
     group: 利率与债券
-    sub_group: 国开与地方债
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中债 5 年期国开债收益率"
     freq: D
@@ -6080,7 +6192,7 @@ indicators:
 
   - id: cn_cdb_10y
     group: 利率与债券
-    sub_group: 国开与地方债
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中债 10 年期国开债收益率"
     freq: D
@@ -6098,7 +6210,7 @@ indicators:
 
   - id: cn_lgb_5y
     group: 利率与债券
-    sub_group: 国开与地方债
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中债 5 年期地方政府债收益率"
     freq: D
@@ -6116,7 +6228,7 @@ indicators:
 
   - id: cn_lgb_10y
     group: 利率与债券
-    sub_group: 国开与地方债
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中债 10 年期地方政府债收益率"
     freq: D
@@ -6134,7 +6246,7 @@ indicators:
 
   - id: cn_lgb_30y
     group: 利率与债券
-    sub_group: 国开与地方债
+    sub_group: 中国国债与政金债
     region: 中国
     name: "中债 30 年期地方政府债收益率"
     freq: D
@@ -6152,7 +6264,7 @@ indicators:
 
   - id: cn_ncd_aaa_3m
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 个月 AAA 同业存单收益率"
     freq: D
@@ -6170,7 +6282,7 @@ indicators:
 
   - id: cn_ncd_aaa_6m
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 6 个月 AAA 同业存单收益率"
     freq: D
@@ -6188,7 +6300,7 @@ indicators:
 
   - id: cn_ncd_aaa_1y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 1 年期 AAA 同业存单收益率"
     freq: D
@@ -6206,7 +6318,7 @@ indicators:
 
   - id: cn_ncd_aap_1y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 1 年期 AA+ 同业存单收益率"
     freq: D
@@ -6224,7 +6336,7 @@ indicators:
 
   - id: cn_mtn_aaa_1y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 1 年期 AAA 中短期票据收益率"
     freq: D
@@ -6242,7 +6354,7 @@ indicators:
 
   - id: cn_mtn_aaa_3y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 年期 AAA 中短期票据收益率"
     freq: D
@@ -6260,7 +6372,7 @@ indicators:
 
   - id: cn_mtn_aaa_5y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 5 年期 AAA 中短期票据收益率"
     freq: D
@@ -6278,7 +6390,7 @@ indicators:
 
   - id: cn_mtn_aap_3y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 年期 AA+ 中短期票据收益率"
     freq: D
@@ -6296,7 +6408,7 @@ indicators:
 
   - id: cn_mtn_aa_3y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 年期 AA 中短期票据收益率"
     freq: D
@@ -6314,7 +6426,7 @@ indicators:
 
   - id: cn_mtn_aam_3y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 年期 AA- 中短期票据收益率"
     freq: D
@@ -6332,7 +6444,7 @@ indicators:
 
   - id: cn_lgfv_aaa_3y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 年期 AAA 城投债收益率"
     freq: D
@@ -6350,7 +6462,7 @@ indicators:
 
   - id: cn_lgfv_aap_3y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 年期 AA+ 城投债收益率"
     freq: D
@@ -6368,7 +6480,7 @@ indicators:
 
   - id: cn_lgfv_aa_3y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 3 年期 AA 城投债收益率"
     freq: D
@@ -6386,7 +6498,7 @@ indicators:
 
   - id: cn_tier2_aaam_5y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 5 年期 AAA- 银行二级资本债收益率"
     freq: D
@@ -6404,7 +6516,7 @@ indicators:
 
   - id: cn_tier2_aap_5y
     group: 利率与债券
-    sub_group: 同业存单与信用债
+    sub_group: 中国存单与信用债
     region: 中国
     name: "中债 5 年期 AA+ 银行二级资本债收益率"
     freq: D
@@ -6422,7 +6534,7 @@ indicators:
 
   - id: cn_spread_cgb_10y1y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "中债国债 10Y−1Y 期限利差"
     freq: D
@@ -6442,7 +6554,7 @@ indicators:
 
   - id: cn_spread_cgb_30y10y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "中债国债 30Y−10Y 超长端利差"
     freq: D
@@ -6462,7 +6574,7 @@ indicators:
 
   - id: cn_spread_cdb_cgb_10y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "10 年期国开债−国债利差"
     freq: D
@@ -6483,7 +6595,7 @@ indicators:
 
   - id: cn_spread_lgb_cgb_10y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "10 年期地方债−国债利差"
     freq: D
@@ -6504,7 +6616,7 @@ indicators:
 
   - id: cn_spread_mtn_aaa_3y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "3 年期 AAA 中票信用利差 (vs 国开)"
     freq: D
@@ -6525,7 +6637,7 @@ indicators:
 
   - id: cn_spread_mtn_aa_3y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "3 年期 AA 中票信用利差 (vs 国开)"
     freq: D
@@ -6546,7 +6658,7 @@ indicators:
 
   - id: cn_spread_lgfv_aa_3y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "3 年期 AA 城投信用利差 (vs 国开)"
     freq: D
@@ -6567,7 +6679,7 @@ indicators:
 
   - id: cn_spread_tier2_aaam_5y
     group: 利率与债券
-    sub_group: 利差与境内外利率
+    sub_group: 中国利率利差
     region: 中国
     name: "5 年期 AAA- 二级资本债利差 (vs 国开)"
     freq: D
