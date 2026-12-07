@@ -78,11 +78,13 @@ def _python_http_get(full_url: str, timeout: int) -> str:
     if _SESSION is not None:
         resp = _SESSION.get(full_url, timeout=timeout)
         resp.raise_for_status()
+        if not resp.encoding or resp.encoding.lower() in ("iso-8859-1", "latin-1"):
+            return resp.content.decode("utf-8", "ignore")
         return resp.text
 
     req = urllib.request.Request(full_url, headers=DEFAULT_HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8")
+        return resp.read().decode("utf-8", "ignore")
 
 
 def get_text(
@@ -115,6 +117,66 @@ def get_text(
     if curl_fallback:
         return _curl_get(full_url, timeout=timeout, max_retries=3)
     raise RuntimeError(f"GET failed for {full_url}: {last_err}") from last_err
+
+
+def _curl_get_bytes(url: str, timeout: int = 25, max_retries: int = 3) -> bytes:
+    last_err = ""
+    last_rc = -1
+    attempts = max(1, max_retries + 1)
+    for attempt in range(attempts):
+        proc = subprocess.run(
+            [
+                "curl",
+                "--http1.1",
+                "-fsSL",
+                "--max-time",
+                str(timeout),
+                "-A",
+                DEFAULT_HEADERS["User-Agent"],
+                url,
+            ],
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return proc.stdout
+        last_rc = proc.returncode
+        last_err = proc.stderr.decode("utf-8", "ignore").strip()
+        if attempt < attempts - 1:
+            time.sleep(CURL_RETRY_BACKOFFS[min(attempt, len(CURL_RETRY_BACKOFFS) - 1)])
+    raise RuntimeError(f"curl binary failed ({last_rc}) after {attempts} attempts: {last_err}")
+
+
+def get_bytes(
+    url: str,
+    params: Optional[Dict[str, Any]] = None,
+    timeout: int = 25,
+    retries: int = 2,
+    curl_fallback: bool = True,
+) -> bytes:
+    full_url = url
+    if params:
+        qs = urllib.parse.urlencode(params)
+        full_url = f"{url}{'&' if '?' in url else '?'}{qs}"
+    last_err: Optional[Exception] = None
+    for attempt in range(retries + 1):
+        try:
+            if _SESSION is not None:
+                resp = _SESSION.get(full_url, timeout=timeout)
+                resp.raise_for_status()
+                return resp.content
+            req = urllib.request.Request(full_url, headers=DEFAULT_HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except Exception as exc:
+            last_err = exc
+            if curl_fallback and _is_ssl_error(exc):
+                return _curl_get_bytes(full_url, timeout=timeout, max_retries=3)
+            if attempt < retries:
+                time.sleep(0.6 * (attempt + 1))
+    if curl_fallback:
+        return _curl_get_bytes(full_url, timeout=timeout, max_retries=3)
+    raise RuntimeError(f"GET bytes failed for {full_url}: {last_err}") from last_err
 
 
 def get_json(

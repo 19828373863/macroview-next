@@ -264,7 +264,7 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
             self.assertIn(spec["freq"], ("D", "W", "M", "Q", "Y"))
             self.assertIn(
                 spec["upstream"].get("adapter"),
-                ("eastmoney", "eastmoney_kline", "dbnomics", "us_treasury", "fred", "bis", "imf"),
+                ("eastmoney", "eastmoney_kline", "dbnomics", "us_treasury", "fred", "bis", "imf", "pboc", "cfets", "chinabond"),
             )
 
         by_id = {s["id"]: s for s in specs}
@@ -569,6 +569,78 @@ class TestExpandedDataLakeAdaptersAndBuilders(unittest.TestCase):
             chn = json.loads((arch_dir / "CHN.json").read_text(encoding="utf-8"))
             self.assertEqual(chn["series"]["gdp_usd_bn"][0], [1980, 191.0])
             self.assertEqual(chn["series"]["debt_gdp"], [[2025, 88.3]])
+
+    def test_cn_rates_adapters_cfets_chinabond_and_pboc_parsers(self):
+        import io
+        import zipfile
+        from adapters.cfets import parse_frr_records
+        from adapters.chinabond import parse_chinabond_xlsx
+        from adapters.pboc import (
+            parse_liquidity_table_html,
+            parse_mortgage_notice_html,
+            parse_omo_notice_html,
+            parse_reloan_table_html,
+            parse_slf_table_html,
+        )
+        from build_cn_rates_curves import build_curve_entry
+
+        # CFETS FrrHis nested frValueMap + bp spread math
+        frr = [
+            {"frValueMap": {"date": "2026-12-03", "FDR007": "1.2800", "FR007": "1.3200"}},
+            {"frValueMap": {"date": "2026-12-04", "FDR007": "1.2700", "FR007": "1.3000"}},
+        ]
+        self.assertEqual(parse_frr_records(frr, "FDR007"), [("2026-12-03", 1.28), ("2026-12-04", 1.27)])
+        sp = parse_frr_records(frr, "FR007", diff_field="FDR007", scale=100)
+        self.assertAlmostEqual(sp[0][1], 4.0, places=4)
+        self.assertAlmostEqual(sp[1][1], 3.0, places=4)
+
+        # ChinaBond inlineStr .xlsx parser + curve snapshot builder
+        sheet_xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+            '<row r="1"><c t="inlineStr"><is><t>日期</t></is></c><c t="inlineStr"><is><t>期限</t></is></c>'
+            '<c t="inlineStr"><is><t>年</t></is></c><c t="inlineStr"><is><t>收益率</t></is></c></row>'
+            '<row r="2"><c t="inlineStr"><is><t>2026/12/04</t></is></c><c t="inlineStr"><is><t>1.0y</t></is></c>'
+            '<c><v>1.0</v></c><c><v>1.1552</v></c></row>'
+            '<row r="3"><c t="inlineStr"><is><t>2026/12/04</t></is></c><c t="inlineStr"><is><t>10.0y</t></is></c>'
+            '<c><v>10.0</v></c><c><v>1.5580</v></c></row>'
+            "</sheetData></worksheet>"
+        )
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+        parsed_cb = parse_chinabond_xlsx(buf.getvalue())
+        self.assertEqual(parsed_cb["2026-12-04"][1.0], 1.1552)
+        self.assertEqual(parsed_cb["2026-12-04"][10.0], 1.558)
+        entry = build_curve_entry({"key": "cgb", "name": "中债国债", "category": "利率债"}, parsed_cb)
+        self.assertEqual(entry["latest_date"], "2026-12-04")
+        self.assertEqual(entry["snapshots"]["latest"][3], 1.1552)
+
+        # PBOC parsers (OMO with broken Word spaces, SLF, Reloan, Mortgage, Monthly Liquidity)
+        omo_html = "<p>2026年12月4日中国人民银行开展了2230亿元隔夜逆回购操作 隔夜 1. 25 % 2230亿元</p>"
+        self.assertEqual(parse_omo_notice_html(omo_html), {"date": "2026-12-04", "隔夜": 1.25})
+        slf_html = "<p>常备借贷便利利率表 自2025年5月8日起执行 隔夜 2.25% 7 天 2.40% 1 个月 2.75%</p>"
+        self.assertEqual(parse_slf_table_html(slf_html), {"date": "2025-05-08", "隔夜": 2.25, "7天": 2.4, "1个月": 2.75})
+        rel_html = "<p>中国人民银行再贷款、再贴现利率表 自2025年5月7日起执行 3个月 1.20% 6个月 1.40% 1年 1.50% 再贴现 1.75%</p>"
+        self.assertEqual(parse_reloan_table_html(rel_html)["支农支小1年"], 1.5)
+        self.assertEqual(parse_reloan_table_html(rel_html)["再贴现"], 1.75)
+        self.assertEqual(
+            parse_mortgage_notice_html("<p>2026年第三季度全国新发放商业性个人住房贷款加权平均利率为3.05%。</p>"),
+            ("2026-09-01", 3.05),
+        )
+        liq_html = (
+            "<table><tr><td>信息公开</td><td>新闻发布</td><td>法律法规</td><td>货币政策</td></tr></table>"
+            "<p>2026年11月中央银行各项工具流动性投放情况</p><table>"
+            "<tr><td>工具类型</td><td>工具名称</td><td>投放</td><td>回笼</td><td>净投放</td></tr>"
+            "<tr><td>中央银行贷款</td><td>中期借贷便利（MLF）</td><td>8000</td><td>10000</td><td>-2000</td></tr>"
+            "<tr><td>公开市场业务</td><td>公开市场国债买卖</td><td>1500</td><td>0</td><td>1500</td></tr>"
+            "</table>"
+        )
+        liq = parse_liquidity_table_html(liq_html)
+        self.assertEqual(liq["month"], "2026-11")
+        self.assertEqual(len(liq["rows"]), 2)
+        self.assertEqual(liq["rows"][0]["net"], -2000.0)
+        self.assertEqual(liq["rows"][1]["net"], 1500.0)
 
 
 if __name__ == "__main__":

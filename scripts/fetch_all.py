@@ -136,6 +136,9 @@ ADAPTER_MAX_CONCURRENCY: Dict[str, int] = {
     "eastmoney": 4,
     "eastmoney_kline": 5,
     "bis": 3,
+    "cfets": 3,
+    "chinabond": 4,
+    "pboc": 3,
     "dbnomics": 3,
     "us_treasury": 2,
 }

@@ -25,8 +25,8 @@ def main() -> int:
     # 1. Config vs Manifest vs Series
     specs = load_indicators_config(ROOT / "config" / "indicators.yaml")
     spec_ids = [str(s["id"]) for s in specs]
-    if len(spec_ids) < 300:
-        errors.append(f"config/indicators.yaml expected >=300 indicators, got {len(spec_ids)}")
+    if len(spec_ids) < 370:
+        errors.append(f"config/indicators.yaml expected >=370 indicators, got {len(spec_ids)}")
     if len(spec_ids) != len(set(spec_ids)):
         errors.append("Duplicate indicator IDs in config/indicators.yaml")
 
@@ -140,6 +140,20 @@ def main() -> int:
         if len(prov.get("provinces") or []) != 31:
             errors.append(f"data/cn_provinces.json expected 31 provinces, got {len(prov.get('provinces') or [])}")
 
+    rates_curves_path = ROOT / "data" / "cn_rates_curves.json"
+    curves_count = 0
+    if not rates_curves_path.exists():
+        errors.append("Missing data/cn_rates_curves.json")
+    else:
+        rc = json.loads(rates_curves_path.read_text(encoding="utf-8"))
+        curves_count = len(rc.get("curves") or [])
+        if curves_count < 12:
+            errors.append(f"data/cn_rates_curves.json expected >=12 curves, got {curves_count}")
+        if len(rc.get("pboc_liquidity_monthly") or []) < 10:
+            errors.append(
+                f"data/cn_rates_curves.json expected >=10 pboc_liquidity_monthly rows, got {len(rc.get('pboc_liquidity_monthly') or [])}"
+            )
+
     # 4. data/health.json & data/ops_digest.json
     health_path = ROOT / "data" / "health.json"
     if not health_path.exists():
@@ -200,7 +214,7 @@ def main() -> int:
         f"[VERIFY_RELEASE PASSED] indicators={len(spec_ids)}, "
         f"knowledge=100%, models=parity_ok, global={ge_count}x{ge_metrics}, "
         f"country_archives={arch_count}, cities_house={cities_count}, provinces=31, "
-        f"health=ok, ops_digest=ok, pwa=ok, frontend_relative=ok"
+        f"cn_rates_curves={curves_count}, health=ok, ops_digest=ok, pwa=ok, frontend_relative=ok"
     )
     return 0
 

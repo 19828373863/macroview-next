@@ -5304,3 +5304,1284 @@ indicators:
       secid: 100.BVSP
       min_date: 2005-01-01
     desc: 巴西 B3 证券交易所最具流动性蓝筹股基准价格指数。
+
+  # ================= 中国利率全谱系扩展（央行政策利率 + 流动性工具） =================
+  - id: cn_omo_on_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国央行隔夜逆回购操作利率
+    freq: D
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: pboc
+      kind: omo_rate
+      tenor: 隔夜
+    desc: 中国人民银行公开市场业务隔夜逆回购固定利率招标操作利率（日频）。
+
+  - id: cn_omo_7d_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国央行 7 天期逆回购操作利率
+    freq: D
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 365
+    sla_stale_days: 730
+    upstream:
+      adapter: pboc
+      kind: omo_rate
+      tenor: 7天
+    desc: 中国人民银行公开市场业务 7 天期逆回购中标/操作利率（2026年11月起常规日度操作切换为隔夜逆回购）。
+
+  - id: cn_mlf_1y_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国央行 1 年期 MLF 中标利率（历史统一价位）
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 900
+    sla_stale_days: 1500
+    upstream:
+      adapter: pboc
+      kind: mlf_rate
+    desc: 中国人民银行 1 年期中期借贷便利（MLF）统一中标利率历史序列（2025年3月起改为多重价位中标，不再公布单一中标利率）。
+
+  - id: cn_slf_on_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国央行 SLF 隔夜利率
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 730
+    sla_stale_days: 1095
+    upstream:
+      adapter: pboc
+      kind: slf_rate
+      tenor: 隔夜
+    desc: 中国人民银行常备借贷便利（SLF）隔夜期限操作利率（利率走廊上限参考）。
+
+  - id: cn_slf_7d_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国央行 SLF 7 天利率
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 730
+    sla_stale_days: 1095
+    upstream:
+      adapter: pboc
+      kind: slf_rate
+      tenor: 7天
+    desc: 中国人民银行常备借贷便利（SLF）7 天期限操作利率（7天利率走廊上限）。
+
+  - id: cn_slf_1m_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: 中国央行 SLF 1 个月利率
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 730
+    sla_stale_days: 1095
+    upstream:
+      adapter: pboc
+      kind: slf_rate
+      tenor: 1个月
+    desc: 中国人民银行常备借贷便利（SLF）1 个月期限操作利率。
+
+  - id: cn_ioer_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: "中国央行超额存款准备金利率"
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 2600
+    sla_stale_days: 3650
+    upstream:
+      adapter: pboc
+      kind: ioer_rate
+    desc: "金融机构存放在中国人民银行的超额存款准备金利率（利率走廊下限）。"
+
+  - id: cn_reloan_agri_1y
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: "中国央行 1 年期支农支小再贷款利率"
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 730
+    sla_stale_days: 1095
+    upstream:
+      adapter: pboc
+      kind: reloan_rate
+      item: 支农支小1年
+    desc: "中国人民银行公布的一年期支农支小再贷款操作利率。"
+
+  - id: cn_rediscount_rate
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: "中国央行再贴现利率"
+    freq: M
+    unit: "%"
+    source: 中国人民银行
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 730
+    sla_stale_days: 1095
+    upstream:
+      adapter: pboc
+      kind: reloan_rate
+      item: 再贴现
+    desc: "中国人民银行公布的商业汇票再贴现利率。"
+
+  - id: cn_mortgage_rate_avg
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: "全国新发放个人住房贷款加权平均利率"
+    freq: Q
+    unit: "%"
+    source: 中国人民银行
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: pboc
+      kind: mortgage_rate
+    desc: "中国人民银行按季公布的全国新发放商业性个人住房贷款加权平均利率。"
+
+  - id: cn_bench_deposit_1y
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: "中国 1 年期人民币存款基准利率"
+    freq: M
+    unit: "%"
+    source: 中国人民银行（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 4500
+    sla_stale_days: 6000
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_DEPOSIT_RATE
+      date_col: REPORT_DATE
+      value_col: DEPOSIT_RATE_BA
+    desc: "金融机构人民币一年期定期存款基准利率历史序列（2015年10月起维持1.50%）。"
+
+  - id: cn_bench_loan_1y
+    group: 利率与债券
+    sub_group: 政策利率
+    region: 中国
+    name: "中国 1 年期人民币贷款基准利率"
+    freq: M
+    unit: "%"
+    source: 中国人民银行（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    sla_warn_days: 4500
+    sla_stale_days: 6000
+    upstream:
+      adapter: eastmoney
+      report: RPT_ECONOMY_DEPOSIT_RATE
+      date_col: REPORT_DATE
+      value_col: LOAN_RATE_SA
+    desc: "金融机构人民币一年期贷款基准利率历史序列（2015年10月起维持4.35%，2019年8月由LPR替代）。"
+
+  - id: cn_pboc_mlf_net
+    group: 利率与债券
+    sub_group: 央行流动性工具
+    region: 中国
+    name: "央行 MLF 月度净投放"
+    freq: M
+    unit: "亿元"
+    source: 中国人民银行
+    important: false
+    default_chart: bar
+    ref_line: 0
+    upstream:
+      adapter: pboc
+      kind: liquidity_net
+      tool: MLF
+    desc: "中国人民银行月度中期借贷便利（MLF）投放减回笼净额（单位：亿元）。"
+
+  - id: cn_pboc_omo_net
+    group: 利率与债券
+    sub_group: 央行流动性工具
+    region: 中国
+    name: "央行逆回购月度净投放"
+    freq: M
+    unit: "亿元"
+    source: 中国人民银行
+    important: false
+    default_chart: bar
+    ref_line: 0
+    upstream:
+      adapter: pboc
+      kind: liquidity_net
+      tool: OMO_ALL
+    desc: "中国人民银行月度公开市场隔夜及其他期限逆回购合计净投放额（单位：亿元）。"
+
+  - id: cn_pboc_bond_net
+    group: 利率与债券
+    sub_group: 央行流动性工具
+    region: 中国
+    name: "央行公开市场国债买卖月度净投放"
+    freq: M
+    unit: "亿元"
+    source: 中国人民银行
+    important: false
+    default_chart: bar
+    ref_line: 0
+    upstream:
+      adapter: pboc
+      kind: liquidity_net
+      tool: BOND
+    desc: "中国人民银行公开市场国债买卖业务月度净投放额（单位：亿元）。"
+
+  - id: cn_fdr001
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "银银间质押式回购定盘利率 FDR001 (隔夜)"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心 (CFETS)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: cfets
+      kind: frr_his
+      field: FDR001
+      min_date: 2017-01-01
+    desc: "CFETS 每日发布的银行间市场质押式回购定盘基准利率 FDR001。"
+
+  - id: cn_fdr007
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "银银间质押式回购定盘利率 FDR007 (7天)"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心 (CFETS)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: cfets
+      kind: frr_his
+      field: FDR007
+      min_date: 2017-01-01
+    desc: "CFETS 每日发布的银行间市场质押式回购定盘基准利率 FDR007。"
+
+  - id: cn_fdr014
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "银银间质押式回购定盘利率 FDR014 (14天)"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心 (CFETS)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: cfets
+      kind: frr_his
+      field: FDR014
+      min_date: 2017-01-01
+    desc: "CFETS 每日发布的银行间市场质押式回购定盘基准利率 FDR014。"
+
+  - id: cn_fr001
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "银行间质押式回购定盘利率 FR001 (隔夜)"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心 (CFETS)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: cfets
+      kind: frr_his
+      field: FR001
+      min_date: 2017-01-01
+    desc: "CFETS 每日发布的银行间市场质押式回购定盘基准利率 FR001。"
+
+  - id: cn_fr007
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "银行间质押式回购定盘利率 FR007 (7天)"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心 (CFETS)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: cfets
+      kind: frr_his
+      field: FR007
+      min_date: 2017-01-01
+    desc: "CFETS 每日发布的银行间市场质押式回购定盘基准利率 FR007。"
+
+  - id: cn_fr014
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "银行间质押式回购定盘利率 FR014 (14天)"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心 (CFETS)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: cfets
+      kind: frr_his
+      field: FR014
+      min_date: 2017-01-01
+    desc: "CFETS 每日发布的银行间市场质押式回购定盘基准利率 FR014。"
+
+  - id: cn_spread_fr007_fdr007
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "银行间资金分层利差 (FR007 − FDR007)"
+    freq: D
+    unit: "bp"
+    source: 全国银行间同业拆借中心 (CFETS)
+    important: true
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: cfets
+      kind: frr_his
+      field: FR007
+      diff_field: FDR007
+      scale: 100
+      min_date: 2017-01-01
+    desc: "全市场 7 天回购定盘利率 FR007 减去存款类机构定盘利率 FDR007，反映非银与银行间资金利率差值（单位：基点）。"
+
+  - id: cn_shibor_2w
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "SHIBOR 2 周 (2W) 拆借利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="102")'
+    desc: "上海银行间同业拆放利率 SHIBOR 2 周 (2W) 拆借利率 每日定盘报价。"
+
+  - id: cn_shibor_6m
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "SHIBOR 6 月 (6M) 拆借利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="206")'
+    desc: "上海银行间同业拆放利率 SHIBOR 6 月 (6M) 拆借利率 每日定盘报价。"
+
+  - id: cn_shibor_9m
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "SHIBOR 9 月 (9M) 拆借利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="001")(INDICATOR_ID="209")'
+    desc: "上海银行间同业拆放利率 SHIBOR 9 月 (9M) 拆借利率 每日定盘报价。"
+
+  - id: cn_chibor_7d
+    group: 利率与债券
+    sub_group: 银行间回购与拆借
+    region: 中国
+    name: "CHIBOR 7 天同业拆借加权利率"
+    freq: D
+    unit: "%"
+    source: 全国银行间同业拆借中心（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="002")(INDICATOR_ID="101")'
+    desc: "中国银行间同业拆借市场 7 天期限加权平均成交利率。"
+
+  - id: cn_cnh_hibor_on
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "离岸人民币 CNH HIBOR 隔夜"
+    freq: D
+    unit: "%"
+    source: 香港财资市场公会（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="005")(CURRENCY_CODE="CNH")(INDICATOR_ID="001")'
+    desc: "香港银行间离岸人民币同业拆息定盘利率 离岸人民币 CNH HIBOR 隔夜。"
+
+  - id: cn_cnh_hibor_1w
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "离岸人民币 CNH HIBOR 1 周"
+    freq: D
+    unit: "%"
+    source: 香港财资市场公会（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="005")(CURRENCY_CODE="CNH")(INDICATOR_ID="101")'
+    desc: "香港银行间离岸人民币同业拆息定盘利率 离岸人民币 CNH HIBOR 1 周。"
+
+  - id: cn_cnh_hibor_1m
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "离岸人民币 CNH HIBOR 1 月"
+    freq: D
+    unit: "%"
+    source: 香港财资市场公会（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="005")(CURRENCY_CODE="CNH")(INDICATOR_ID="201")'
+    desc: "香港银行间离岸人民币同业拆息定盘利率 离岸人民币 CNH HIBOR 1 月。"
+
+  - id: cn_cnh_hibor_3m
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "离岸人民币 CNH HIBOR 3 月"
+    freq: D
+    unit: "%"
+    source: 香港财资市场公会（via 东方财富）
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="005")(CURRENCY_CODE="CNH")(INDICATOR_ID="203")'
+    desc: "香港银行间离岸人民币同业拆息定盘利率 离岸人民币 CNH HIBOR 3 月。"
+
+  - id: cn_cnh_hibor_6m
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "离岸人民币 CNH HIBOR 6 月"
+    freq: D
+    unit: "%"
+    source: 香港财资市场公会（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="005")(CURRENCY_CODE="CNH")(INDICATOR_ID="206")'
+    desc: "香港银行间离岸人民币同业拆息定盘利率 离岸人民币 CNH HIBOR 6 月。"
+
+  - id: cn_cnh_hibor_1y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "离岸人民币 CNH HIBOR 1 年"
+    freq: D
+    unit: "%"
+    source: 香港财资市场公会（via 东方财富）
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: eastmoney
+      report: RPT_IMP_INTRESTRATEN
+      date_col: REPORT_DATE
+      value_col: IR_RATE
+      filter: '(MARKET_CODE="005")(CURRENCY_CODE="CNH")(INDICATOR_ID="301")'
+    desc: "香港银行间离岸人民币同业拆息定盘利率 离岸人民币 CNH HIBOR 1 年。"
+
+  - id: cn_cgb_3m
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: "中国 3 个月国债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 0.25
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中国 3 个月国债收益率。"
+
+  - id: cn_cgb_6m
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: "中国 6 个月国债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 0.5
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中国 6 个月国债收益率。"
+
+  - id: cn_cgb_1y
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: "中国 1 年期国债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 1.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中国 1 年期国债收益率。"
+
+  - id: cn_cgb_3y
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: "中国 3 年期国债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中国 3 年期国债收益率。"
+
+  - id: cn_cgb_7y
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: "中国 7 年期国债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 7.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中国 7 年期国债收益率。"
+
+  - id: cn_cgb_20y
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: "中国 20 年期国债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 20.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中国 20 年期国债收益率。"
+
+  - id: cn_cgb_50y
+    group: 利率与债券
+    sub_group: 国债收益率曲线
+    region: 中国
+    name: "中国 50 年期国债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 50.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中国 50 年期国债收益率。"
+
+  - id: cn_cdb_1y
+    group: 利率与债券
+    sub_group: 国开与地方债
+    region: 中国
+    name: "中债 1 年期国开债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cdb
+      tenor: 1.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 1 年期国开债收益率。"
+
+  - id: cn_cdb_3y
+    group: 利率与债券
+    sub_group: 国开与地方债
+    region: 中国
+    name: "中债 3 年期国开债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cdb
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期国开债收益率。"
+
+  - id: cn_cdb_5y
+    group: 利率与债券
+    sub_group: 国开与地方债
+    region: 中国
+    name: "中债 5 年期国开债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cdb
+      tenor: 5.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 5 年期国开债收益率。"
+
+  - id: cn_cdb_10y
+    group: 利率与债券
+    sub_group: 国开与地方债
+    region: 中国
+    name: "中债 10 年期国开债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: cdb
+      tenor: 10.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 10 年期国开债收益率。"
+
+  - id: cn_lgb_5y
+    group: 利率与债券
+    sub_group: 国开与地方债
+    region: 中国
+    name: "中债 5 年期地方政府债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: lgb
+      tenor: 5.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 5 年期地方政府债收益率。"
+
+  - id: cn_lgb_10y
+    group: 利率与债券
+    sub_group: 国开与地方债
+    region: 中国
+    name: "中债 10 年期地方政府债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: lgb
+      tenor: 10.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 10 年期地方政府债收益率。"
+
+  - id: cn_lgb_30y
+    group: 利率与债券
+    sub_group: 国开与地方债
+    region: 中国
+    name: "中债 30 年期地方政府债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: lgb
+      tenor: 30.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 30 年期地方政府债收益率。"
+
+  - id: cn_ncd_aaa_3m
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 个月 AAA 同业存单收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: ncd_aaa
+      tenor: 0.25
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 个月 AAA 同业存单收益率。"
+
+  - id: cn_ncd_aaa_6m
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 6 个月 AAA 同业存单收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: ncd_aaa
+      tenor: 0.5
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 6 个月 AAA 同业存单收益率。"
+
+  - id: cn_ncd_aaa_1y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 1 年期 AAA 同业存单收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: ncd_aaa
+      tenor: 1.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 1 年期 AAA 同业存单收益率。"
+
+  - id: cn_ncd_aap_1y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 1 年期 AA+ 同业存单收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: ncd_aap
+      tenor: 1.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 1 年期 AA+ 同业存单收益率。"
+
+  - id: cn_mtn_aaa_1y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 1 年期 AAA 中短期票据收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: mtn_aaa
+      tenor: 1.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 1 年期 AAA 中短期票据收益率。"
+
+  - id: cn_mtn_aaa_3y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 年期 AAA 中短期票据收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: mtn_aaa
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期 AAA 中短期票据收益率。"
+
+  - id: cn_mtn_aaa_5y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 5 年期 AAA 中短期票据收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: mtn_aaa
+      tenor: 5.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 5 年期 AAA 中短期票据收益率。"
+
+  - id: cn_mtn_aap_3y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 年期 AA+ 中短期票据收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: mtn_aap
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期 AA+ 中短期票据收益率。"
+
+  - id: cn_mtn_aa_3y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 年期 AA 中短期票据收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: mtn_aa
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期 AA 中短期票据收益率。"
+
+  - id: cn_mtn_aam_3y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 年期 AA- 中短期票据收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: mtn_aam
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期 AA- 中短期票据收益率。"
+
+  - id: cn_lgfv_aaa_3y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 年期 AAA 城投债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: lgfv_aaa
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期 AAA 城投债收益率。"
+
+  - id: cn_lgfv_aap_3y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 年期 AA+ 城投债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: lgfv_aap
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期 AA+ 城投债收益率。"
+
+  - id: cn_lgfv_aa_3y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 3 年期 AA 城投债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: lgfv_aa
+      tenor: 3.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 3 年期 AA 城投债收益率。"
+
+  - id: cn_tier2_aaam_5y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 5 年期 AAA- 银行二级资本债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: tier2_aaam
+      tenor: 5.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 5 年期 AAA- 银行二级资本债收益率。"
+
+  - id: cn_tier2_aap_5y
+    group: 利率与债券
+    sub_group: 同业存单与信用债
+    region: 中国
+    name: "中债 5 年期 AA+ 银行二级资本债收益率"
+    freq: D
+    unit: "%"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: null
+    upstream:
+      adapter: chinabond
+      curve: tier2_aap
+      tenor: 5.0
+      start_year: 2018
+    desc: "中债估值中心官方日频到期收益率曲线：中债 5 年期 AA+ 银行二级资本债收益率。"
+
+  - id: cn_spread_cgb_10y1y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "中债国债 10Y−1Y 期限利差"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 10.0
+      minus_tenor: 1.0
+      scale: 100
+      start_year: 2018
+    desc: "10年期中债国债收益率减1年期国债收益率（单位：基点）。"
+
+  - id: cn_spread_cgb_30y10y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "中债国债 30Y−10Y 超长端利差"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: cgb
+      tenor: 30.0
+      minus_tenor: 10.0
+      scale: 100
+      start_year: 2018
+    desc: "30年期中债国债收益率减10年期国债收益率（单位：基点）。"
+
+  - id: cn_spread_cdb_cgb_10y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "10 年期国开债−国债利差"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: cdb
+      tenor: 10.0
+      minus_tenor: 10.0
+      scale: 100
+      start_year: 2018
+      minus_curve: cgb
+    desc: "10年期中债国开债收益率减同期限国债收益率（单位：基点）。"
+
+  - id: cn_spread_lgb_cgb_10y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "10 年期地方债−国债利差"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: lgb
+      tenor: 10.0
+      minus_tenor: 10.0
+      scale: 100
+      start_year: 2018
+      minus_curve: cgb
+    desc: "10年期地方政府债收益率减同期限国债收益率（单位：基点）。"
+
+  - id: cn_spread_mtn_aaa_3y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "3 年期 AAA 中票信用利差 (vs 国开)"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: mtn_aaa
+      tenor: 3.0
+      minus_tenor: 3.0
+      scale: 100
+      start_year: 2018
+      minus_curve: cdb
+    desc: "3年期AAA中短期票据收益率减同期限国开债收益率（单位：基点）。"
+
+  - id: cn_spread_mtn_aa_3y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "3 年期 AA 中票信用利差 (vs 国开)"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: mtn_aa
+      tenor: 3.0
+      minus_tenor: 3.0
+      scale: 100
+      start_year: 2018
+      minus_curve: cdb
+    desc: "3年期AA中短期票据收益率减同期限国开债收益率（单位：基点）。"
+
+  - id: cn_spread_lgfv_aa_3y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "3 年期 AA 城投信用利差 (vs 国开)"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: true
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: lgfv_aa
+      tenor: 3.0
+      minus_tenor: 3.0
+      scale: 100
+      start_year: 2018
+      minus_curve: cdb
+    desc: "3年期AA城投债收益率减同期限国开债收益率（单位：基点）。"
+
+  - id: cn_spread_tier2_aaam_5y
+    group: 利率与债券
+    sub_group: 利差与境内外利率
+    region: 中国
+    name: "5 年期 AAA- 二级资本债利差 (vs 国开)"
+    freq: D
+    unit: "bp"
+    source: 中央国债登记结算有限责任公司 (中债估值)
+    important: false
+    default_chart: line
+    ref_line: 0
+    upstream:
+      adapter: chinabond
+      curve: tier2_aaam
+      tenor: 5.0
+      minus_tenor: 5.0
+      scale: 100
+      start_year: 2018
+      minus_curve: cdb
+    desc: "5年期AAA-银行二级资本债收益率减同期限国开债收益率（单位：基点）。"

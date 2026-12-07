@@ -66,7 +66,7 @@ class TestSwissGridUiContract(unittest.TestCase):
         for fn in ("initNavGlider", "syncGlidersIn", "bindCollapsibleRail", "animateStageSwap"):
             self.assertIn(fn, motion_txt)
 
-        for view_file in ("lab.js", "explorer.js", "global.js", "academy.js", "studio.js"):
+        for view_file in ("lab.js", "explorer.js", "rates.js", "global.js", "academy.js", "studio.js"):
             txt = (ROOT_DIR / "web" / "views" / view_file).read_text(encoding="utf-8")
             self.assertIn("mv-workspace-shell", txt, f"{view_file} missing mv-workspace-shell")
             self.assertIn("bindCollapsibleRail", txt, f"{view_file} missing bindCollapsibleRail")
@@ -90,6 +90,7 @@ class TestSwissGridUiContract(unittest.TestCase):
             ROOT_DIR / "web" / "views" / "pulse.js",
             ROOT_DIR / "web" / "views" / "explorer.js",
             ROOT_DIR / "web" / "views" / "lab.js",
+            ROOT_DIR / "web" / "views" / "rates.js",
             ROOT_DIR / "web" / "views" / "global.js",
         ]
         banned_phrases = (

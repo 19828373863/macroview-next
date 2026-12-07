@@ -36,7 +36,7 @@ jobs:
       - name: Gate 1 — Run pipeline unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Fetch 310+ core macro indicators with fallback & SLA health
+      - name: Fetch 379+ core macro indicators with fallback & SLA health
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python3 scripts/fetch_all.py --workers 8 --timeout 25
@@ -52,10 +52,11 @@ jobs:
             echo "Skipping World Bank rebuild on weekday (DOW=$DOW); using cached global_economy.json."
           fi
 
-      - name: Refresh China 70-city monthly housing DB & 31-province panel
+      - name: Refresh China 70-city housing, 31-province panel & CN interest rate curves
         run: |
           python3 scripts/build_cn_cities_house.py --timeout 25
           python3 scripts/build_cn_provinces.py
+          python3 scripts/build_cn_rates_curves.py --timeout 25
 
       - name: Gate 2 — Release contract verification
         run: python3 scripts/verify_release.py
@@ -83,7 +84,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/health.json data/ops_digest.json data/series/*.json data/global_economy.json data/countries/*.json data/cn_cities_house.json data/cn_provinces.json
+          git add data/manifest.json data/health.json data/ops_digest.json data/series/*.json data/global_economy.json data/countries/*.json data/cn_cities_house.json data/cn_provinces.json data/cn_rates_curves.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

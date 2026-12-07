@@ -17,6 +17,7 @@ class DataStore {
     this._countryArchives = new Map();
     this._citiesHouseCache = null;
     this._provincesCache = null;
+    this._cnRatesCurvesCache = null;
     this._healthCache = null;
     this._opsDigestCache = null;
     this._byId = new Map();
@@ -312,6 +313,12 @@ class DataStore {
     return this._provincesCache;
   }
 
+  async loadCnRatesCurves(force = false) {
+    if (this._cnRatesCurvesCache && !force) return this._cnRatesCurvesCache;
+    this._cnRatesCurvesCache = await this._fetchJson("./data/cn_rates_curves.json");
+    return this._cnRatesCurvesCache;
+  }
+
   async loadHealth(force = false) {
     if (this._healthCache && !force) return this._healthCache;
     try {
@@ -335,7 +342,7 @@ class DataStore {
 
 export const store = new DataStore();
 
-const VALID_VIEWS = new Set(["pulse", "explorer", "lab", "global", "studio", "academy"]);
+const VALID_VIEWS = new Set(["pulse", "explorer", "lab", "rates", "global", "studio", "academy"]);
 
 export function parseRouteState() {
   const params = new URLSearchParams(window.location.search);
@@ -382,6 +389,8 @@ export function syncUrlState(patch, replace = true) {
     if (next.b) params.set("b", next.b);
   } else if (next.view === "academy") {
     if (next.course) params.set("course", next.course);
+  } else if (next.view === "rates") {
+    if (next.subtab && next.subtab !== "policy") params.set("subtab", next.subtab);
   } else if (next.view === "global") {
     if (next.subtab && next.subtab !== "matrix") params.set("subtab", next.subtab);
     if (next.iso3) params.set("iso3", next.iso3);

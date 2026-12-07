@@ -18,6 +18,7 @@ import { mountExplorerView } from "./views/explorer.js";
 import { mountGlobalView } from "./views/global.js";
 import { mountLabView } from "./views/lab.js";
 import { mountPulseView } from "./views/pulse.js";
+import { mountRatesView } from "./views/rates.js";
 import { mountStudioView } from "./views/studio.js";
 
 const appEl = document.getElementById("app");
@@ -58,6 +59,7 @@ const MODEL_ROUTE_MAP = {
   lead_lag: { view: "lab", tab: "quant" },
   corr_matrix: { view: "lab", tab: "quant" },
   historical_analog: { view: "lab", tab: "quant" },
+  cn_rates_workbench: { view: "rates" },
   global_basics: { view: "global" },
 };
 
@@ -307,16 +309,25 @@ async function openCommandPalette() {
       icon: icon("image", 14),
       title: "进入制图工坊（2× 海报导出）",
       sub: "4 序列自由叠图、3 套出版主题与链接分享",
-      badge: "5",
+      badge: "6",
       hay: "制图工坊 海报 studio png 导出 分享",
       run: () => renderRoute({ view: "studio" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("sliders", 14),
+      title: "进入中国利率与收益率曲线工作台",
+      sub: "央行政策利率走廊、中债 14 条曲线、利差矩阵与离岸 CNH HIBOR",
+      badge: "4",
+      hay: "中国利率 政策利率 逆回购 OMO MLF SLF LPR FDR007 DR007 国债 国开 城投 存单 曲线 rates",
+      run: () => renderRoute({ view: "rates" }, true),
     },
     {
       cat: "快捷指令",
       icon: icon("terminal", 14),
       title: "进入宏观学院（6 课 18 题推演）",
       sub: "结合实盘数据拆解传导链条并完成随堂测验",
-      badge: "6",
+      badge: "7",
       hay: "宏观学院 课程 测验 academy 学习",
       run: () => renderRoute({ view: "academy" }, true),
     },
@@ -860,6 +871,8 @@ async function renderRoute(routePatch = null, pushHistory = false) {
       currentViewHandle = await mountExplorerView(viewRoot, ctx, route);
     } else if (targetView === "lab") {
       currentViewHandle = await mountLabView(viewRoot, ctx, route);
+    } else if (targetView === "rates") {
+      currentViewHandle = await mountRatesView(viewRoot, ctx, route);
     } else if (targetView === "global") {
       currentViewHandle = await mountGlobalView(viewRoot, ctx, route);
     } else if (targetView === "studio") {
@@ -1010,7 +1023,13 @@ function initShell() {
     }
     if (e.key === "?" && !isTyping) {
       e.preventDefault();
-      const key = currentViewHandle?.getKnowledgeKey?.() || (currentViewName === "global" ? "global_basics" : "cycle_clock");
+      const key =
+        currentViewHandle?.getKnowledgeKey?.() ||
+        (currentViewName === "rates"
+          ? "cn_rates_workbench"
+          : currentViewName === "global"
+            ? "global_basics"
+            : "cycle_clock");
       openKnowledge(key);
       return;
     }
@@ -1028,10 +1047,12 @@ function initShell() {
     } else if (e.key === "3") {
       renderRoute({ view: "lab" }, true);
     } else if (e.key === "4") {
-      renderRoute({ view: "global" }, true);
+      renderRoute({ view: "rates" }, true);
     } else if (e.key === "5") {
-      renderRoute({ view: "studio" }, true);
+      renderRoute({ view: "global" }, true);
     } else if (e.key === "6") {
+      renderRoute({ view: "studio" }, true);
+    } else if (e.key === "7") {
       renderRoute({ view: "academy" }, true);
     }
   });
