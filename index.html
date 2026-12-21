@@ -15,14 +15,31 @@
       document.documentElement.dataset.theme = t;
       var m = document.querySelector('meta[name="color-scheme"]');
       if (m) m.content = t;
+      window.__mvInitTheme = t;
     })();
   </script>
-  <meta name="description" content="MacroView Next — 零后端、零外链 CDN 的宏观经济公开数据工作台：覆盖 379 项官方时间序列、中国全谱系政策与债市收益率曲线、211 国 24 维 45 年档案、中国 70 城月度房价与 31 省多维面板。" />
-  <meta name="theme-color" content="#09090b" />
+  <meta name="description" content="MacroView Next — 零后端、零外链 CDN 的宏观经济公开数据工作台：覆盖 747 项官方时间序列、中国全谱系政策与债市收益率曲线、21 项量化分析模型、211 国 24 维 45 年档案、中国 70 城月度房价与 31 省多维面板，支持开放数据 API v1 与 Notion 嵌入小组件。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MacroView Next" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="MacroView Next — 现代宏观经济数据工作台" />
+  <meta property="og:description" content="覆盖 747 项官方宏观时间序列、211 国 45 年档案、中国 31 省与 70 城房价、14 条中债收益率曲线、21 项量化模型，提供开放 API v1 与 Notion 可嵌入小组件。" />
+  <meta property="og:image" content="./web/og-card.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MacroView Next — 现代宏观经济数据工作台" />
+  <meta name="twitter:description" content="747 项官方宏观序列 · 211 国 45 年档案 · 21 项量化模型 · 开放 API v1 · Notion 嵌入小组件" />
+  <meta name="twitter:image" content="./web/og-card.svg" />
+  <meta name="theme-color" id="metaThemeColor" content="#f5f6f8" />
+  <script>
+    (function () {
+      var tc = document.getElementById("metaThemeColor");
+      if (tc) tc.content = window.__mvInitTheme === "dark" ? "#090c10" : "#f5f6f8";
+    })();
+  </script>
   <title>MacroView Next — 现代宏观经济数据工作台</title>
   <link rel="icon" type="image/svg+xml" href="./web/icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./web/styles.css" />
+  <link rel="stylesheet" href="./web/styles.css?v=20261220a" />
 </head>
 <body>
   <div id="app" data-theme="light">
@@ -58,16 +75,16 @@
           <button id="btnOpenCmdPalette" type="button" class="mv-btn mv-btn-sm mv-cmd-trigger" title="全域检索与指令面板 (⌘K / Ctrl+K)">
             <span class="mono">⌘K</span><span class="mv-hide-xs"> 检索</span>
           </button>
-          <button id="btnOpenEncyclopedia" type="button" class="mv-btn mv-btn-sm" title="宏观指标与模型词典">
+          <button id="btnOpenEncyclopedia" type="button" class="mv-btn mv-btn-sm mv-btn-ghost" title="宏观指标与模型词典">
             <span>百科</span>
           </button>
-          <button id="btnOpenReport" type="button" class="mv-btn mv-btn-sm mv-btn-ink" title="导出宏观数据快照">
+          <button id="btnOpenReport" type="button" class="mv-btn mv-btn-sm mv-btn-ghost" title="导出宏观数据快照">
             <span>数据快照</span>
           </button>
-          <button id="btnAuthAccount" type="button" class="mv-btn mv-btn-sm" title="登录 / 注册以跨设备同步收藏与自选画布">
+          <button id="btnAuthAccount" type="button" class="mv-btn mv-btn-sm mv-btn-ghost" title="登录 / 注册以跨设备同步收藏与自选画布">
             <span>登录</span>
           </button>
-          <button id="btnThemeToggle" type="button" class="mv-icon-btn" aria-label="切换浅色或暗色主题" title="切换明暗主题 (T)">
+          <button id="btnThemeToggle" type="button" class="mv-icon-btn mv-btn-ghost" aria-label="切换浅色或暗色主题" title="切换明暗主题 (T)">
             <svg id="themeIconSun" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="3"/><line x1="8" y1="1.5" x2="8" y2="3"/><line x1="8" y1="13" x2="8" y2="14.5"/><line x1="1.5" y1="8" x2="3" y2="8"/><line x1="13" y1="8" x2="14.5" y2="8"/><line x1="3.4" y1="3.4" x2="4.5" y2="4.5"/><line x1="11.5" y1="11.5" x2="12.6" y2="12.6"/><line x1="12.6" y1="3.4" x2="11.5" y2="4.5"/><line x1="4.5" y1="11.5" x2="3.4" y2="12.6"/></svg>
             <svg id="themeIconMoon" class="hidden" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.2 10.2A5.5 5.5 0 0 1 5.8 2.8a5.5 5.5 0 1 0 7.4 7.4z"/></svg>
           </button>
@@ -90,9 +107,18 @@
             <span class="mv-health-dot mv-dot-safe" id="healthDot"></span>
             <span id="healthPillText" class="mono">SLA · CHECKING</span>
           </button>
-          <span class="mono">KEYS: [1-5] 视图 · [⌘K] 检索 · [/] 搜索 · [?] 词条 · [T] 主题</span>
+          <button id="btnOpenApiDocs" type="button" class="mv-health-pill" title="查看并测试对外开放数据 API (JSON / CSV)">
+            <span class="mono">API v1</span>
+          </button>
+          <button id="btnOpenWidgets" type="button" class="mv-health-pill" title="生成可嵌入 Notion / Obsidian / 网页的实时宏观小组件">
+            <span>嵌入小组件</span>
+          </button>
+          <span class="mono">快捷键：1–5 视图 · ⌘K 检索 · ? 词条 · T 主题</span>
         </div>
-        <span id="footerMeta" class="num">数据源：国家统计局 · 人民银行 · CFETS · 中债估值 · FRED · ECB · World Bank</span>
+        <span id="footerMeta" class="num">数据源：国家统计局 · 人民银行 · CFETS · 中债估值 · FRED · ECB · BIS · World Bank</span>
+      </div>
+      <div class="mv-footer-legal">
+        <span>免责与版权声明：本站及开放 API 汇总全球官方公开统计序列（World Bank CC BY 4.0、IMF、FRED、ECB、Eurostat、OECD、BIS、国家统计局、人民银行及中债估值等，原始数据版权归各发布机构所有），仅供宏观学术与数据研究参考，不构成任何投资、理财或交易建议。</span>
       </div>
     </footer>
 
@@ -132,12 +158,14 @@
     <dialog id="reportDialog" class="mv-modal mv-report-modal" closedby="any" aria-label="宏观数据快照"></dialog>
     <dialog id="encyclopediaDialog" class="mv-modal mv-encyclopedia-modal" closedby="any" aria-label="宏观百科与检索台"></dialog>
     <dialog id="healthDialog" class="mv-modal mv-health-modal" closedby="any" aria-label="数据源健康与血缘监控"></dialog>
+    <dialog id="apiDialog" class="mv-modal mv-health-modal" closedby="any" aria-label="开放数据 API 接口台"></dialog>
+    <dialog id="widgetDialog" class="mv-modal mv-health-modal" closedby="any" aria-label="Notion 与外部软件嵌入小组件"></dialog>
     <dialog id="commandDialog" class="mv-modal mv-cmd-modal" closedby="any" aria-label="全域指令面板"></dialog>
     <dialog id="authDialog" class="mv-modal mv-auth-modal" closedby="any" aria-labelledby="authDialogTitle"></dialog>
 
     <div id="mvToast" class="mv-toast hidden" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./web/app.js"></script>
+  <script type="module" src="./web/app.js?v=20261220a"></script>
 </body>
 </html>

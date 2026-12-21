@@ -82,6 +82,16 @@ export function syncGlidersIn(root = document) {
     line.style.opacity = "1";
     line.style.width = `${active.offsetWidth}px`;
     line.style.transform = `translateX(${active.offsetLeft}px)`;
+    if (bar.scrollWidth > bar.clientWidth + 2) {
+      const aLeft = active.offsetLeft;
+      const aRight = aLeft + active.offsetWidth;
+      const pad = 28;
+      if (aLeft < bar.scrollLeft + pad) {
+        bar.scrollTo({ left: Math.max(0, aLeft - pad), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      } else if (aRight > bar.scrollLeft + bar.clientWidth - pad) {
+        bar.scrollTo({ left: Math.max(0, aRight - bar.clientWidth + pad), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      }
+    }
   });
 
   // 3. Vertical navigation rails (.mv-vnav)
@@ -120,9 +130,10 @@ export function bindCollapsibleRail(shellEl, key, onToggle = null) {
     shellEl.classList.toggle("is-collapsed", collapsed);
     if (btn) {
       btn.setAttribute("aria-expanded", String(!collapsed));
+      btn.setAttribute("aria-label", collapsed ? "展开目录" : "收起目录");
       btn.innerHTML = collapsed
-        ? `<span class="mono" title="展开目录">»</span>`
-        : `<span class="mv-rail-toggle-txt">收起目录</span><span class="mono">«</span>`;
+        ? `<span class="mono" aria-hidden="true">»</span>`
+        : `<span class="mv-rail-toggle-txt">收起目录</span><span class="mono" aria-hidden="true">«</span>`;
     }
     requestAnimationFrame(() => syncGlidersIn(shellEl));
     if (onToggle) setTimeout(onToggle, 230);

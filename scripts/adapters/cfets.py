@@ -1,7 +1,11 @@
-"""CFETS (chinamoney.com.cn) interbank repo fixing adapter (FDR001/007/014 & FR001/007/014)."""
+"""CFETS (chinamoney.com.cn) interbank repo fixing adapter (FDR001/007/014 & FR001/007/014).
+
+Supports high-water-mark incremental window fetching via existing_points so daily runs
+make 1 single HTTP request (last 30 days overlap) instead of 21 historical chunks since 2017.
+"""
 from datetime import date, datetime, timedelta
 import threading
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .http_client import get_json
 
@@ -91,7 +95,11 @@ def parse_frr_records(
     return points
 
 
-def fetch_cfets(upstream: Dict[str, Any], timeout: int = 20) -> List[Tuple[Any, Any]]:
+def fetch_cfets(
+    upstream: Dict[str, Any],
+    timeout: int = 20,
+    existing_points: Optional[Sequence[Sequence[Any]]] = None,
+) -> List[Tuple[Any, Any]]:
     kind = str(upstream.get("kind") or "frr_his")
     if kind != "frr_his":
         raise ValueError(f"Unsupported CFETS adapter kind: {kind}")
@@ -99,5 +107,25 @@ def fetch_cfets(upstream: Dict[str, Any], timeout: int = 20) -> List[Tuple[Any, 
     field = str(upstream["field"])
     diff_field = upstream.get("diff_field")
     scale = float(upstream.get("scale", 1.0))
-    records = _fetch_frr_history(min_date=min_date, timeout=timeout)
-    return parse_frr_records(records, field=field, diff_field=diff_field, scale=scale)
+
+    effective_min_date = min_date
+    can_incremental = bool(existing_points and len(existing_points) >= 30)
+    if can_incremental and existing_points:
+        try:
+            last_dt = date.fromisoformat(str(existing_points[-1][0])[:10])
+            effective_min_date = max(min_date, (last_dt - timedelta(days=30)).isoformat())
+        except ValueError:
+            can_incremental = False
+
+    records = _fetch_frr_history(min_date=effective_min_date, timeout=timeout)
+    fresh_pts = parse_frr_records(records, field=field, diff_field=diff_field, scale=scale)
+
+    if can_incremental and existing_points and fresh_pts:
+        by_date: Dict[str, float] = {
+            str(item[0])[:10]: float(item[1]) for item in existing_points if len(item) >= 2
+        }
+        for d, v in fresh_pts:
+            by_date[str(d)[:10]] = float(v)
+        return [(d, by_date[d]) for d in sorted(by_date.keys())]
+
+    return fresh_pts

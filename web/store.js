@@ -1,10 +1,12 @@
 /**
- * MacroView Next async data store, favorites persistence, and URL state sync.
+ * MacroView Next async data store, compact-v1 series decoder, dual-layer manifest loader,
+ * favorites persistence, and URL state sync.
  */
 
 const FAV_KEY = "mv_favorites_v1";
 const THEME_KEY = "mv_theme_v1";
 const STUDIO_PRESETS_KEY = "mv_studio_presets_v1";
+const DAY_MS = 86400000;
 
 export const GROUP_ORDER = [
   "中国宏观",
@@ -16,27 +18,78 @@ export const GROUP_ORDER = [
 ];
 
 export const SUB_GROUP_ORDER = {
-  "中国宏观": ["国民核算", "景气与消费", "工业与投资", "物价通胀", "货币与信贷", "外贸与储备", "房地产", "财政与税收"],
-  "美国宏观": ["国民核算", "劳动力市场", "物价通胀", "景气与消费", "工业与外贸", "房地产", "联储与货币信贷", "财政与债务"],
-  "国际宏观": ["物价通胀 (CPI)", "住宅价格 (BIS)", "产出、就业与货币"],
+  "中国宏观": [
+    "国民核算",
+    "景气与消费",
+    "工业与投资",
+    "物价通胀",
+    "货币与信贷",
+    "财政与税收",
+    "房地产",
+    "外贸与储备",
+    "部门杠杆与偿债",
+  ],
+  "美国宏观": [
+    "国民核算",
+    "劳动力市场",
+    "物价通胀",
+    "景气与消费",
+    "库存与高频景气",
+    "工业与外贸",
+    "房地产",
+    "联储与货币信贷",
+    "财政与债务",
+    "部门杠杆与偿债",
+  ],
+  "国际宏观": [
+    "经济增长与工业零售",
+    "全球领先与景气调查",
+    "劳动力与就业市场",
+    "全球物价与调和通胀",
+    "货币信贷与央行资产",
+    "对外贸易与供应链",
+    "全球住宅价格 (BIS)",
+    "主权与公共部门债务",
+    "私人部门杠杆与偿债",
+  ],
   "利率与债券": [
     "中国政策利率与工具",
-    "中国银行间与离岸利率",
+    "中国银行间与离岸资金",
     "中国国债与政金债",
     "中国存单与信用债",
-    "中国利率利差",
-    "海外央行政策利率",
+    "中国期限与信用利差",
+    "美国政策与货币市场",
     "美债曲线与通胀预期",
-    "海外国债收益率 (10Y)",
+    "美债期限溢价与利差",
+    "美债期货筹码 (COT)",
+    "海外央行政策利率",
+    "欧元区主权曲线与信贷",
+    "海外 10Y 主权债基准",
   ],
-  "外汇与大宗": ["主要货币汇率", "亚太与新兴汇率", "实际有效汇率 (REER)", "能源商品", "贵金属与工业金属", "农产品与软商品"],
-  "股市与金融压力": ["中国与港台股指", "欧美与全球股指", "波动率与金融压力", "信用利差与违约"],
+  "外汇与大宗": [
+    "美元与 G10 主要汇率",
+    "亚太与新兴市场汇率",
+    "实际有效汇率 (REER)",
+    "CFTC 外汇筹码 (COT)",
+    "能源化工商品",
+    "贵金属与工业金属",
+    "农产品与软商品",
+    "大宗跨品种比价与价差",
+    "CFTC 商品筹码 (COT)",
+  ],
+  "股市与金融压力": [
+    "中国与港台股指",
+    "欧美日与全球股指",
+    "波动率与金融压力",
+    "信用利差与违约率",
+    "CFTC 股指筹码 (COT)",
+  ],
 };
 
 export function sortSubGroups(group, subGroups) {
   const pref = SUB_GROUP_ORDER[group] || [];
   const rank = new Map(pref.map((s, idx) => [s, idx]));
-  return [...subGroups].sort((a, b) => {
+  return Array.from(subGroups).sort((a, b) => {
     const ra = rank.has(a) ? rank.get(a) : 999;
     const rb = rank.has(b) ? rank.get(b) : 999;
     if (ra !== rb) return ra - rb;
@@ -44,10 +97,121 @@ export function sortSubGroups(group, subGroups) {
   });
 }
 
+export function buildHierarchicalBuckets(list) {
+  const byGrp = new Map();
+  for (const ind of list || []) {
+    const g = ind.group || "其他";
+    const sg = ind.sub_group || "其他";
+    if (!byGrp.has(g)) byGrp.set(g, new Map());
+    const sgMap = byGrp.get(g);
+    if (!sgMap.has(sg)) sgMap.set(sg, []);
+    sgMap.get(sg).push(ind);
+  }
+  const gRank = new Map(GROUP_ORDER.map((g, idx) => [g, idx]));
+  const sortedGroups = [...byGrp.keys()].sort(
+    (a, b) => (gRank.get(a) ?? 99) - (gRank.get(b) ?? 99)
+  );
+  return sortedGroups.map((g, gi) => {
+    const sgMap = byGrp.get(g);
+    const orderedSgs = sortSubGroups(g, [...sgMap.keys()]);
+    const subBuckets = orderedSgs.map((sg, si) => ({
+      subGroup: sg,
+      code: `${(gRank.get(g) ?? gi) + 1}.${si + 1}`,
+      items: sgMap.get(sg),
+    }));
+    const total = subBuckets.reduce((acc, b) => acc + b.items.length, 0);
+    return {
+      group: g,
+      groupNum: `0${(gRank.get(g) ?? gi) + 1}`,
+      total,
+      subBuckets,
+    };
+  });
+}
+
+export function decodeSeriesPayload(data) {
+  if (!data || typeof data !== "object") return data;
+  if (Array.isArray(data.points)) return data;
+  if (
+    (data.fmt === "compact-v1" || data.start_date) &&
+    Array.isArray(data.deltas) &&
+    Array.isArray(data.values)
+  ) {
+    const s = String(data.start_date || "");
+    const deltas = data.deltas;
+    const values = data.values;
+    const n = Math.min(deltas.length, values.length);
+    if (s.length < 10 || n === 0) {
+      return { ...data, points: [] };
+    }
+    let curMs = Date.UTC(
+      Number(s.slice(0, 4)),
+      Number(s.slice(5, 7)) - 1,
+      Number(s.slice(8, 10))
+    );
+    const pts = new Array(n);
+    for (let i = 0; i < n; i++) {
+      curMs += Number(deltas[i]) * DAY_MS;
+      pts[i] = [new Date(curMs).toISOString().slice(0, 10), Number(values[i])];
+    }
+    return { ...data, points: pts };
+  }
+  if (Array.isArray(data.dates) && Array.isArray(data.values)) {
+    const n = Math.min(data.dates.length, data.values.length);
+    const pts = new Array(n);
+    for (let i = 0; i < n; i++) {
+      pts[i] = [String(data.dates[i]).slice(0, 10), Number(data.values[i])];
+    }
+    return { ...data, points: pts };
+  }
+  return { ...data, points: [] };
+}
+
+export function unpackManifestPayload(raw, sparklinesMap = null) {
+  if (!raw || typeof raw !== "object") {
+    return { generated_at: "", recessions_us: [], indicators: [] };
+  }
+  if (Array.isArray(raw.columns) && Array.isArray(raw.rows)) {
+    const cols = raw.columns;
+    const cLen = cols.length;
+    const indicators = raw.rows.map((row) => {
+      const obj = { desc: "", sparkline: [] };
+      for (let i = 0; i < cLen; i++) {
+        obj[cols[i]] = row[i];
+      }
+      if (sparklinesMap && sparklinesMap.has(obj.id)) {
+        obj.sparkline = sparklinesMap.get(obj.id);
+      }
+      obj._searchHay = `${obj.name || ""} ${obj.id || ""} ${obj.group || ""} ${obj.sub_group || ""} ${obj.region || ""} ${obj.source || ""}`.toLowerCase();
+      return obj;
+    });
+    return {
+      generated_at: raw.generated_at || "",
+      recessions_us: raw.recessions_us || [],
+      indicators,
+    };
+  }
+  const indicators = (raw.indicators || []).map((ind) => {
+    const spk =
+      Array.isArray(ind.sparkline) && ind.sparkline.length
+        ? ind.sparkline
+        : (sparklinesMap && sparklinesMap.get(ind.id)) || [];
+    return {
+      ...ind,
+      sparkline: spk,
+      _searchHay: `${ind.name || ""} ${ind.id || ""} ${ind.group || ""} ${ind.sub_group || ""} ${ind.region || ""} ${ind.source || ""}`.toLowerCase(),
+    };
+  });
+  return { ...raw, indicators };
+}
+
 class DataStore {
   constructor() {
     this._manifest = null;
     this._manifestPromise = null;
+    this._sparklinesMap = new Map();
+    this._sparklinesLoaded = false;
+    this._sparklinesPromise = null;
     this._seriesCache = new Map();
     this._seriesPending = new Map();
     this._globalCache = null;
@@ -242,8 +406,16 @@ class DataStore {
     if (this._manifest && !force) return this._manifest;
     if (this._manifestPromise && !force) return this._manifestPromise;
 
-    this._manifestPromise = this._fetchJson("./data/manifest.json")
-      .then((data) => {
+    this._manifestPromise = this._fetchJson("./data/manifest_lite.json")
+      .catch(() => this._fetchJson("./data/manifest.json"))
+      .then((raw) => {
+        const data = unpackManifestPayload(raw, this._sparklinesMap);
+        if (!Array.isArray(raw?.columns) && data.indicators.some((i) => i.sparkline?.length)) {
+          this._sparklinesLoaded = true;
+          for (const ind of data.indicators) {
+            if (ind.sparkline?.length) this._sparklinesMap.set(ind.id, ind.sparkline);
+          }
+        }
         this._manifest = data;
         this._byId.clear();
         for (const ind of data.indicators || []) {
@@ -255,6 +427,34 @@ class DataStore {
         this._manifestPromise = null;
       });
     return this._manifestPromise;
+  }
+
+  hasSparklines() {
+    return this._sparklinesLoaded;
+  }
+
+  async loadSparklines(force = false) {
+    if (this._sparklinesLoaded && !force) return this._sparklinesMap;
+    if (this._sparklinesPromise && !force) return this._sparklinesPromise;
+
+    this._sparklinesPromise = this._fetchJson("./data/sparklines_pack.json")
+      .then((pack) => {
+        const smap = pack?.sparklines || {};
+        for (const [id, arr] of Object.entries(smap)) {
+          if (Array.isArray(arr)) {
+            this._sparklinesMap.set(id, arr);
+            const meta = this._byId.get(id);
+            if (meta) meta.sparkline = arr;
+          }
+        }
+        this._sparklinesLoaded = true;
+        return this._sparklinesMap;
+      })
+      .catch(() => this._sparklinesMap)
+      .finally(() => {
+        this._sparklinesPromise = null;
+      });
+    return this._sparklinesPromise;
   }
 
   getIndicatorMeta(id) {
@@ -288,7 +488,12 @@ class DataStore {
     if (this._seriesPending.has(id) && !force) return this._seriesPending.get(id);
 
     const p = this._fetchJson(`./data/series/${encodeURIComponent(id)}.json`)
-      .then((data) => {
+      .then((raw) => {
+        const data = decodeSeriesPayload(raw);
+        if (data?.desc) {
+          const meta = this._byId.get(id);
+          if (meta && !meta.desc) meta.desc = data.desc;
+        }
         this._seriesCache.set(id, data);
         return data;
       })
@@ -372,7 +577,14 @@ export function parseRouteState() {
     view,
     id: params.get("id") || "",
     cmp: params.get("cmp") || "",
+    c: params.get("c") || "",
+    d: params.get("d") || "",
+    e: params.get("e") || "",
     mode: params.get("mode") || "dual",
+    vmode: params.get("vmode") || "timeseries",
+    sgran: params.get("sgran") || "auto",
+    fexpr: params.get("fexpr") || "",
+    funit: params.get("funit") || "",
     range: params.get("range") || "5Y",
     ctype: params.get("ctype") || "",
     from: params.get("from") || "",
@@ -401,6 +613,15 @@ export function syncUrlState(patch, replace = true) {
     if (next.id) params.set("id", next.id);
     if (next.cmp) params.set("cmp", next.cmp);
     if (next.mode && next.mode !== "dual") params.set("mode", next.mode);
+    if (next.vmode && next.vmode !== "timeseries") params.set("vmode", next.vmode);
+    if (next.sgran && next.sgran !== "auto") params.set("sgran", next.sgran);
+    if (next.mode === "formula") {
+      if (next.fexpr) params.set("fexpr", next.fexpr);
+      if (next.funit) params.set("funit", next.funit);
+      if (next.c) params.set("c", next.c);
+      if (next.d) params.set("d", next.d);
+      if (next.e) params.set("e", next.e);
+    }
     if (next.range && next.range !== "5Y") params.set("range", next.range);
     if (next.ctype) params.set("ctype", next.ctype);
     if (next.from) params.set("from", next.from);

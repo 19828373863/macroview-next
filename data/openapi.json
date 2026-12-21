@@ -1,0 +1,121 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MacroView Next Open Data API",
+    "version": "1.0.0",
+    "description": "面向外部脚本、Python pandas、BI 与智能体的公开宏观经济只读数据接口，覆盖 747 项官方时间序列（含统计口径、宏观意义与官网溯源链接）、211 国 45 年面板、中国 31 省与 70 城房价、以及中债 14 条收益率曲线。"
+  },
+  "servers": [
+    { "url": "/api/v1", "description": "Current Origin (Local or EdgeOne/Cloudflare Pages)" }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "API 导航与能力概览",
+        "responses": { "200": { "description": "API v1 端点清单与使用示例" } }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "数据集 SLA 与新鲜度摘要",
+        "responses": { "200": { "description": "全库在线状态、新鲜度统计与最新同步时间" } }
+      }
+    },
+    "/indicators": {
+      "get": {
+        "summary": "检索与筛选全量 747 项宏观指标元数据",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "模糊搜索名称、ID、专题、来源" },
+          { "name": "group", "in": "query", "schema": { "type": "string" }, "description": "一级板块（如 中国宏观 / 美国宏观）" },
+          { "name": "sub_group", "in": "query", "schema": { "type": "string" }, "description": "二级专题" },
+          { "name": "region", "in": "query", "schema": { "type": "string" }, "description": "地区筛选" },
+          { "name": "freq", "in": "query", "schema": { "type": "string", "enum": ["D", "W", "M", "Q", "Y"] } },
+          { "name": "important", "in": "query", "schema": { "type": "boolean" }, "description": "仅看核心指标" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50, "maximum": 747 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "匹配的指标列表 (JSON/CSV)" } }
+      }
+    },
+    "/indicators/{id}": {
+      "get": {
+        "summary": "获取单指标完整时间序列、统计口径、宏观意义与官网链接",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "example": "cn_pmi_mfg" },
+          { "name": "start", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "end", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "tail", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "order", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "asc" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "解码后的观测点数组与口径/溯源元数据" }, "404": { "description": "指标不存在" } }
+      }
+    },
+    "/batch": {
+      "get": {
+        "summary": "单次批量拉取多条指标并按日期对齐宽表（最多 20 项）",
+        "parameters": [
+          { "name": "ids", "in": "query", "required": true, "schema": { "type": "string" }, "example": "cn_pmi_mfg,cn_cpi_yoy,us_cpi_yoy" },
+          { "name": "start", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "end", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "tail", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "按日期并集对齐的宽表 JSON 或 CSV" } }
+      }
+    },
+    "/countries": {
+      "get": {
+        "summary": "获取全球 211 国最新 24 维宏观截面",
+        "parameters": [
+          { "name": "group", "in": "query", "schema": { "type": "string" } },
+          { "name": "region", "in": "query", "schema": { "type": "string" } },
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "全球经济体截面数据" } }
+      }
+    },
+    "/countries/{iso3}": {
+      "get": {
+        "summary": "获取单一经济体 45 年 24 维历史档案",
+        "parameters": [
+          { "name": "iso3", "in": "path", "required": true, "schema": { "type": "string" }, "example": "CHN" },
+          { "name": "metric", "in": "query", "schema": { "type": "string" }, "description": "可选：只导出单一指标 CSV/JSON" },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "分国 45 年序列档案" } }
+      }
+    },
+    "/provinces": {
+      "get": {
+        "summary": "获取中国 31 省市多维宏观面板",
+        "parameters": [
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "31 省市截面数据" } }
+      }
+    },
+    "/cities-housing": {
+      "get": {
+        "summary": "获取中国 70 城月度房价库",
+        "parameters": [
+          { "name": "city", "in": "query", "schema": { "type": "string" } },
+          { "name": "tier", "in": "query", "schema": { "type": "string" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "70 城房价数据" } }
+      }
+    },
+    "/cn-rates": {
+      "get": {
+        "summary": "获取中债 14 条收益率曲线快照与人民银行流动性操作",
+        "parameters": [
+          { "name": "curve", "in": "query", "schema": { "type": "string" }, "example": "cgb" }
+        ],
+        "responses": { "200": { "description": "收益率曲线与流动性数据" } }
+      }
+    }
+  }
+}

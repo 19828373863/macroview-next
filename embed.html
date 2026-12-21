@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      var sp = new URLSearchParams(window.location.search);
+      var req = (sp.get("theme") || "auto").toLowerCase();
+      var resolved = "light";
+      if (req === "dark" || req === "notion-dark") resolved = "dark";
+      else if (req === "light") resolved = "light";
+      else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) resolved = "dark";
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.embedTheme = req;
+      if (sp.get("bg") === "transparent") document.documentElement.dataset.embedBg = "transparent";
+      if (sp.get("border") === "0") document.documentElement.dataset.embedBorder = "0";
+      var m = document.querySelector('meta[name="color-scheme"]');
+      if (m) m.content = resolved;
+    })();
+  </script>
+  <title>MacroView Widget</title>
+  <link rel="icon" type="image/svg+xml" href="./web/icon.svg" />
+  <link rel="stylesheet" href="./web/styles.css?v=20261219" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+    #app.mv-embed-app {
+      min-block-size: 100%;
+      height: 100%;
+      padding: 0;
+      background: var(--mv-bg);
+    }
+    :root[data-embed-theme="notion-dark"] #app.mv-embed-app {
+      --mv-bg: #191919;
+      --mv-surface: #202020;
+      --mv-surface-2: #262626;
+      --mv-surface-3: #2a2a2a;
+      --mv-border: #303030;
+      --mv-border-subtle: #292929;
+      --mv-seg-pill-bg: #2f2f2f;
+    }
+    :root[data-embed-bg="transparent"] #app.mv-embed-app {
+      background: transparent;
+    }
+    .mv-ew-shell {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--mv-surface);
+      border: 1px solid var(--mv-border);
+      border-radius: 8px;
+      padding: 16px 18px 13px;
+      overflow: hidden;
+    }
+    :root[data-embed-bg="transparent"] .mv-ew-shell {
+      background: transparent;
+    }
+    :root[data-embed-border="0"] .mv-ew-shell {
+      border-color: transparent;
+      border-radius: 0;
+    }
+    .mv-ew-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      margin-bottom: 10px;
+    }
+    .mv-ew-title {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 650;
+      color: var(--mv-text);
+      line-height: 1.35;
+    }
+    .mv-ew-sub {
+      font-size: 0.74rem;
+      color: var(--mv-text-muted);
+      margin-top: 2px;
+    }
+    .mv-ew-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mv-ew-big {
+      font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--mv-text);
+      line-height: 1.1;
+    }
+    .mv-ew-canvas-box {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 140px;
+      width: 100%;
+    }
+    .mv-ew-canvas-box canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .mv-ew-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      padding-top: 9px;
+      margin-top: 8px;
+      border-top: 1px solid var(--mv-border-subtle);
+      font-size: 0.72rem;
+      color: var(--mv-text-muted);
+    }
+    .mv-ew-brand {
+      color: var(--mv-brand);
+      text-decoration: none;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .mv-ew-brand:hover { text-decoration: underline; }
+    .mv-ew-ticker-grid {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+      gap: 1px;
+      background: var(--mv-border-subtle);
+      border: 1px solid var(--mv-border-subtle);
+      border-radius: 6px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .mv-ew-ticker-cell {
+      background: var(--mv-surface);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      text-decoration: none;
+      color: inherit;
+      transition: background-color 120ms ease;
+    }
+    .mv-ew-ticker-cell:hover { background: var(--mv-surface-2); }
+    .mv-ew-kpi-mid {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 0;
+    }
+    .mv-ew-range-bar {
+      display: inline-flex;
+      gap: 2px;
+      background: var(--mv-surface-3);
+      padding: 2px;
+      border-radius: 5px;
+    }
+    .mv-ew-range-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--mv-text-2);
+      font-family: var(--mv-font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .mv-ew-range-btn.active {
+      background: var(--mv-seg-pill-bg, var(--mv-surface));
+      color: var(--mv-text);
+      font-weight: 650;
+      box-shadow: var(--mv-seg-pill-shadow, none);
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="mv-embed-app" data-theme="light">
+    <main id="embedRoot" class="mv-ew-shell" aria-live="polite">
+      <div class="mv-loading-screen" style="min-height:100%">
+        <div class="mv-spinner"></div>
+        <span class="mv-muted">LOADING WIDGET…</span>
+      </div>
+    </main>
+  </div>
+  <script>document.getElementById("app").setAttribute("data-theme", document.documentElement.dataset.theme || "light");</script>
+  <script type="module" src="./web/embed.js?v=20261219"></script>
+</body>
+</html>

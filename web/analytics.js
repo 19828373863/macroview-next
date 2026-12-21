@@ -842,7 +842,7 @@ export function computeFinancialStressIndex(factorSeriesMap) {
     const s = factorSeriesMap.get(def.id);
     const monthly = resampleToMonthly(s, { ffill: false });
     const vals = monthly.map((x) => x.value);
-    const sorted = [...vals].sort((a, b) => a - b);
+    const sorted = vals.toSorted((a, b) => a - b);
     const n = sorted.length;
     const scoreMap = new Map();
 

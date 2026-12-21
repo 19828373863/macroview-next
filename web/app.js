@@ -8,8 +8,9 @@
 import { formatDelta, formatNum, freqLabel } from "./analytics.js";
 import { auth } from "./auth.js";
 import { initAuthUi } from "./auth_ui.js";
+import { FORMULA_LIBRARY } from "./formula_engine.js";
 import { icon } from "./icons.js";
-import { INDICATOR_GUIDES, MODEL_GUIDES, renderIndicatorGuideHtml } from "./knowledge.js";
+import { INDICATOR_GUIDES, MODEL_GUIDES, ensureKnowledgeShard, renderIndicatorGuideHtml } from "./knowledge.js";
 import { animateStageSwap, initNavGlider, syncGlidersIn } from "./motion.js";
 import { generateMacroBrief } from "./report.js";
 import { parseRouteState, store, syncUrlState } from "./store.js";
@@ -18,6 +19,7 @@ import { mountGlobalView } from "./views/global.js";
 import { mountLabView } from "./views/lab.js";
 import { mountPulseView } from "./views/pulse.js";
 import { mountStudioView } from "./views/studio.js";
+import { openWidgetBuilderModal } from "./widgets.js";
 
 const appEl = document.getElementById("app");
 const viewRoot = document.getElementById("viewRoot");
@@ -29,12 +31,15 @@ const knowledgeDialog = document.getElementById("knowledgeDialog");
 const reportDialog = document.getElementById("reportDialog");
 const encyclopediaDialog = document.getElementById("encyclopediaDialog");
 const healthDialog = document.getElementById("healthDialog");
+const apiDialog = document.getElementById("apiDialog");
+const widgetDialog = document.getElementById("widgetDialog");
 const commandDialog = document.getElementById("commandDialog");
 const authDialog = document.getElementById("authDialog");
 const toastEl = document.getElementById("mvToast");
 
 const MODEL_ROUTE_MAP = {
   cycle_clock: { view: "pulse" },
+  model_macro_momentum: { view: "lab", tab: "momentum" },
   model_credit_impulse: { view: "lab", tab: "cycle" },
   model_empirical_clock: { view: "lab", tab: "cycle" },
   model_fed_liquidity: { view: "lab", tab: "centralbank" },
@@ -46,9 +51,14 @@ const MODEL_ROUTE_MAP = {
   model_fx_commodity_radar: { view: "lab", tab: "fxcomm" },
   model_cn_property_trade: { view: "lab", tab: "cnprop" },
   lead_lag: { view: "lab", tab: "quant" },
-  corr_matrix: { view: "lab", tab: "quant" },
+  corr_matrix: { view: "lab", tab: "matrix" },
   historical_analog: { view: "lab", tab: "quant" },
   cn_rates_workbench: { view: "lab", tab: "cnrates" },
+  model_cot_inventory: { view: "lab", tab: "cot" },
+  model_fiscal_debt: { view: "lab", tab: "fiscal" },
+  model_central_banks_plumbing: { view: "lab", tab: "cbglobal" },
+  model_inflation_glossary: { view: "lab", tab: "inflation" },
+  model_macro_calendar: { view: "lab", tab: "calendar" },
   global_basics: { view: "global" },
 };
 
@@ -71,6 +81,8 @@ function applyTheme(theme, opts = {}) {
   appEl.setAttribute("data-theme", val);
   const metaScheme = document.querySelector('meta[name="color-scheme"]');
   if (metaScheme) metaScheme.content = val;
+  const metaThemeCol = document.getElementById("metaThemeColor") || document.querySelector('meta[name="theme-color"]');
+  if (metaThemeCol) metaThemeCol.content = val === "dark" ? "#090c10" : "#f5f6f8";
   document.getElementById("themeIconSun")?.classList.toggle("hidden", val === "dark");
   document.getElementById("themeIconMoon")?.classList.toggle("hidden", val !== "dark");
   window.dispatchEvent(new CustomEvent("mv-theme-change", { detail: { theme: val } }));
@@ -126,7 +138,7 @@ async function openEncyclopediaModal() {
     <div class="mv-modal-head">
       <div>
         <h3>宏观指标与模型词典</h3>
-        <p class="mv-muted">覆盖 ${indicators.length} 项官方时间序列与 ${modelEntries.length} 项分析模型 · 快捷键 ⌘K</p>
+        <p class="mv-muted">覆盖 ${indicators.length} 项官方时间序列与 ${modelEntries.length} 项分析模型 · 快捷键 ? 词条 / ⌘K 检索</p>
       </div>
       <button type="button" class="mv-icon-btn" id="btnCloseEnc" aria-label="关闭百科全书">${icon("close", 14)}</button>
     </div>
@@ -194,9 +206,6 @@ async function openEncyclopediaModal() {
   };
 
   encyclopediaDialog.querySelector("#btnCloseEnc").onclick = () => encyclopediaDialog.close();
-  encyclopediaDialog.onclick = (e) => {
-    if (e.target === encyclopediaDialog) encyclopediaDialog.close();
-  };
   encyclopediaDialog.querySelector("#encCatSeg").addEventListener("click", (e) => {
     const b = e.target.closest("[data-ecat]");
     if (!b) return;
@@ -261,7 +270,7 @@ async function openCommandPalette() {
       cat: "快捷指令",
       icon: icon("sun", 14),
       title: "切换浅色 / 暗色主题",
-      sub: "瑞士冷灰白版 ↔ 碳黑终端版",
+      sub: "瑞士石纸刊物版 ↔ 黑曜石量化终端版",
       badge: "T",
       hay: "切换主题 浅色 暗黑 dark light theme bloomberg ft",
       run: () => applyTheme(appEl.getAttribute("data-theme") === "dark" ? "light" : "dark"),
@@ -311,6 +320,87 @@ async function openCommandPalette() {
       hay: "中国利率 政策利率 逆回购 OMO MLF SLF LPR FDR007 DR007 国债 国开 城投 存单 曲线 rates",
       run: () => renderRoute({ view: "lab", tab: "cnrates" }, true),
     },
+    {
+      cat: "快捷指令",
+      icon: icon("terminal", 14),
+      title: "打开多序列自定义公式合成器 (C1)",
+      sub: "数据浏览器 → 支持 A..E 五变量与全库指标 ID 四则/YoY/Z-Score 实时合成",
+      badge: "C1",
+      hay: "公式 合成器 因子 差值 比值 zscore yoy formula c1",
+      run: () => renderRoute({ view: "explorer", id: "cn_m1_yoy", cmp: "cn_m2_yoy", mode: "formula", fexpr: "A - B", funit: "pct pt", vmode: "timeseries" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("clock", 14),
+      title: "打开五年季节性同月/同周叠合图 (C6)",
+      sub: "数据浏览器 → 近 5 年极值阴影带、中位数基准与当年/去年轨迹同屏对比",
+      badge: "C6",
+      hay: "季节性 同月 同周 叠合 五年 极值带 中位数 seasonal c6",
+      run: () => renderRoute({ view: "explorer", id: "cn_rmb_loan", mode: "dual", vmode: "seasonal" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("sliders", 14),
+      title: "打开美/中/欧主权曲线远期·蝶式·静态骑乘台 (C3)",
+      sub: "分析模型 → 10 期限全谱系曲线、1Y1Y/2Y1Y/5Y5Y 远期 5Y 分位矩阵与 Carry+Roll 保护垫",
+      badge: "C3",
+      hay: "收益率曲线 远期 1y1y 2y1y 5y5y 蝶式 2s5s10s 骑乘 carry roll cushion 期限溢价 acm yieldcurve c3",
+      run: () => renderRoute({ view: "lab", tab: "yieldcurve" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("sliders", 14),
+      title: "打开中债 14 条曲线远期蝶式与静态骑乘计算台 (C3)",
+      sub: "中国利率全谱系 → 02 收益率曲线工作台：国债/国开/地方债/信用债 Carry+Roll 与 5Y 分位",
+      badge: "C3",
+      hay: "中债 国债 国开 地方债 城投 中票 远期 蝶式 骑乘 carry roll fdr007 fr007 c3",
+      run: () => renderRoute({ view: "lab", tab: "cnrates", subtab: "curves" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("globe", 14),
+      title: "打开全球 19 国央行周期与美元流动性管道台 (B2)",
+      sub: "分析模型 → 19 国政策利率 6M 扩散、欧债利差、SOFR 99-1 分位离散度与 G3+PBOC 资产端",
+      badge: "B2",
+      hay: "全球央行 19国 扩散 欧债 btp bund sofr 离散度 管道 plumbing g3 pboc mlf psl cbglobal b2",
+      run: () => renderRoute({ view: "lab", tab: "cbglobal" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("chart", 14),
+      title: "打开通胀与 GDP 分项拉动贡献度堆叠拆解台 (C4)",
+      sub: "分析模型 → 美国 CPI 六分项拉动、中国三次产业 GDP 拉动、欧元区 GDP 与 HICP 成员国拉动",
+      badge: "C4",
+      hay: "通胀拆解 gdp拆解 拉动 贡献度 堆叠柱状图 三次产业 居住 supercore hicp c4",
+      run: () => renderRoute({ view: "lab", tab: "inflation" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("globe", 14),
+      title: "打开中国 31 省多维对比雷达与 70 城定基房价周期热力台 (B4)",
+      sub: "全球与区域 → 2-4 省全国分位雷达 PK、2011=100 链式定基房价、峰值回撤与 24 月环比热力谱",
+      badge: "B4",
+      hay: "31省 多省pk 雷达 70城 房价 定基指数 峰值回撤 强二线 热力图 provinces cities b4",
+      run: () => renderRoute({ view: "global", sub: "provinces" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("lab", 14),
+      title: "打开全球跨资产动态相关性与波动率分位数矩阵 (C2)",
+      sub: "分析模型 → 14×14 日频跨资产多体制相关性、Fisher-z 断裂监控与 17 项波动率 5Y 分位数矩阵",
+      badge: "C2",
+      hay: "跨资产 相关性 波动率 分位数 vix gvz ovx fisher 断裂 热力矩阵 matrix crossasset c2",
+      run: () => renderRoute({ view: "lab", tab: "matrix" }, true),
+    },
+    {
+      cat: "快捷指令",
+      icon: icon("book", 14),
+      title: "打开 747 项全库透明数据血缘与官方原始表号检索台 (板块 D)",
+      sub: "分析模型 → 检索全部 747 项指标的上游适配器、官方序列代码、P5-P95 分位与四大危机期基准读数",
+      badge: "D",
+      hay: "数据血缘 百科 官方代码 fred bis eurostat oecd cftc 危机极值 lineage glossary d",
+      run: () => renderRoute({ view: "lab", tab: "inflation" }, true),
+    },
   ];
 
   const modelItems = Object.entries(MODEL_GUIDES).map(([key, m]) => ({
@@ -353,8 +443,34 @@ async function openCommandPalette() {
     run: () => renderRoute({ view: "global", subtab: "provinces", prov: p.name, iso3: "" }, true),
   }));
 
+  const formulaItems = FORMULA_LIBRARY.map((f) => ({
+    cat: "客观公式模板 (C1)",
+    icon: icon("terminal", 14),
+    title: f.label,
+    sub: `${f.category} · f = ${f.expr} · ${f.note}`,
+    badge: f.unit || "C1",
+    hay: `${f.label} ${f.category} ${f.expr} ${f.note} ${Object.values(f.bindings).join(" ")} 公式 合成 c1`,
+    run: () =>
+      renderRoute(
+        {
+          view: "explorer",
+          id: f.bindings.A,
+          cmp: f.bindings.B || "",
+          c: f.bindings.C || "",
+          d: f.bindings.D || "",
+          e: f.bindings.E || "",
+          mode: "formula",
+          vmode: "timeseries",
+          fexpr: f.expr,
+          funit: f.unit || "",
+        },
+        true
+      ),
+  }));
+
   const allItems = [
     ...quickActions,
+    ...formulaItems,
     ...modelItems,
     ...indicatorItems,
     ...countryItems,
@@ -536,11 +652,11 @@ async function openReportModal() {
 function openKnowledge(key, liveContext = null) {
   if (!knowledgeDialog) return;
 
-  const isIndicator = Boolean(INDICATOR_GUIDES[key]);
+  const meta = liveContext || store.getIndicatorMeta(key);
   const isModel = Boolean(MODEL_GUIDES[key]);
+  const isIndicator = Boolean(INDICATOR_GUIDES[key] || (!isModel && meta));
 
   if (isIndicator) {
-    const meta = liveContext || store.getIndicatorMeta(key);
     const title = meta?.name || key;
     const liveStr = meta
       ? `最新读数 ${formatNum(meta.latest_value)} ${meta.unit}（${meta.latest_date}） · 较上期 ${formatDelta(meta.chg, meta.unit)} · 近 5 年分位 ${meta.percentile_5y ?? "—"}%`
@@ -557,7 +673,7 @@ function openKnowledge(key, liveContext = null) {
         </div>
         <button type="button" class="mv-icon-btn" id="btnCloseKnow" aria-label="关闭百科">${icon("close", 14)}</button>
       </div>
-      <div class="mv-modal-body mv-know-scroll">
+      <div class="mv-modal-body mv-know-scroll" id="knowBodyHost">
         ${renderIndicatorGuideHtml(key, meta, liveStr)}
       </div>
       <div class="mv-modal-foot">
@@ -569,12 +685,37 @@ function openKnowledge(key, liveContext = null) {
       </div>
     `;
 
-    knowledgeDialog.querySelectorAll("[data-know-related]").forEach((btn) => {
-      const rid = btn.dataset.knowRelated;
-      const rmeta = store.getIndicatorMeta(rid);
-      if (rmeta) btn.textContent = rmeta.name;
-      btn.addEventListener("click", () => openKnowledge(rid));
-    });
+    const bindRelatedBtns = () => {
+      knowledgeDialog.querySelectorAll("[data-know-related]").forEach((btn) => {
+        const rid = btn.dataset.knowRelated;
+        const rmeta = store.getIndicatorMeta(rid);
+        if (rmeta) btn.textContent = rmeta.name;
+        btn.addEventListener("click", () => openKnowledge(rid));
+      });
+    };
+    bindRelatedBtns();
+
+    if (meta?.group && (!INDICATOR_GUIDES[key]?.summary || !INDICATOR_GUIDES[key]?.lineage?.upstream_code)) {
+      ensureKnowledgeShard(meta.group).then((loaded) => {
+        if (loaded && knowledgeDialog.open) {
+          const bodyHost = knowledgeDialog.querySelector("#knowBodyHost");
+          if (bodyHost) {
+            bodyHost.innerHTML = renderIndicatorGuideHtml(key, meta, liveStr);
+            bindRelatedBtns();
+          }
+        }
+      });
+    } else if (!INDICATOR_GUIDES[key] && meta && !meta.desc) {
+      store.loadSeries(key).then((s) => {
+        if (s?.desc && knowledgeDialog.open) {
+          const bodyHost = knowledgeDialog.querySelector("#knowBodyHost");
+          if (bodyHost) {
+            bodyHost.innerHTML = renderIndicatorGuideHtml(key, { ...meta, desc: s.desc }, liveStr);
+            bindRelatedBtns();
+          }
+        }
+      });
+    }
     knowledgeDialog.querySelector("#btnKnowGoExp")?.addEventListener("click", () => {
       knowledgeDialog.close();
       renderRoute({ view: "explorer", id: key }, true);
@@ -633,9 +774,14 @@ async function initHealthPill() {
   if (health && health.summary) {
     const s = health.summary;
     const st = health.overall_status;
+    const online = s.total - (s.failed || 0);
     dot.className = `mv-health-dot ${st === "critical" ? "mv-dot-alert" : st === "degraded" ? "mv-dot-warn" : "mv-dot-safe"}`;
-    const lbl = st === "critical" ? "异常告警" : st === "degraded" ? "部分降级" : "系统健康";
-    txt.textContent = `${lbl} · ${s.total - (s.failed || 0)}/${s.total} 指标在线 · 数据血缘`;
+    let lbl = "系统健康";
+    if (st === "critical" || (s.failed || 0) > 0) lbl = "异常告警";
+    else if ((s.fallback_used || 0) > 0) lbl = `备源降级 ${s.fallback_used} 项`;
+    else if ((s.stale || 0) > 0) lbl = `${s.stale} 项滞后`;
+    else if (st === "degraded") lbl = "部分预警";
+    txt.textContent = `${lbl} · ${online}/${s.total} 在线 · 数据血缘`;
   } else {
     try {
       const m = await store.loadManifest();
@@ -791,7 +937,6 @@ async function openHealthModal() {
   });
 
   healthDialog.querySelector("#btnCloseHealth").onclick = () => healthDialog.close();
-  healthDialog.onclick = (e) => { if (e.target === healthDialog) healthDialog.close(); };
   healthDialog.querySelector("#healthFilterSeg").addEventListener("click", (e) => {
     const b = e.target.closest("[data-hf]");
     if (!b) return;
@@ -804,6 +949,129 @@ async function openHealthModal() {
   renderRows();
   if (!healthDialog.open && typeof healthDialog.showModal === "function") healthDialog.showModal();
   requestAnimationFrame(() => syncGlidersIn(healthDialog));
+}
+
+function openApiModal() {
+  if (!apiDialog) return;
+  const origin = window.location.origin;
+  const base = `${origin}/api/v1`;
+  const endpoints = [
+    { path: "/indicators?q=PMI&freq=M&limit=10", desc: "检索 747 项指标元数据（支持 q / group / region / freq / format=csv）" },
+    { path: "/indicators/cn_pmi_mfg?tail=12", desc: "单指标解码时间序列 + 统计口径 + 宏观意义 + 官网链接" },
+    { path: "/indicators/us_cpi_yoy?start=2022-01-01&format=csv", desc: "单指标直出标准 CSV（供 pandas / Excel 直接导入）" },
+    { path: "/batch?ids=cn_pmi_mfg,us_cpi_yoy,cn_10y_yield&tail=12", desc: "单次批量拉取多条指标并按日期对齐宽表（最多 20 项）" },
+    { path: "/countries?group=G20", desc: "全球 211 国 24 维最新截面（及 /countries/CHN 45 年档案）" },
+    { path: "/provinces", desc: "中国 31 省市多维面板（支持 format=csv）" },
+    { path: "/cities-housing?tier=一线", desc: "中国 70 城月度房价库（支持 city / tier / format=csv）" },
+    { path: "/cn-rates?curve=cgb", desc: "中债 14 条收益率曲线与人民银行月度流动性" },
+    { path: "/health", desc: "全库 SLA 新鲜度与异常摘要" },
+  ];
+  const samplePath = "/indicators/cn_pmi_mfg?tail=6";
+  const curlCmd = `curl -s "${base}${samplePath}"`;
+  const pyCmd = `import pandas as pd\ndf = pd.read_csv("${base}/batch?ids=cn_pmi_mfg,us_cpi_yoy&start=2020-01-01&format=csv", parse_dates=["date"], index_col="date")\nprint(df.tail())`;
+
+  apiDialog.innerHTML = `
+    <div class="mv-modal-head">
+      <div>
+        <h3>MacroView Open Data API v1</h3>
+        <p class="mv-muted">只读 REST 接口（JSON / CSV · 支持 CORS、日期切片、多序列宽表对齐与可选 API Key 鉴权）</p>
+      </div>
+      <button type="button" class="mv-icon-btn" id="btnCloseApi" aria-label="关闭 API 面板">${icon("close", 14)}</button>
+    </div>
+    <div class="mv-modal-body mv-health-scroll" style="display:flex;flex-direction:column;gap:14px">
+      <div class="mv-quad-box">
+        <strong>接口基地址与 OpenAPI 3.1 规范</strong>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px">
+          <code class="mono" style="font-size:0.8rem">${base}</code>
+          <div class="mv-btn-group">
+            <a class="mv-btn mv-btn-sm" href="./api/v1/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI JSON ↗</a>
+            <button type="button" class="mv-btn mv-btn-sm" id="btnCopyApiCurl">${icon("copy", 12)} 复制 curl</button>
+            <button type="button" class="mv-btn mv-btn-sm" id="btnCopyApiPy">${icon("copy", 12)} 复制 Python</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mv-table-scroll">
+        <table class="mv-table">
+          <thead>
+            <tr>
+              <th style="text-align:left">端点路径</th>
+              <th style="text-align:left">用途说明</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${endpoints
+              .map(
+                (ep) => `<tr>
+                  <td style="text-align:left"><code class="mono" style="font-size:0.75rem">/api/v1${ep.path}</code></td>
+                  <td style="text-align:left;white-space:normal;color:var(--mv-text-2)">${ep.desc}</td>
+                  <td><button type="button" class="mv-btn mv-btn-sm" data-api-try="${ep.path}">试跑</button></td>
+                </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+          <strong style="font-size:0.82rem">在线响应预览</strong>
+          <span id="apiTryStatus" class="mv-muted mono">点击上方任意「试跑」实时调用当前服务</span>
+        </div>
+        <pre id="apiTryOutput" class="mv-api-code mv-api-preview">${curlCmd}\n\n# Python (pandas)\n${pyCmd}</pre>
+      </div>
+
+      <p class="mv-muted" style="margin:0;line-height:1.6">
+        本地启动含 API 的完整服务：<code>python3 scripts/api_server.py --port 8095</code>；部署至 EdgeOne / Cloudflare Pages 时自动挂载 <code>edge-functions/api/v1/[[path]].js</code>。如需启用访问密钥，设置环境变量 <code>MACROVIEW_API_KEYS=key1,key2</code> 并传入 <code>X-API-Key</code> 请求头。
+      </p>
+    </div>
+  `;
+
+  apiDialog.querySelector("#btnCloseApi").onclick = () => apiDialog.close();
+  apiDialog.querySelector("#btnCopyApiCurl").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(curlCmd);
+      showToast("已复制 curl 示例命令");
+    } catch {
+      showToast("剪贴板权限受限");
+    }
+  };
+  apiDialog.querySelector("#btnCopyApiPy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(pyCmd);
+      showToast("已复制 Python pandas 读取代码");
+    } catch {
+      showToast("剪贴板权限受限");
+    }
+  };
+  const outEl = apiDialog.querySelector("#apiTryOutput");
+  const stEl = apiDialog.querySelector("#apiTryStatus");
+  apiDialog.querySelectorAll("[data-api-try]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const target = `./api/v1${btn.dataset.apiTry}`;
+      stEl.textContent = `GET ${target} …`;
+      const t0 = performance.now();
+      try {
+        const res = await fetch(target);
+        const dt = Math.round(performance.now() - t0);
+        const ct = res.headers.get("content-type") || "";
+        const raw = await res.text();
+        stEl.textContent = `HTTP ${res.status} · ${dt}ms · ${ct.split(";")[0]}`;
+        if (ct.includes("application/json")) {
+          const parsed = JSON.parse(raw);
+          outEl.textContent = JSON.stringify(parsed, null, 2).slice(0, 6000);
+        } else {
+          outEl.textContent = raw.slice(0, 6000);
+        }
+      } catch (err) {
+        stEl.textContent = "请求失败（请使用 python3 scripts/api_server.py 启动服务）";
+        outEl.textContent = String(err?.message || err);
+      }
+    });
+  });
+
+  if (!apiDialog.open && typeof apiDialog.showModal === "function") apiDialog.showModal();
 }
 
 async function renderRoute(routePatch = null, pushHistory = false) {
@@ -831,6 +1099,7 @@ async function renderRoute(routePatch = null, pushHistory = false) {
     openKnowledge,
     openReport: openReportModal,
     openEncyclopedia: openEncyclopediaModal,
+    openWidgetBuilder: (preset) => openWidgetBuilderModal(widgetDialog, showToast, preset),
   };
 
   try {
@@ -846,6 +1115,7 @@ async function renderRoute(routePatch = null, pushHistory = false) {
       currentViewHandle = await mountStudioView(viewRoot, ctx, route);
     }
     if (prevView && prevView !== targetView) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       animateStageSwap(viewRoot);
     }
     requestAnimationFrame(() => syncGlidersIn(viewRoot));
@@ -915,6 +1185,8 @@ function initShell() {
   document.getElementById("btnOpenEncyclopedia")?.addEventListener("click", () => openEncyclopediaModal());
   document.getElementById("btnOpenReport")?.addEventListener("click", () => openReportModal());
   document.getElementById("btnHealthMonitor")?.addEventListener("click", () => openHealthModal());
+  document.getElementById("btnOpenApiDocs")?.addEventListener("click", () => openApiModal());
+  document.getElementById("btnOpenWidgets")?.addEventListener("click", () => openWidgetBuilderModal(widgetDialog, showToast));
   initHealthPill();
 
   const authUi = initAuthUi({

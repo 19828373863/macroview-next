@@ -1,0 +1,546 @@
+{
+  "updated_at": "2026-12-11T03:57:29Z",
+  "count": 60,
+  "entries": [
+    {
+      "id": "cpi_pce_scope_gap",
+      "term": "CPI与PCE口径差异",
+      "en": "CPI versus PCE Scope Difference",
+      "category": "通胀与物价",
+      "definition": "CPI基于固定一篮子消费者购买调查，PCE基于国民账户全经济体消费支出且含雇主医保与金融中介服务，权重随支出结构变化。",
+      "caliber_diff": "常见误读为两者仅统计范围不同；实际CPI含自住房等价租金，PCE用非营利机构消费和保险服务，权重来源与覆盖差异显著。",
+      "formula_or_anchor": "CPI=固定篮子现期成本/基期成本×100；PCE价格指数=名义/实际个人消费支出×100。"
+    },
+    {
+      "id": "core_supercore_inflation",
+      "term": "核心CPI与超级核心通胀(Supercore)",
+      "en": "Core CPI and Supercore Inflation",
+      "category": "通胀与物价",
+      "definition": "核心CPI剔除食品与能源；超级核心通胀进一步剔除住房，聚焦服务价格中的工资敏感项，用于观察内生通胀压力。",
+      "caliber_diff": "超级核心非官方统计标准，不同机构剔除项与权重不一；核心CPI仍含住房租金，易低估或高估服务通胀持续性。",
+      "formula_or_anchor": "核心CPI=CPI剔除食品和能源；超级核心=核心服务剔除住房租金及相关项。"
+    },
+    {
+      "id": "sticky_flexible_inflation",
+      "term": "黏性通胀与弹性通胀",
+      "en": "Sticky versus Flexible Inflation",
+      "category": "通胀与物价",
+      "definition": "按价格调整频率划分：黏性通胀对应调价慢、受预期与工资影响大的分项；弹性通胀对应调价频繁、受供需冲击大的分项。",
+      "caliber_diff": "黏性/弹性分类依赖分项调价频率估计，各国权重与分项归类不同；不能把黏性通胀等同于核心通胀。",
+      "formula_or_anchor": "黏性通胀=Σ黏性分项权重×分项同比；弹性通胀同理，权重来自调价频率统计。"
+    },
+    {
+      "id": "gdp_deflator_implicit_deflation",
+      "term": "GDP平减指数与隐含通缩",
+      "en": "GDP Deflator and Implicit Deflation",
+      "category": "通胀与物价",
+      "definition": "GDP平减指数是名义GDP与实际GDP之比，覆盖一国境内生产全部最终商品服务价格；连续下降常被表述为隐含通缩。",
+      "caliber_diff": "平减指数含投资与政府支出、不含进口价格，与CPI篮子差异大；隐含通缩指价格总水平下降，不等同GDP负增长。",
+      "formula_or_anchor": "GDP平减指数=名义GDP/实际GDP×100；隐含通胀率=本期平减指数/上期-1。"
+    },
+    {
+      "id": "ppi_to_cpi_pass_through",
+      "term": "PPI向CPI传导机制",
+      "en": "PPI-to-CPI Pass-through Mechanism",
+      "category": "通胀与物价",
+      "definition": "PPI衡量工业品出厂价格，经原材料、加工品到消费品成本链条向CPI传导，传导强度取决于定价权、需求与产业链位置。",
+      "caliber_diff": "PPI不含服务且权重偏上游，CPI含服务与房租；常见误读为PPI必同步推升CPI，实际受需求与竞争约束可能弱传导。",
+      "formula_or_anchor": "传导弹性=CPI分项同比对PPI分项同比回归系数；投入产出表可估成本传导权重。"
+    },
+    {
+      "id": "m2_m1_caliber",
+      "term": "广义货币M2与新旧口径M1",
+      "en": "Broad Money M2 and Old/New M1",
+      "category": "货币与流动性",
+      "definition": "M2为M1加准货币，涵盖居民存款、企业定期存款等；M1原为流通现金加企业活期存款，新口径纳入个人活期存款与非银支付备付金。",
+      "caliber_diff": "新旧M1不可直接比较，旧口径不含个人活期；M2与M1统计主体和流动性分层不同，M1增速低不必然等同经济收缩。",
+      "formula_or_anchor": "M2=M1+准货币；新M1=流通中现金+单位活期存款+个人活期存款+非银支付机构备付金。"
+    },
+    {
+      "id": "tsf_stock_flow",
+      "term": "社会融资规模(TSF)存量与增量",
+      "en": "Total Social Financing Stock and Flow",
+      "category": "货币与流动性",
+      "definition": "社融统计实体经济从金融体系获得的资金支持，增量是当期新增融资，存量是历期增量扣除偿还后的余额，覆盖表内外融资。",
+      "caliber_diff": "社融与M2分属资产端与负债端，口径不一一对应；存量同比受基数与债务置换影响，增量月度波动大不宜单月外推。",
+      "formula_or_anchor": "社融存量=上期存量+当期增量-当期偿还；存量同比=期末存量/上年同期存量-1。"
+    },
+    {
+      "id": "tsf_m2_scissors",
+      "term": "社融-M2剪刀差",
+      "en": "TSF-M2 Scissors Gap",
+      "category": "货币与流动性",
+      "definition": "指社融存量同比增速与M2同比增速之差，反映实体融资需求与货币供给的相对变化，正值常表示融资需求相对货币供给更强。",
+      "caliber_diff": "两者统计视角不同，社融含政府债券而M2不含，财政存款变动会扰动缺口；不能简单将剪刀差等同于信贷供需缺口。",
+      "formula_or_anchor": "剪刀差=社融存量同比增速-M2同比增速，均按同期末同比计算。"
+    },
+    {
+      "id": "household_corporate_mlt_loans",
+      "term": "居民中长期贷款与企业中长期贷款",
+      "en": "Household and Corporate Medium- to Long-term Loans",
+      "category": "货币与流动性",
+      "definition": "居民中长期贷款以住房按揭和消费经营贷为主；企业中长期贷款用于固定资产投资和运营，二者反映不同部门加杠杆与融资需求。",
+      "caliber_diff": "居民中长期贷款与房地产销售相关但含经营贷，企业中长期贷款含城投与制造业等；须区分新增与余额同比及票据冲量影响。",
+      "formula_or_anchor": "分项增量=当期新增贷款；余额同比=分项贷款余额/上年同期余额-1。"
+    },
+    {
+      "id": "credit_impulse",
+      "term": "信用脉冲(Credit Impulse)",
+      "en": "Credit Impulse",
+      "category": "量化方法论",
+      "definition": "衡量新增信用流量占GDP比重的变化，而非信用存量增速，用于刻画信用扩张的边际加速度及其对后续经济活动的领先影响。",
+      "caliber_diff": "信用脉冲依赖社融或银行信贷口径及GDP分母，流量定义可为新增社融或新增信贷；常见误读为存量社融增速本身。",
+      "formula_or_anchor": "信用脉冲=本期新增信用/GDP-上期新增信用/GDP，常用社融或信贷口径。"
+    },
+    {
+      "id": "lpr_mlf",
+      "term": "LPR贷款市场报价利率与MLF",
+      "en": "LPR and MLF",
+      "category": "利率与债券",
+      "definition": "LPR由报价行在MLF等政策利率基础上加点形成，分1年期与5年期以上，是贷款定价基准；MLF为央行中期流动性投放工具利率。",
+      "caliber_diff": "LPR为报价利率非所有贷款实际利率，5年期以上LPR主要锚定房贷；MLF利率是政策利率之一，不等同市场回购利率。",
+      "formula_or_anchor": "LPR=MLF利率+报价行加点；1年期与5年期以上分别报价，每月20日发布。"
+    },
+    {
+      "id": "dr007_r007_spread",
+      "term": "DR007与R007回购利率利差",
+      "en": "DR007-R007 Repo Spread",
+      "category": "利率与债券",
+      "definition": "DR007是银行间存款类机构7天质押式回购利率，R007覆盖更广机构；两者利差反映非银机构融资溢价与流动性分层。",
+      "caliber_diff": "DR007仅存款类机构且质押券范围有限，R007含非银机构；利差走阔常与监管考核、非银杠杆和资金分层有关，不能直接等同信用风险。",
+      "formula_or_anchor": "利差=R007-DR007，均取7天期加权平均回购利率。"
+    },
+    {
+      "id": "omo_reverse_repo_net_injection",
+      "term": "OMO逆回购与净投放",
+      "en": "OMO Reverse Repo and Net Injection",
+      "category": "货币与流动性",
+      "definition": "公开市场逆回购是央行向一级交易商质押式融出短期资金；净投放为逆回购投放减到期回笼，反映银行体系短期流动性增减。",
+      "caliber_diff": "逆回购操作量不等于净投放，需扣除到期；净投放亦未完全反映财政存款、现金与外汇占款变化，不能单日外推流动性松紧。",
+      "formula_or_anchor": "净投放=逆回购投放量+其他投放-逆回购到期量-其他回笼；以公告操作量为准。"
+    },
+    {
+      "id": "nim_rrr",
+      "term": "商业银行净息差与存款准备金率",
+      "en": "Commercial Bank NIM and Reserve Requirement Ratio",
+      "category": "货币与流动性",
+      "definition": "净息差为银行净利息收入与生息资产平均余额之比，衡量存贷利差盈利空间；存款准备金率是法定准备金占存款比例，影响可贷资金。",
+      "caliber_diff": "净息差是银行经营指标非政策利率，受资产收益率与负债成本影响；降准释放流动性但不必然等比例压低净息差，需看资产投放与存款成本。",
+      "formula_or_anchor": "净息差=净利息收入/生息资产平均余额；法定存款准备金=存款余额×准备金率。"
+    },
+    {
+      "id": "fed_reserves_on_rrp",
+      "term": "美联储准备金余额与ON RRP",
+      "en": "Fed Reserve Balances and ON RRP",
+      "category": "货币与流动性",
+      "definition": "准备金余额是存款机构在美联储账户中的资金；隔夜逆回购便利ON RRP吸纳货币基金等合格对手方资金，二者同为银行体系流动性负债端。",
+      "caliber_diff": "准备金余额与ON RRP此消彼长受财政部账户TGA和资产负债表影响；ON RRP余额高不直接等同银行准备金充裕，需合并观察。",
+      "formula_or_anchor": "美联储负债端：准备金余额+ON RRP+流通现金+TGA等；ON RRP利率为工具利率。"
+    },
+    {
+      "id": "sofr_effr_percentile_spread",
+      "term": "SOFR与EFFR及百分位利差",
+      "en": "SOFR vs EFFR and Percentile Spread",
+      "category": "货币与流动性",
+      "definition": "SOFR为隔夜国债回购市场以实际成交计的交易量加权中位数利率，EFFR为联邦基金市场隔夜无担保拆借的成交量加权中位数利率，二者之差反映担保与无担保资金市场定价分化。",
+      "caliber_diff": "常见误读是直接将二者差额视为政策偏离；实际SOFR含回购抵押品与清算因素，EFFR仅覆盖联邦基金市场，且均以中位数而非均值发布。",
+      "formula_or_anchor": "百分位利差 = P_x(SOFR) − P_x(EFFR)，或 SOFR − EFFR；基准为纽约联储每日公布。"
+    },
+    {
+      "id": "tga_net_liquidity",
+      "term": "TGA财政部一般账户与净流动性",
+      "en": "Treasury General Account and Net Liquidity",
+      "category": "货币与流动性",
+      "definition": "TGA是财政部在美联储持有的现金账户，余额变动通过财政收支与发债影响银行准备金；净流动性通常以美联储总资产减TGA与逆回购余额衡量。",
+      "caliber_diff": "净流动性并非官方统计，不同机构对是否扣除逆回购、是否以准备金替代存在差异，故数值不可直接跨源比较。",
+      "formula_or_anchor": "净流动性 ≈ 美联储总资产 − TGA余额 − 隔夜逆回购(ON RRP)余额。"
+    },
+    {
+      "id": "fed_funds_target_dot_plot",
+      "term": "联邦基金目标利率与点阵图",
+      "en": "Federal Funds Target Rate and Dot Plot",
+      "category": "利率与债券",
+      "definition": "联邦基金目标利率是FOMC设定的隔夜无担保拆借利率目标区间；点阵图为每位委员对年末及长期政策利率的匿名预测散点，不构成承诺性路径。",
+      "caliber_diff": "点阵图为19位委员预测的中位数与分布，非委员会共识决议；市场常将中位数误读为既定路径，忽略其匿名性与条件性。",
+      "formula_or_anchor": "目标区间上下限由FOMC决议设定；点阵图取各委员预测中位数作为市场参照。"
+    },
+    {
+      "id": "qt_qe_balance_sheet",
+      "term": "量化紧缩(QT)与扩表(QE)",
+      "en": "Quantitative Tightening and Quantitative Easing",
+      "category": "货币与流动性",
+      "definition": "QE为央行购买国债与MBS以扩张资产负债表、压低长端利率的工具；QT为其反向操作，通过到期不续作或主动卖出收缩准备金与资产规模。",
+      "caliber_diff": "被动缩表(到期不续作)与主动抛售对市场影响不同；准备金充裕框架下缩表节奏受准备金需求与逆回购缓冲约束。",
+      "formula_or_anchor": "缩表规模 = 到期本金 − 再投资额，并受月度上限(cap)约束。"
+    },
+    {
+      "id": "taylor_rule",
+      "term": "泰勒规则基准利率",
+      "en": "Taylor Rule",
+      "category": "利率与债券",
+      "definition": "泰勒规则以通胀缺口与实际产出缺口为自变量，给出政策利率的规范性基准，用于评估政策利率相对经济基本面偏松或偏紧的程度。",
+      "caliber_diff": "原始系数为通胀1.5、产出缺口0.5、均衡实际利率2%；不同变体(平衡权重、惯性项)结果差异显著，不可视为点预测。",
+      "formula_or_anchor": "i = r* + π + 0.5(π − π*) + 0.5·产出缺口。"
+    },
+    {
+      "id": "natural_rate_r_star",
+      "term": "中性利率r*",
+      "en": "Natural Rate of Interest (r*)",
+      "category": "利率与债券",
+      "definition": "中性利率是使储蓄与投资平衡、产出缺口为零且通胀稳定的经通胀调整实际利率，构成长期政策利率的名义锚，且不可直接观测。",
+      "caliber_diff": "存在HLW、Laubach-Williams与结构模型等多种估计，样本区间与平滑参数不同导致估计区间较宽，常被误作精确点位。",
+      "formula_or_anchor": "长期名义政策利率锚 ≈ r* + 通胀目标π*；r*为不可观测估计值。"
+    },
+    {
+      "id": "ust_term_spread",
+      "term": "美债期限利差",
+      "en": "US Treasury Term Spread (10Y-2Y / 10Y-3M)",
+      "category": "利率与债券",
+      "definition": "期限利差为长端与短端国债收益率之差，反映期限溢价与未来政策利率预期；10Y-2Y与10Y-3M是常用的两条曲线形态指标。",
+      "caliber_diff": "10Y-3M对政策利率更敏感、倒挂通常更早；10Y-2Y为市场惯例指标，二者在周期中的领先性与倒挂持续时间不同。",
+      "formula_or_anchor": "期限利差 = 10年期收益率 − 2年期(或3个月)收益率，单位为基点。"
+    },
+    {
+      "id": "implied_forward_rate",
+      "term": "远期隐含利率",
+      "en": "Implied Forward Rate",
+      "category": "利率与债券",
+      "definition": "远期隐含利率由即期收益率曲线推导，表示市场对未来某区间利率的定价，满足无套利条件下跨越该区间的即期与远期收益一致。",
+      "caliber_diff": "隐含远期含期限溢价与凸性调整，不等于市场对未来的无偏预测，常被误读为降息或加息概率的直接映射。",
+      "formula_or_anchor": "(1+z₂)^t₂ = (1+z₁)^t₁ × (1+f)^(t₂−t₁)。"
+    },
+    {
+      "id": "butterfly_spread_2s5s10s",
+      "term": "蝶式利差(2s5s10s Butterfly)",
+      "en": "2s5s10s Butterfly Spread",
+      "category": "利率与债券",
+      "definition": "蝶式利差衡量收益率曲线中段相对长短两端的凸出程度，用于分离曲率变化，是曲线交易与期限溢价分析的核心指标。",
+      "caliber_diff": "存在等权与久期中性(回归权重)两种构建，后者对中段久期作调整，数值与解读不同，跨机构比较需确认权重口径。",
+      "formula_or_anchor": "蝶式 = 2×5Y − 10Y − 2Y(等权)，或按久期系数加权。"
+    },
+    {
+      "id": "breakeven_inflation_rate",
+      "term": "盈亏平衡通胀率",
+      "en": "Breakeven Inflation Rate",
+      "category": "通胀与物价",
+      "definition": "盈亏平衡通胀率为同期限名义国债收益率与TIPS实际收益率之差，近似市场对区间平均通胀的定价，并含通胀风险溢价与流动性溢价。",
+      "caliber_diff": "该差值含通胀风险溢价与TIPS流动性折价，并非纯粹通胀预期；相较调查通胀预期，其波动更大且随期限变化。",
+      "formula_or_anchor": "盈亏平衡通胀率 = 名义国债收益率 − 同期限TIPS实际收益率。"
+    },
+    {
+      "id": "tips_real_yield",
+      "term": "实际利率(TIPS Yield)",
+      "en": "TIPS Real Yield",
+      "category": "通胀与物价",
+      "definition": "TIPS实际收益率为通胀保值债券剔除本金通胀调整后的到期收益率，代表投资者可锁定的实际购买力回报，是衡量货币政策松紧的基准。",
+      "caliber_diff": "因TIPS流动性低于名义国债，其收益率含流动性溢价；指数滞后与通缩下限设计亦使实际利率存在技术性偏差。",
+      "formula_or_anchor": "实际收益率由TIPS价格与经CPI指数调整后的现金流求解内部收益率。"
+    },
+    {
+      "id": "hy_oas",
+      "term": "高收益债信用利差(HY OAS)",
+      "en": "High Yield Option-Adjusted Spread",
+      "category": "利率与债券",
+      "definition": "高收益债OAS为剔除嵌入式期权价值后，债券收益率相对同期限国债曲线的平均超额利差，反映低评级企业的违约与流动性补偿。",
+      "caliber_diff": "OAS与Z-spread口径不同；指数层面OAS为加权平均，受行业与评级构成影响，不能直接对应个体违约概率。",
+      "formula_or_anchor": "OAS由含期权调整的现金流贴现模型求解，基准为国债即期曲线。"
+    },
+    {
+      "id": "ig_oas_fsi",
+      "term": "投资级利差(IG OAS)与金融压力指数",
+      "en": "IG OAS and Financial Stress Index",
+      "category": "利率与债券",
+      "definition": "IG OAS为投资级公司债相对国债的期权调整利差；金融压力指数(如圣路易斯联储FSI)以18项利差、利率与波动率序列标准化合成，衡量金融体系压力。",
+      "caliber_diff": "FSI为相对自身均值归零、以标准差标度的指数，正值表示压力高于历史平均，与信用利差水平不可直接换算或等同。",
+      "formula_or_anchor": "FSI = 主成分加权合成的主因子，相对样本均值归零并以标准差标度。"
+    },
+    {
+      "id": "btp_bund_spread",
+      "term": "主权债利差(意德10Y利差)",
+      "en": "Italy-Germany 10Y Sovereign Spread",
+      "category": "外部与汇率",
+      "definition": "意德10年期国债利差为意大利BTP与德国Bund收益率之差，是欧元区主权信用与再定价风险的高频度量，常作为外围国家风险溢价的代表。",
+      "caliber_diff": "该利差受两国国债流动性与抵押品便利影响，含流动性溢价；德债常被视为无风险基准，其便利收益使利差被系统性低估。",
+      "formula_or_anchor": "利差 = 意大利10年期BTP收益率 − 德国10年期Bund收益率。"
+    },
+    {
+      "id": "bis_gov_debt_dsr",
+      "term": "BIS广义政府债务与偿债率(DSR)",
+      "en": "BIS General Government Debt and Debt Service Ratio",
+      "category": "财政与债务",
+      "definition": "BIS广义政府债务口径覆盖中央与地方政府全部债务工具，按面值计；偿债率(DSR)为一定时期内还本付息额占收入或GDP的比重，衡量偿付压力。",
+      "caliber_diff": "BIS债务为合并口径、按名义面值计，与IMF按市值或净债务口径不同；DSR分母可选收入或GDP，跨国比较需统一。",
+      "formula_or_anchor": "偿债率 = 期内还本付息额 ÷ 同期收入(或GDP)，按季度或年度计。"
+    },
+    {
+      "id": "bis_private_credit_gap",
+      "term": "BIS私营部门信贷缺口(Credit Gap)",
+      "en": "BIS Private Sector Credit Gap",
+      "category": "货币与流动性",
+      "definition": "私营非金融部门信贷占GDP比重对其长期趋势的偏离，用于识别信贷扩张过度、金融脆弱性累积及宏观审慎风险，属季度监测指标。",
+      "caliber_diff": "BIS采用信贷/GDP对单边HP趋势的缺口，非信贷增速；中国口径含全部非金融私营部门，需注意数据修订与趋势端点。",
+      "formula_or_anchor": "信贷缺口=信贷/GDP−HP趋势值；BIS季度数据库覆盖非金融私营部门。"
+    },
+    {
+      "id": "us_federal_deficit_interest_burden",
+      "term": "美国联邦财政赤字与利息负担占比",
+      "en": "US Federal Deficit and Interest Burden Ratio",
+      "category": "财政与债务",
+      "definition": "联邦财政赤字为联邦政府收入与支出差额，利息负担占比指净利息支出占GDP或财政收入比重，用于衡量债务付息压力与财政可持续性。",
+      "caliber_diff": "赤字口径分总赤字与基本赤字；利息常用净利息而非总利息；占比分母可选GDP、财政收入或支出，解读须保持一致。",
+      "formula_or_anchor": "赤字=联邦支出−收入；利息负担=净利息/GDP或净利息/财政收入。"
+    },
+    {
+      "id": "nonfarm_payrolls_ces_vs_cps",
+      "term": "非农就业(CES机构调查)与家庭调查(CPS)",
+      "en": "Nonfarm Payrolls (CES) vs Household Survey (CPS)",
+      "category": "就业与增长",
+      "definition": "CES基于机构工资册统计非农就业人数，CPS基于家庭问卷统计就业与失业，二者在样本、定义与统计单位上不同，均月度发布。",
+      "caliber_diff": "CES计岗位，一人多岗可重复计算；CPS计人且含自雇与农业；两者月度变动常背离，不宜直接相减判断强弱。",
+      "formula_or_anchor": "CES非农就业=机构工资册岗位数；CPS就业=家庭调查就业人口；失业率由CPS计算。"
+    },
+    {
+      "id": "sahm_rule",
+      "term": "萨姆规则(Sahm Rule)衰退指标",
+      "en": "Sahm Rule Recession Indicator",
+      "category": "就业与增长",
+      "definition": "以失业率三个月移动均值较前12个月最低值上升至少0.5个百分点为阈值，实时识别衰退启动的经验规则。",
+      "caliber_diff": "基于U-3失业率原始值构造；州级版本与全国版阈值不同，触发仅为经验信号，不等同官方衰退认定。",
+      "formula_or_anchor": "萨姆值=U3三个月均值−前12个月U3最低值；阈值0.50个百分点。"
+    },
+    {
+      "id": "beveridge_curve",
+      "term": "贝弗里奇曲线(职位空缺与失业率)",
+      "en": "Beveridge Curve",
+      "category": "就业与增长",
+      "definition": "描述职位空缺率与失业率之间负相关关系的曲线，反映劳动力市场匹配效率、结构性错配及周期松紧状态。",
+      "caliber_diff": "通常用JOLTS空缺率与U-3失业率；疫情后曲线外移，不能仅凭单一坐标点判断劳动力市场紧张程度。",
+      "formula_or_anchor": "空缺率=职位空缺数/(就业人数+职位空缺数)；失业率=失业人数/劳动力。"
+    },
+    {
+      "id": "initial_continuing_claims",
+      "term": "初请与续请失业金人数",
+      "en": "Initial and Continuing Jobless Claims",
+      "category": "就业与增长",
+      "definition": "初请指首次申请州失业保险人数，续请指连续领取失业金人数，二者均为周度高频劳动力市场松紧与失业流量指标。",
+      "caliber_diff": "初请为周度季调数据，续请滞后一周且受领取期限与政策影响；二者与失业率统计口径不同。",
+      "formula_or_anchor": "初请=当周首次申请失业金人数；续请=持续领取失业金人数，均周度发布。"
+    },
+    {
+      "id": "jolts_quits_rate",
+      "term": "JOLTS主动离职率(Quits Rate)",
+      "en": "JOLTS Quits Rate",
+      "category": "就业与增长",
+      "definition": "主动离职人数占就业人数与职位空缺之和的比率，衡量劳动者自愿流动意愿及对劳动力市场机会的信心。",
+      "caliber_diff": "JOLTS为月度调查且含修订，离职率非裁员率；分母为就业加空缺，与失业率分母不同。",
+      "formula_or_anchor": "JOLTS口径：离职率=主动离职人数/(就业人数+职位空缺数)×100%。"
+    },
+    {
+      "id": "average_hourly_earnings_vs_eci",
+      "term": "平均时薪与ECI雇佣成本指数",
+      "en": "Average Hourly Earnings vs Employment Cost Index",
+      "category": "就业与增长",
+      "definition": "平均时薪来自CES工资册，ECI衡量固定职位篮子总薪酬成本变化，二者均用于观察工资通胀与劳动成本压力。",
+      "caliber_diff": "时薪受行业结构与工时影响且不含福利；ECI控制岗位构成并含福利，按季度发布，二者不可直接替代。",
+      "formula_or_anchor": "平均时薪=工资总额/生产及非监管员工工时；ECI为固定职位篮子薪酬成本指数。"
+    },
+    {
+      "id": "manufacturing_pmi_orders_inventory_gap",
+      "term": "制造业PMI与新订单-库存差",
+      "en": "Manufacturing PMI and New Orders-Inventory Gap",
+      "category": "景气与地产",
+      "definition": "制造业PMI为采购经理问卷扩散指数，新订单减库存差用于刻画需求相对库存的强弱与周期动能变化。",
+      "caliber_diff": "PMI为环比扩散指数而非同比增速；新订单-库存差是分项差，不同机构季调与阈值解读存在差异。",
+      "formula_or_anchor": "差值=新订单指数−库存指数；PMI以50为荣枯线，高于50表示扩张。"
+    },
+    {
+      "id": "official_vs_caixin_pmi",
+      "term": "官方PMI与财新PMI样本差异",
+      "en": "Official PMI vs Caixin PMI Sample Differences",
+      "category": "景气与地产",
+      "definition": "中国官方制造业PMI由国家统计局调查大中企业，财新PMI侧重沿海出口型中小企业，样本覆盖与权重存在差异。",
+      "caliber_diff": "官方样本约3000家偏国企重工，财新约500家偏民企轻工出口；两者荣枯线同为50但走势可背离。",
+      "formula_or_anchor": "均为扩散指数，50为荣枯线；官方月度发布，财新随后发布。"
+    },
+    {
+      "id": "industrial_finished_goods_inventory_cycle",
+      "term": "工业企业产成品存货与库存周期",
+      "en": "Industrial Finished Goods Inventory and Inventory Cycle",
+      "category": "景气与地产",
+      "definition": "指规模以上工业企业报告期末已完工入库、尚未销售的产成品存货余额及其同比变化，结合营业收入增速划分补库存、去库存等库存周期阶段。",
+      "caliber_diff": "产成品存货为规模以上工业企业口径，不含服务业与规下企业；营收增速与存货增速同受价格因素影响，不能直接视为实际库存变动。",
+      "formula_or_anchor": "产成品存货同比＝期末产成品存货/上年同期－1；库存周期以营收与存货增速组合划分。"
+    },
+    {
+      "id": "us_inventory_to_sales_ratio",
+      "term": "美国库销比",
+      "en": "US Inventory-to-Sales Ratio",
+      "category": "景气与地产",
+      "definition": "美国普查局统计的企业库存总值与月度销售值之比，衡量以当前销售速度消化现有库存所需月数，覆盖制造、批发与零售三个环节。",
+      "caliber_diff": "该指标为名义值且按企业类型分口径，制造、批发、零售库存与销售分母不同；库销比上升不等同于需求立即走弱，需区分主动与被动累库。",
+      "formula_or_anchor": "库销比＝期末库存总值/当月销售值；分制造、批发、零售三口径发布。"
+    },
+    {
+      "id": "capacity_utilization_fixed_asset_investment",
+      "term": "产能利用率与固定资产投资",
+      "en": "Capacity Utilization and Fixed Asset Investment",
+      "category": "景气与地产",
+      "definition": "产能利用率是实际产出与潜在产能之比，反映工业设备利用程度；固定资产投资是建造和购置固定资产的活动，按投资构成与登记注册类型统计。",
+      "caliber_diff": "产能利用率来自工业企业调查，固定资产投资为全社会口径且含土地购置费等；投资形成产能有时滞，二者不能同步对应。",
+      "formula_or_anchor": "产能利用率＝实际产出/潜在产能×100%；固定资产投资按完成额同比统计。"
+    },
+    {
+      "id": "retail_sales_online_retail",
+      "term": "社会消费品零售总额与网上零售",
+      "en": "Total Retail Sales of Consumer Goods and Online Retail",
+      "category": "就业与增长",
+      "definition": "社会消费品零售总额指企业通过交易售给个人和社会集团的消费品零售额，网上零售额指通过公共网络实现的商品和服务零售额，二者均反映消费需求。",
+      "caliber_diff": "社零含商品零售与餐饮收入，不含多数服务消费；网上零售为实物商品与服务合计，与社零口径存在交叉，不能简单相加。",
+      "formula_or_anchor": "社零同比＝当期零售额/上年同期－1；网上零售额占社零比重为常用结构指标。"
+    },
+    {
+      "id": "70_city_home_price_diffusion_index",
+      "term": "70城新建与二手住宅价格扩散指数",
+      "en": "70-City New and Second-Hand Home Price Diffusion Index",
+      "category": "景气与地产",
+      "definition": "基于国家统计局70个大中城市新建商品住宅和二手住宅销售价格指数，统计环比或同比上涨城市个数占比，用于刻画房价变动的广度和方向。",
+      "caliber_diff": "70城价格为网签或调查汇总的销售价格指数，非实际成交均价；扩散指数只反映城市数量占比，不反映涨幅大小与成交结构。",
+      "formula_or_anchor": "扩散指数＝价格上涨城市数/70×100%；可按新建与二手住宅分别计算环比、同比。"
+    },
+    {
+      "id": "commercial_housing_sales_floor_space_new_starts",
+      "term": "商品房销售面积与新开工面积",
+      "en": "Commercial Housing Sales Floor Space and New Starts",
+      "category": "景气与地产",
+      "definition": "商品房销售面积指报告期内签订正式合同出售的商品房建筑面积；新开工面积指报告期内新开工建设的房屋建筑面积，均按房地产开发企业口径统计。",
+      "caliber_diff": "销售面积以合同网签为统计基础，退房与期现房结构会影响口径；新开工面积不含续建与停工项目，二者时间错位明显。",
+      "formula_or_anchor": "销售面积同比＝当期销售面积/上年同期－1；新开工面积同口径统计，单位为万平方米。"
+    },
+    {
+      "id": "trade_surplus_current_account_gdp",
+      "term": "贸易顺差与经常账户差额(%GDP)",
+      "en": "Trade Surplus and Current Account Balance (% of GDP)",
+      "category": "外部与汇率",
+      "definition": "贸易顺差指货物贸易出口减进口的差额；经常账户差额涵盖货物、服务、初次收入与二次收入，占GDP比重衡量外部失衡程度。",
+      "caliber_diff": "海关货物贸易顺差与国际收支货物差额因计价、所有权转移和海关特殊监管区域存在差异；经常账户不等同于贸易差额。",
+      "formula_or_anchor": "经常账户差额/GDP＝（货物＋服务＋初次收入＋二次收入差额）/名义GDP×100%。"
+    },
+    {
+      "id": "reer_neer",
+      "term": "实际有效汇率(REER)与名义有效汇率",
+      "en": "Real and Nominal Effective Exchange Rates",
+      "category": "外部与汇率",
+      "definition": "名义有效汇率是双边名义汇率按贸易权重加权得到的综合汇率；实际有效汇率再经相对物价或成本调整，衡量一国商品国际竞争力。",
+      "caliber_diff": "权重体系、货币篮子和价格指数选择不同会导致REER差异；REER上升表示实际升值，不等同于双边汇率升贬，也不直接等于出口竞争力。",
+      "formula_or_anchor": "NEER＝∏(双边汇率^贸易权重)；REER＝NEER×相对价格或单位劳动成本指数。"
+    },
+    {
+      "id": "fx_reserves_settlement_sales",
+      "term": "外汇储备与银行代客结售汇",
+      "en": "Foreign Exchange Reserves and Bank Customer Settlement and Sales of FX",
+      "category": "外部与汇率",
+      "definition": "外汇储备是货币当局持有的对外资产；银行代客结售汇是银行为客户办理的人民币与外币兑换，结汇指客户卖出外汇，售汇指客户买入外汇。",
+      "caliber_diff": "外汇储备受估值效应、投资收益与汇率折算影响，不等于当期结售汇差额；结售汇为银行代客口径，不含银行自身结售汇。",
+      "formula_or_anchor": "结售汇差额＝结汇额－售汇额；外汇储备变动＝交易变动＋汇率折算与资产价格等估值变动。"
+    },
+    {
+      "id": "niip_capital_account",
+      "term": "国际投资头寸(NIIP)与资本项目",
+      "en": "Net International Investment Position and Capital Account",
+      "category": "外部与汇率",
+      "definition": "国际投资头寸是经济体对外金融资产与负债的存量表，净头寸为资产减负债；资本项目记录资本转移和非生产非金融资产交易，属国际收支组成部分。",
+      "caliber_diff": "NIIP为存量、受汇率和市值重估影响；资本项目为流量且口径小于资本与金融账户，常被误称为资本账户开放全部内容。",
+      "formula_or_anchor": "NIIP净头寸＝对外资产存量－对外负债存量；资本项目差额记入国际收支平衡表。"
+    },
+    {
+      "id": "cftc_cot_commercial_noncommercial",
+      "term": "CFTC商业/非商业/管理基金持仓",
+      "en": "CFTC Commitments of Traders: Commercial, Non-commercial and Managed Money Positions",
+      "category": "大宗与跨资产",
+      "definition": "美国商品期货交易委员会每周发布的期货持仓报告，按商业套保者、非商业投机者及管理基金等类别披露多头、空头与套利头寸，反映不同参与者仓位分布。",
+      "caliber_diff": "商业与非商业为旧分类，管理基金属分解交易商报告；非商业净头寸不等同管理基金净头寸，且报告存在三日滞后与周二快照口径。",
+      "formula_or_anchor": "净头寸=多头合约-空头合约；CFTC每周五发布截至周二收盘持仓。"
+    },
+    {
+      "id": "cftc_tff_leveraged_asset_manager",
+      "term": "CFTC TFF杠杆基金与资管持仓",
+      "en": "CFTC Traders in Financial Futures: Leveraged Funds and Asset Manager Positions",
+      "category": "大宗与跨资产",
+      "definition": "TFF报告将金融期货持仓分为交易商、资管机构、杠杆基金等类别；杠杆基金含对冲基金与CTA，资管含共同基金、保险与养老金等。",
+      "caliber_diff": "杠杆基金不等于全部非商业头寸，资管持仓含套保与配置需求；TFF仅覆盖金融期货，不含商品期货，分类由交易商自报。",
+      "formula_or_anchor": "净持仓=多头-空头；按交易商类别汇总，每周五公布周二数据。"
+    },
+    {
+      "id": "copper_gold_ratio_gold_silver_ratio",
+      "term": "铜金比与金银比",
+      "en": "Copper-to-Gold Ratio and Gold-to-Silver Ratio",
+      "category": "大宗与跨资产",
+      "definition": "铜金比为铜价与金价之比，用于衡量增长与避险资产相对强弱；金银比为金价与银价之比，反映贵金属内部风险偏好与工业需求相对变化。",
+      "caliber_diff": "比价受计价货币、合约月份与单位影响；铜金比常用LME铜与COMEX金，金银比常用伦敦现货，跨市场需统一美元计价。",
+      "formula_or_anchor": "铜金比=铜价/金价；金银比=金价/银价，均采用同币种同频价格。"
+    },
+    {
+      "id": "crude_crack_spread_term_structure",
+      "term": "原油裂解价差与期限结构(Contango/Backwardation)",
+      "en": "Crude Oil Crack Spread and Term Structure (Contango/Backwardation)",
+      "category": "大宗与跨资产",
+      "definition": "裂解价差为成品油与原油价格差，近似炼厂加工毛利；期限结构为不同到期合约价差，近月低于远月称Contango，反之称Backwardation。",
+      "caliber_diff": "裂解价差依原油品种、成品油比例与地区定价而异；期限结构受交割、仓储与资金成本影响，期货曲线不等于现货预期。",
+      "formula_or_anchor": "裂解价差=成品油价-原油价；Contango: F近<F远，Backwardation: F近>F远。"
+    },
+    {
+      "id": "bdi_scfi_shipping_indices",
+      "term": "波罗的海干散货指数(BDI)与集运SCFI",
+      "en": "Baltic Dry Index (BDI) and Shanghai Containerized Freight Index (SCFI)",
+      "category": "大宗与跨资产",
+      "definition": "BDI衡量干散货海运运价综合水平，覆盖海岬型、巴拿马型与超灵便型船；SCFI反映上海出口集装箱即期运价，按航线加权编制。",
+      "caliber_diff": "BDI为干散货且含期租与航线权重调整，SCFI为集装箱即期出口运价；两者运输货类与合同期限不同，不能直接互替。",
+      "formula_or_anchor": "BDI由各船型运价指数加权合成；SCFI按航线运价与权重计算，每周发布。"
+    },
+    {
+      "id": "vix_skew_implied_vol",
+      "term": "VIX隐含波动率与SKEW偏度",
+      "en": "VIX Implied Volatility and CBOE SKEW Index",
+      "category": "量化方法论",
+      "definition": "VIX由标普500期权价格反推30天年化隐含波动率，衡量市场预期波动；SKEW基于期权隐含分布衡量尾部风险偏度，数值越高左尾风险溢价越强。",
+      "caliber_diff": "VIX为模型无关方差互换近似，非直接平均隐含波动率；SKEW为风险中性偏度指标，受期权报价与插值影响，不等于实际收益分布。",
+      "formula_or_anchor": "VIX由多档虚值期权价格按方差公式合成；SKEW由隐含波动率微笑偏度标准化。"
+    },
+    {
+      "id": "equity_risk_premium_erp",
+      "term": "股权风险溢价(ERP/股债性价比)",
+      "en": "Equity Risk Premium (ERP)",
+      "category": "利率与债券",
+      "definition": "股权风险溢价指投资者持有股票相对无风险债券所要求的超额回报，常用盈利收益率减十年期国债收益率或历史超额收益估计。",
+      "caliber_diff": "隐含ERP用盈利收益率减债券收益率，历史ERP用已实现股票减债券收益；盈利口径分静态、滚动与前瞻，期限匹配亦影响结果。",
+      "formula_or_anchor": "隐含ERP=盈利收益率-无风险利率；盈利收益率=每股盈利/股价或1/PE。"
+    },
+    {
+      "id": "shiller_cape",
+      "term": "标普500席勒市盈率(CAPE)",
+      "en": "S&P 500 Shiller Cyclically Adjusted Price-to-Earnings Ratio (CAPE)",
+      "category": "量化方法论",
+      "definition": "CAPE为标普500实际价格除以经通胀调整的十年平均实际每股收益，用于平滑盈利周期波动，衡量长期估值水平。",
+      "caliber_diff": "分母为十年滚动平均实际EPS，非当年或前瞻EPS；价格与盈利均经CPI调整，指数成分与会计口径随时间变化。",
+      "formula_or_anchor": "CAPE=实际指数价格/十年平均实际EPS；EPS按CPI平减。"
+    },
+    {
+      "id": "hp_filter_cycle_trend",
+      "term": "HP滤波周期项与趋势项",
+      "en": "Hodrick-Prescott Filter Cycle and Trend Components",
+      "category": "量化方法论",
+      "definition": "HP滤波将时间序列分解为平滑趋势项与周期项，通过最小化周期波动与趋势二阶差分惩罚之和，分离低频趋势与短期波动。",
+      "caliber_diff": "平滑参数λ决定周期长度，季度数据常用1600但无唯一最优；端点估计不稳定，趋势项非因果且随样本修订变化。",
+      "formula_or_anchor": "min Σ(y_t-τ_t)^2+λΣ[(τ_{t+1}-τ_t)-(τ_t-τ_{t-1})]^2。"
+    },
+    {
+      "id": "rolling_spread_ccf",
+      "term": "滚动作差与领先-滞后互相关系数(CCF)",
+      "en": "Rolling Spread and Lead-Lag Cross-Correlation Function (CCF)",
+      "category": "量化方法论",
+      "definition": "滚动作差为两序列在固定窗口内的差值统计，跟踪相对变化；领先-滞后互相关在不同滞后阶数计算两序列相关系数，识别领先滞后关系。",
+      "caliber_diff": "滚动窗口长度影响稳定性，重叠窗口导致自相关；CCF相关不等于因果，需处理趋势、季节与多重检验。",
+      "formula_or_anchor": "滚动作差=x_t-y_t或滚动均值差；CCF(k)=corr(x_t,y_{t-k})。"
+    }
+  ]
+}

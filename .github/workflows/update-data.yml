@@ -8,6 +8,14 @@ on:
     - cron: "30 22 * * *"
   workflow_dispatch:
     inputs:
+      tier:
+        description: "Frequency tier (all, daily, weekly, monthly)"
+        required: false
+        default: "all"
+      full_refresh:
+        description: "Disable incremental watermarks and fetch full history"
+        required: false
+        default: "false"
       force_global:
         description: "Force rebuild World Bank global_economy.json"
         required: false
@@ -36,10 +44,20 @@ jobs:
       - name: Gate 1 — Run pipeline unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Fetch 379+ core macro indicators with fallback & SLA health
+      - name: Fetch 379+ core macro indicators with incremental watermarks, fallback & SLA health
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python3 scripts/fetch_all.py --workers 8 --timeout 25
+        run: |
+          DOW=$(date -u +%u)
+          TIER="${{ github.event.inputs.tier || 'all' }}"
+          EXTRA_FLAGS=""
+          if [ "${{ github.event.inputs.full_refresh }}" = "true" ]; then
+            EXTRA_FLAGS="--full-refresh"
+          elif [ "$DOW" != "7" ]; then
+            EXTRA_FLAGS="--smart-window"
+          fi
+          echo "Running fetch_all.py (DOW=$DOW, tier=$TIER, flags=$EXTRA_FLAGS)..."
+          python3 scripts/fetch_all.py --workers 8 --timeout 25 --tier "$TIER" $EXTRA_FLAGS
 
       - name: Weekly World Bank & IMF global data lake rebuild (211 economies x 24 metrics + 45y archives)
         if: ${{ github.event.inputs.force_global == 'true' || (github.event_name == 'schedule' && contains(fromJSON('["Sun"]'), 'Sun')) }}
@@ -54,9 +72,17 @@ jobs:
 
       - name: Refresh China 70-city housing, 31-province panel & CN interest rate curves
         run: |
-          python3 scripts/build_cn_cities_house.py --timeout 25
-          python3 scripts/build_cn_provinces.py
+          DOW=$(date -u +%u)
+          if [ "${{ github.event.inputs.full_refresh }}" = "true" ] || [ "$DOW" = "7" ] || [ "$(date -u +%d)" -ge "14" ] && [ "$(date -u +%d)" -le "18" ]; then
+            python3 scripts/build_cn_cities_house.py --timeout 25
+            python3 scripts/build_cn_provinces.py
+          else
+            echo "Outside monthly NBS 70-city release window; keeping cached cn_cities_house.json & cn_provinces.json."
+          fi
           python3 scripts/build_cn_rates_curves.py --timeout 25
+
+      - name: Compile Knowledge v3.0 6-shard data lineage & crisis benchmark packs
+        run: python3 scripts/build_knowledge.py
 
       - name: Gate 2 — Release contract verification
         run: python3 scripts/verify_release.py
@@ -84,7 +110,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/health.json data/ops_digest.json data/series/*.json data/global_economy.json data/countries/*.json data/cn_cities_house.json data/cn_provinces.json data/cn_rates_curves.json
+          git add data/manifest.json data/manifest_lite.json data/sparklines_pack.json data/health.json data/ops_digest.json data/series/*.json data/knowledge/*.json data/global_economy.json data/countries/*.json data/cn_cities_house.json data/cn_provinces.json data/cn_rates_curves.json data/static/
+          if [ "$(date -u +%u)" = "7" ]; then git gc --auto || true; fi
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

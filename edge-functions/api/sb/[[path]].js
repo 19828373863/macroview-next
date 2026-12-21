@@ -32,6 +32,8 @@ const EXTRA_ALLOWED_ORIGINS = new Set([
   "https://19828373863.github.io",
   "http://127.0.0.1:8092",
   "http://localhost:8092",
+  "http://127.0.0.1:8095",
+  "http://localhost:8095",
 ]);
 
 export function resolveUpstreamPath(pathname) {

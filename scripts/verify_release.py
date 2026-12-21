@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Release contract verification gate (zero third-party dependencies).
 Checks:
-1. config/indicators.yaml vs data/manifest.json vs data/series/*.json consistency, 0 NaN/Inf, strictly ascending dates.
-2. web/knowledge.js covers 100% of manifest.json indicator IDs.
-3. data/global_economy.json (>=70 countries) & data/cn_provinces.json (==31 provinces).
-4. data/health.json exists & valid schema.
+1. config/indicators.yaml vs data/manifest.json vs data/manifest_lite.json vs data/sparklines_pack.json vs data/series/*.json consistency, 0 NaN/Inf, strictly ascending dates, single-file size budget (<5MB).
+2. web/knowledge.js + data/knowledge/*.json (6 shards) cover 100% of manifest.json indicator IDs with rich methodology & transparent upstream code lineage.
+3. data/global_economy.json (>=180 countries) & data/cn_provinces.json (==31 provinces) & data/cn_cities_house.json (>=70 cities) & data/cn_rates_curves.json (>=12 curves).
+4. data/health.json & data/ops_digest.json exist & valid schema.
 5. index.html and web/ have zero root-absolute "/web/" or "/data/" paths and zero external CDNs.
+6. Deployable static file count < 5,000 (Cloudflare Pages limit) & pure Python stdlib AST gate across scripts/**/*.py.
 """
+import ast
 import json
 import math
 import re
@@ -17,12 +19,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from config_loader import load_indicators_config
+from validator import decode_series_points
+
+MAX_SINGLE_JSON_BYTES = 5 * 1024 * 1024
+MAX_MANIFEST_LITE_BYTES = 250 * 1024
 
 
 def main() -> int:
     errors = []
 
-    # 1. Config vs Manifest vs Series
+    # 1. Config vs Manifest vs Manifest Lite vs Sparklines Pack vs Series
     specs = load_indicators_config(ROOT / "config" / "indicators.yaml")
     spec_ids = [str(s["id"]) for s in specs]
     if len(spec_ids) < 370:
@@ -31,6 +37,9 @@ def main() -> int:
         errors.append("Duplicate indicator IDs in config/indicators.yaml")
 
     manifest_path = ROOT / "data" / "manifest.json"
+    manifest_lite_path = ROOT / "data" / "manifest_lite.json"
+    sparklines_path = ROOT / "data" / "sparklines_pack.json"
+
     manifest_by_id = {}
     if not manifest_path.exists():
         errors.append("Missing data/manifest.json")
@@ -52,8 +61,11 @@ def main() -> int:
             if not sp.exists():
                 errors.append(f"Missing series file: data/series/{ind_id}.json")
                 continue
+            fsize = sp.stat().st_size
+            if fsize > MAX_SINGLE_JSON_BYTES:
+                errors.append(f"Series {ind_id} exceeds 5MB single-file gate ({fsize} bytes)")
             sdata = json.loads(sp.read_text(encoding="utf-8"))
-            pts = sdata.get("points") or []
+            pts = decode_series_points(sdata)
             if len(pts) < 3:
                 errors.append(f"Series {ind_id} has too few points ({len(pts)})")
                 continue
@@ -66,6 +78,42 @@ def main() -> int:
                 if v is None or not math.isfinite(float(v)):
                     errors.append(f"Series {ind_id} contains NaN/Inf at {d}")
                     break
+
+    # 1b. Dual-layer index (manifest_lite.json & sparklines_pack.json) contract
+    lite_kb = 0.0
+    if not manifest_lite_path.exists():
+        errors.append("Missing data/manifest_lite.json")
+    else:
+        lite_bytes = manifest_lite_path.stat().st_size
+        lite_kb = round(lite_bytes / 1024.0, 1)
+        if lite_bytes > MAX_MANIFEST_LITE_BYTES:
+            errors.append(
+                f"data/manifest_lite.json ({lite_kb} KB) exceeds {MAX_MANIFEST_LITE_BYTES // 1024} KB budget"
+            )
+        lite = json.loads(manifest_lite_path.read_text(encoding="utf-8"))
+        if lite.get("fmt") != "manifest-lite-v1":
+            errors.append(f"Unexpected manifest_lite fmt: {lite.get('fmt')}")
+        cols = lite.get("columns") or []
+        rows = lite.get("rows") or []
+        if "id" not in cols:
+            errors.append("data/manifest_lite.json missing 'id' column")
+        else:
+            id_col = cols.index("id")
+            lite_ids = [str(r[id_col]) for r in rows if isinstance(r, list) and len(r) == len(cols)]
+            if set(lite_ids) != set(manifest_ids):
+                errors.append(
+                    f"data/manifest_lite.json row mismatch (got {len(lite_ids)} vs manifest {len(manifest_ids)})"
+                )
+
+    if not sparklines_path.exists():
+        errors.append("Missing data/sparklines_pack.json")
+    else:
+        spack = json.loads(sparklines_path.read_text(encoding="utf-8"))
+        smap = spack.get("sparklines") or {}
+        if set(smap.keys()) != set(manifest_ids):
+            errors.append(
+                f"data/sparklines_pack.json key mismatch (got {len(smap)} vs manifest {len(manifest_ids)})"
+            )
 
     # 2. web/knowledge.js + manifest structured caliber 100% effective coverage
     know_path = ROOT / "web" / "knowledge.js"
@@ -91,6 +139,34 @@ def main() -> int:
             errors.append(
                 f"Indicators missing both manual knowledge.js entry and manifest desc/source/unit ({len(missing_effective)}): {missing_effective[:15]}"
             )
+
+    # 2b. Knowledge v3.0 6-shard 100% authored methodology & transparent data lineage check
+    k_idx_path = ROOT / "data" / "knowledge" / "index.json"
+    k_shard_ids = set()
+    if not k_idx_path.exists():
+        errors.append("Missing data/knowledge/index.json")
+    else:
+        k_idx = json.loads(k_idx_path.read_text(encoding="utf-8"))
+        shards_meta = k_idx.get("shards") or {}
+        if len(shards_meta) != 6:
+            errors.append(f"Expected 6 knowledge shards, got {len(shards_meta)}")
+        for _, smeta in shards_meta.items():
+            sp = ROOT / "data" / "knowledge" / f"{smeta.get('slug')}.json"
+            if not sp.exists():
+                errors.append(f"Missing knowledge shard file: {sp.relative_to(ROOT)}")
+                continue
+            if sp.stat().st_size > MAX_SINGLE_JSON_BYTES:
+                errors.append(f"Knowledge shard {sp.name} exceeds 5MB limit")
+            sdoc = json.loads(sp.read_text(encoding="utf-8"))
+            for iid, rec in (sdoc.get("entries") or {}).items():
+                k_shard_ids.add(iid)
+                lin = rec.get("lineage") or {}
+                if not (rec.get("summary") and rec.get("formula") and rec.get("pitfalls")):
+                    errors.append(f"Knowledge shard {sp.name} entry {iid} missing summary/formula/pitfalls")
+                if not (lin.get("adapter") and lin.get("upstream_code") and int(lin.get("points") or 0) >= 3):
+                    errors.append(f"Knowledge shard {sp.name} entry {iid} incomplete lineage")
+        if manifest_ids and k_shard_ids != set(manifest_ids):
+            errors.append(f"Knowledge shards ID mismatch: shard={len(k_shard_ids)} vs manifest={len(manifest_ids)}")
 
     # 3. global_economy.json + data/countries/*.json + cn_cities_house.json + cn_provinces.json
     ge_path = ROOT / "data" / "global_economy.json"
@@ -204,6 +280,50 @@ def main() -> int:
         if re.search(r"https?://", txt):
             errors.append(f"External URL found in {f.relative_to(ROOT)}")
 
+    # 6. Cloudflare Pages <5,000 file budget & pure Python stdlib AST check across scripts/
+    deploy_file_count = sum(
+        1 for p in ROOT.rglob("*")
+        if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts
+    )
+    if deploy_file_count >= 5000:
+        errors.append(f"Deployable file count ({deploy_file_count}) exceeds 5,000 static hosting gate")
+
+    if hasattr(sys, "stdlib_module_names"):
+        py_stdlib = set(sys.stdlib_module_names)
+    else:
+        import pkgutil
+        import sysconfig
+
+        paths = sysconfig.get_paths()
+        py_stdlib = set(sys.builtin_module_names) | {"__future__"}
+        for pkey in ("stdlib", "platstdlib"):
+            sdir = Path(paths.get(pkey, ""))
+            if not sdir.is_dir():
+                continue
+            for scan_dir in (sdir, sdir / "lib-dynload"):
+                if scan_dir.is_dir():
+                    py_stdlib |= {m.name for m in pkgutil.iter_modules([str(scan_dir)])}
+            py_stdlib |= {p.stem for p in sdir.glob("*.py")}
+            py_stdlib |= {p.name for p in sdir.iterdir() if p.is_dir() and (p / "__init__.py").exists()}
+    stdlib_mods = py_stdlib | {
+        "adapters", "config_loader", "validator", "fetch_all", "notify_ops",
+        "build_cn_cities_house", "build_cn_provinces", "build_cn_rates_curves",
+        "build_global_economy", "build_knowledge", "common", "http_client",
+        "api_server",
+    }
+    for pyf in sorted((ROOT / "scripts").rglob("*.py")):
+        tree = ast.parse(pyf.read_text(encoding="utf-8"), filename=str(pyf))
+        for node in tree.body:
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".")[0]
+                    if top not in stdlib_mods:
+                        errors.append(f"Unconditional non-stdlib import '{top}' in {pyf.relative_to(ROOT)}")
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                top = node.module.split(".")[0]
+                if top not in stdlib_mods:
+                    errors.append(f"Unconditional non-stdlib from-import '{top}' in {pyf.relative_to(ROOT)}")
+
     if errors:
         print("[VERIFY_RELEASE FAILED]")
         for e in errors:
@@ -211,10 +331,11 @@ def main() -> int:
         return 1
 
     print(
-        f"[VERIFY_RELEASE PASSED] indicators={len(spec_ids)}, "
-        f"knowledge=100%, models=parity_ok, global={ge_count}x{ge_metrics}, "
+        f"[VERIFY_RELEASE PASSED] indicators={len(spec_ids)}, manifest_lite={lite_kb}KB, "
+        f"knowledge=100%({len(k_shard_ids)}/6shards), models=parity_ok, global={ge_count}x{ge_metrics}, "
         f"country_archives={arch_count}, cities_house={cities_count}, provinces=31, "
-        f"cn_rates_curves={curves_count}, health=ok, ops_digest=ok, pwa=ok, frontend_relative=ok"
+        f"cn_rates_curves={curves_count}, files={deploy_file_count}, stdlib=pure, "
+        f"health=ok, ops_digest=ok, pwa=ok, frontend_relative=ok"
     )
     return 0
 

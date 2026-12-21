@@ -1,0 +1,539 @@
+{
+  "version": "3.0",
+  "count": 36,
+  "events": [
+    {
+      "id": "nixon_shock",
+      "start": "1971-08",
+      "end": "1971-08",
+      "region": "全球",
+      "category": "制度改革",
+      "title": "尼克松关闭黄金窗口与固定汇率终止",
+      "short_label": "布雷顿体系",
+      "summary": "1971年8月，美国总统尼克松宣布暂停美元与黄金兑换，并对工资和物价实施冻结，布雷顿森林体系固定汇率安排随之终止。",
+      "indicators": [
+        "bis_gli_usd_yoy",
+        "us_cpi_yoy",
+        "us_10y_yield"
+      ]
+    },
+    {
+      "id": "oil_crisis_1973",
+      "start": "1973-10",
+      "end": "1974-03",
+      "region": "全球",
+      "category": "外部冲击",
+      "title": "第一次石油危机与全球通胀上升",
+      "short_label": "石油危机",
+      "summary": "1973年10月，石油输出国组织阿拉伯成员国对部分国家实施石油禁运，原油价格大幅上升，主要工业国通胀走高。",
+      "indicators": [
+        "us_cpi_yoy",
+        "eu_cpi_yoy",
+        "jp_cpi_yoy"
+      ]
+    },
+    {
+      "id": "volcker_shock",
+      "start": "1979-10",
+      "end": "1982-08",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "沃尔克转向货币目标并大幅加息",
+      "short_label": "沃尔克紧缩",
+      "summary": "1979年10月，美联储宣布转向货币供应量目标，随后大幅提高联邦基金利率，美国短期利率和国债收益率显著上升。",
+      "indicators": [
+        "us_cpi_yoy",
+        "us_10y_yield"
+      ]
+    },
+    {
+      "id": "latin_debt_crisis",
+      "start": "1982-08",
+      "end": "1982-08",
+      "region": "全球",
+      "category": "金融危机",
+      "title": "拉美债务危机与墨西哥违约",
+      "short_label": "拉美债务",
+      "summary": "1982年8月，墨西哥宣布暂停偿还外债，拉美多国相继陷入债务偿付困难，国际银行体系面临重组压力。",
+      "indicators": [
+        "bis_gli_usd_yoy",
+        "us_10y_yield"
+      ]
+    },
+    {
+      "id": "plaza_accord",
+      "start": "1985-09",
+      "end": "1985-09",
+      "region": "全球",
+      "category": "外部冲击",
+      "title": "广场协议与美元联合干预",
+      "short_label": "广场协议",
+      "summary": "1985年9月，美国、日本、联邦德国、法国和英国财长及央行行长在纽约广场饭店达成联合干预外汇市场协议，美元对主要货币贬值。",
+      "indicators": [
+        "bis_gli_usd_yoy",
+        "jp_cpi_yoy",
+        "us_10y_yield"
+      ]
+    },
+    {
+      "id": "black_monday",
+      "start": "1987-10",
+      "end": "1987-10",
+      "region": "美国",
+      "category": "金融危机",
+      "title": "全球股市黑色星期一暴跌",
+      "short_label": "黑色星期一",
+      "summary": "1987年10月19日，美国道琼斯工业平均指数单日大幅下跌，全球主要股市同步下挫，市场流动性紧张。",
+      "indicators": [
+        "us_sp500",
+        "us_10y_yield"
+      ]
+    },
+    {
+      "id": "japan_bubble_peak",
+      "start": "1989-12",
+      "end": "1989-12",
+      "region": "日本",
+      "category": "金融危机",
+      "title": "日本泡沫经济顶点与日经高点",
+      "short_label": "日股顶点",
+      "summary": "1989年12月，日本日经225指数创下历史高点，日本银行此前已逐步加息，股票和房地产价格处于高位。",
+      "indicators": [
+        "jp_nikkei225",
+        "jp_policy_rate",
+        "jp_cpi_yoy"
+      ]
+    },
+    {
+      "id": "japan_bubble_burst",
+      "start": "1990-10",
+      "end": "1992-08",
+      "region": "日本",
+      "category": "金融危机",
+      "title": "日本资产价格泡沫破裂",
+      "short_label": "日本泡沫破裂",
+      "summary": "1990年，日本银行连续加息后日经225指数大幅回落，房地产和股票价格下行，日本进入资产价格调整期。",
+      "indicators": [
+        "jp_nikkei225",
+        "jp_policy_rate",
+        "jp_cpi_yoy"
+      ]
+    },
+    {
+      "id": "erm_crisis",
+      "start": "1992-09",
+      "end": "1993-08",
+      "region": "欧洲",
+      "category": "金融危机",
+      "title": "欧洲汇率机制危机与英镑退出",
+      "short_label": "欧洲货币危机",
+      "summary": "1992年9月，英镑和意大利里拉退出欧洲汇率机制，多国货币对德国马克贬值，欧洲货币体系经历调整。",
+      "indicators": [
+        "eu_cpi_yoy",
+        "de_10y_yield",
+        "eu_gdp_yoy"
+      ]
+    },
+    {
+      "id": "china_reform_1994",
+      "start": "1994-01",
+      "end": "1994-01",
+      "region": "中国",
+      "category": "制度改革",
+      "title": "中国汇率并轨与分税制改革",
+      "short_label": "中国汇改",
+      "summary": "1994年1月，中国实施人民币官方汇率与外汇调剂价格并轨，同时推行分税制财政管理体制改革，外汇和财政制度发生变化。",
+      "indicators": [
+        "cn_gdp_yoy",
+        "cn_cpi_yoy",
+        "cn_bench_loan_1y",
+        "cn_10y_yield"
+      ]
+    },
+    {
+      "id": "fed_tightening_1994",
+      "start": "1994-02",
+      "end": "1995-02",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储1994年加息周期启动",
+      "short_label": "美联储加息",
+      "summary": "1994年2月，美联储开始提高联邦基金目标利率，此后多次加息，美国国债收益率和全球金融市场出现调整。",
+      "indicators": [
+        "us_10y_yield",
+        "us_cpi_yoy"
+      ]
+    },
+    {
+      "id": "asian_financial_crisis",
+      "start": "1997-07",
+      "end": "1998-12",
+      "region": "全球",
+      "category": "金融危机",
+      "title": "亚洲金融危机与泰铢脱钩",
+      "short_label": "亚洲金融危机",
+      "summary": "1997年7月，泰国宣布泰铢与美元脱钩，泰铢贬值并引发东南亚多国货币和金融市场动荡，危机扩散至东亚。",
+      "indicators": [
+        "bis_gli_usd_yoy",
+        "jp_policy_rate"
+      ]
+    },
+    {
+      "id": "russia_ltcm",
+      "start": "1998-08",
+      "end": "1998-12",
+      "region": "全球",
+      "category": "金融危机",
+      "title": "俄罗斯违约与长期资本管理危机",
+      "short_label": "俄罗斯违约",
+      "summary": "1998年8月，俄罗斯宣布暂停国债偿付并扩大卢布波动区间，全球金融市场避险情绪上升，长期资本管理公司陷入危机。",
+      "indicators": [
+        "bis_gli_usd_yoy",
+        "us_10y_yield"
+      ]
+    },
+    {
+      "id": "euro_launch",
+      "start": "1999-01",
+      "end": "1999-01",
+      "region": "欧洲",
+      "category": "制度改革",
+      "title": "欧元正式启动与统一货币政策",
+      "short_label": "欧元启动",
+      "summary": "1999年1月，欧元正式启动，欧元区成员国货币汇率锁定，欧洲中央银行开始执行统一货币政策，欧元先作为记账货币使用。",
+      "indicators": [
+        "eu_cpi_yoy",
+        "de_10y_yield"
+      ]
+    },
+    {
+      "id": "dotcom_bust",
+      "start": "2001-03",
+      "end": "2001-11",
+      "region": "美国",
+      "category": "金融危机",
+      "title": "互联网泡沫破裂与美国衰退",
+      "short_label": "互联网泡沫",
+      "summary": "2001年3月，美国纳斯达克指数较2000年高点大幅下跌，美国经济进入衰退，美联储年内连续降息。",
+      "indicators": [
+        "us_sp500",
+        "us_unrate",
+        "us_cpi_yoy"
+      ]
+    },
+    {
+      "id": "china_wto",
+      "start": "2001-12",
+      "end": "2001-12",
+      "region": "中国",
+      "category": "制度改革",
+      "title": "中国正式加入世界贸易组织",
+      "short_label": "中国入世",
+      "summary": "2001年12月，中国正式加入世界贸易组织，成为该组织第143个成员，关税减让和市场开放承诺进入实施阶段。",
+      "indicators": [
+        "cn_gdp_yoy",
+        "cn_cpi_yoy",
+        "cn_bench_loan_1y"
+      ]
+    },
+    {
+      "id": "fed_low_rate",
+      "start": "2003-06",
+      "end": "2004-06",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储降息至百分之一",
+      "short_label": "美联储低利率",
+      "summary": "2003年6月，美联储将联邦基金目标利率下调至1%，并维持至2004年6月，美国短期利率处于历史低位。",
+      "indicators": [
+        "us_cpi_yoy",
+        "us_10y_yield"
+      ]
+    },
+    {
+      "id": "subprime_crisis",
+      "start": "2007-08",
+      "end": "2007-12",
+      "region": "美国",
+      "category": "金融危机",
+      "title": "美国次贷危机与货币市场紧张",
+      "short_label": "次贷危机",
+      "summary": "2007年8月，美国次级住房抵押贷款违约增加，多家金融机构披露损失，全球货币市场出现流动性紧张。",
+      "indicators": [
+        "us_10y_yield",
+        "us_unrate",
+        "bis_gli_usd_yoy"
+      ]
+    },
+    {
+      "id": "lehman_collapse_2008",
+      "start": "2008-09",
+      "end": "2009-06",
+      "region": "全球",
+      "category": "金融危机",
+      "title": "雷曼兄弟破产与全球金融危机",
+      "short_label": "雷曼破产",
+      "summary": "2008年9月15日雷曼兄弟申请破产保护，美国货币市场基金净值跌破1美元，全球银行间市场流动性紧张，多国股市与大宗商品价格下跌。",
+      "indicators": [
+        "cn_csi300",
+        "cn_export_yoy",
+        "cn_cpi_yoy"
+      ]
+    },
+    {
+      "id": "china_four_trillion_2008",
+      "start": "2008-11",
+      "end": "2010-12",
+      "region": "中国",
+      "category": "财政政策",
+      "title": "中国四万亿投资计划出台",
+      "short_label": "四万亿计划",
+      "summary": "2008年11月中国国务院公布扩大内需十项措施，计划到2010年底投资四万亿元，投向保障性住房、铁路公路机场、灾后重建等领域。",
+      "indicators": [
+        "cn_fai_yoy",
+        "cn_credit_priv_yoy",
+        "cn_csi300"
+      ]
+    },
+    {
+      "id": "fed_qe1_expansion_2009",
+      "start": "2009-03",
+      "end": "2010-03",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储扩大QE并购买长期国债",
+      "short_label": "QE1扩容",
+      "summary": "2009年3月美联储宣布扩大抵押贷款支持证券购买，并新增3000亿美元长期国债购买，联邦基金目标利率维持0至0.25%区间。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_cpi_yoy"
+      ]
+    },
+    {
+      "id": "greece_sovereign_crisis_2010",
+      "start": "2010-05",
+      "end": "2010-05",
+      "region": "欧洲",
+      "category": "金融危机",
+      "title": "希腊主权债务危机与首轮救助",
+      "short_label": "希腊救助",
+      "summary": "2010年5月欧元区成员国与国际货币基金组织同意向希腊提供1100亿欧元救助贷款，附加以财政紧缩和结构改革为条件的安排。",
+      "indicators": [
+        "cn_csi300",
+        "cn_export_yoy",
+        "cn_cpi_yoy"
+      ]
+    },
+    {
+      "id": "ecb_omt_2012",
+      "start": "2012-07",
+      "end": "2012-09",
+      "region": "欧洲",
+      "category": "货币周期",
+      "title": "欧央行宣布OMT计划维护欧元",
+      "short_label": "OMT计划",
+      "summary": "2012年7月欧洲央行行长德拉吉表示将采取一切必要措施维护欧元，随后欧洲央行公布直接货币交易计划框架，未实际启动。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_reer"
+      ]
+    },
+    {
+      "id": "fed_taper_tantrum_2013",
+      "start": "2013-05",
+      "end": "2013-09",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储释放缩减购债信号",
+      "short_label": "缩减购债",
+      "summary": "2013年5月美联储主席伯南克在国会听证中表示可能缩减资产购买规模，美国10年期国债收益率上升，新兴市场汇率与资本流动波动。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_reer"
+      ]
+    },
+    {
+      "id": "ecb_negative_deposit_rate_2014",
+      "start": "2014-06",
+      "end": "2022-07",
+      "region": "欧洲",
+      "category": "货币周期",
+      "title": "欧央行实施负存款利率",
+      "short_label": "欧负利率",
+      "summary": "2014年6月欧洲央行将存款便利利率下调至-0.10%，并推出定向长期再融资操作，成为首个实施负存款利率的主要央行。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_cpi_yoy"
+      ]
+    },
+    {
+      "id": "china_811_fx_reform_2015",
+      "start": "2015-08",
+      "end": "2015-08",
+      "region": "中国",
+      "category": "制度改革",
+      "title": "人民币汇率中间价报价机制改革",
+      "short_label": "811汇改",
+      "summary": "2015年8月11日中国人民银行调整人民币兑美元汇率中间价报价机制，要求做市商参考上日收盘价、外汇供求和国际主要货币走势报价。",
+      "indicators": [
+        "cn_cnh_hibor_3m",
+        "cn_csi300",
+        "cn_export_yoy"
+      ]
+    },
+    {
+      "id": "brexit_referendum_2016",
+      "start": "2016-06",
+      "end": "2016-06",
+      "region": "欧洲",
+      "category": "外部冲击",
+      "title": "英国脱欧公投结果出炉",
+      "short_label": "英国脱欧",
+      "summary": "2016年6月23日英国举行全民公投，51.9%的投票者选择离开欧盟；结果公布后英镑下跌，全球金融市场波动上升。",
+      "indicators": [
+        "cn_csi300",
+        "cn_bis_reer",
+        "cn_export_yoy"
+      ]
+    },
+    {
+      "id": "us_china_trade_friction_2018",
+      "start": "2018-03",
+      "end": "2020-01",
+      "region": "全球",
+      "category": "外部冲击",
+      "title": "中美贸易摩擦正式升级",
+      "short_label": "中美摩擦",
+      "summary": "2018年3月美国总统签署备忘录，依据301调查对中国输美商品加征关税，中国随后公布反制措施，双边贸易摩擦逐步升级。",
+      "indicators": [
+        "cn_export_yoy",
+        "cn_csi300",
+        "cn_bis_reer"
+      ]
+    },
+    {
+      "id": "fed_rate_cut_2019",
+      "start": "2019-07",
+      "end": "2019-10",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储开启新一轮降息",
+      "short_label": "美联储降息",
+      "summary": "2019年7月美联储将联邦基金目标利率区间下调25个基点至2.00%-2.25%，为2008年12月以来首次降息，并提前结束缩表。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_reer"
+      ]
+    },
+    {
+      "id": "covid_pandemic_2020",
+      "start": "2020-03",
+      "end": "2023-05",
+      "region": "全球",
+      "category": "外部冲击",
+      "title": "新冠疫情全球大流行冲击市场",
+      "short_label": "新冠大流行",
+      "summary": "2020年3月11日世界卫生组织宣布新冠疫情构成全球大流行，多国实施封锁措施；美股在3月触发多次熔断，全球金融市场波动加剧。",
+      "indicators": [
+        "cn_csi300",
+        "cn_export_yoy",
+        "cn_cpi_yoy"
+      ]
+    },
+    {
+      "id": "fed_unlimited_qe_2020",
+      "start": "2020-03",
+      "end": "2022-03",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储推出无限量QE",
+      "short_label": "无限量QE",
+      "summary": "2020年3月美联储将联邦基金目标利率降至0至0.25%，宣布无限量购买国债和抵押贷款支持证券，并重启多项流动性工具。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_reer"
+      ]
+    },
+    {
+      "id": "russia_ukraine_conflict_2022",
+      "start": "2022-02",
+      "end": "2022-02",
+      "region": "欧洲",
+      "category": "外部冲击",
+      "title": "俄乌冲突爆发与制裁升级",
+      "short_label": "俄乌冲突",
+      "summary": "2022年2月俄罗斯对乌克兰发起特别军事行动，欧美对俄实施多轮制裁，能源与粮食价格上升，欧洲地缘政治风险上升。",
+      "indicators": [
+        "cn_ccpi_energy_yoy",
+        "cn_cpi_yoy",
+        "cn_csi300"
+      ]
+    },
+    {
+      "id": "fed_hiking_cycle_2022",
+      "start": "2022-03",
+      "end": "2023-07",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储启动2022年加息周期",
+      "short_label": "美联储加息",
+      "summary": "2022年3月美联储将联邦基金目标利率区间上调25个基点至0.25%-0.50%，结束疫情时期的零利率政策，并在后续会议连续加息。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_reer"
+      ]
+    },
+    {
+      "id": "svb_credit_suisse_2023",
+      "start": "2023-03",
+      "end": "2023-06",
+      "region": "全球",
+      "category": "金融危机",
+      "title": "硅谷银行倒闭与瑞信被收购",
+      "short_label": "银行危机",
+      "summary": "2023年3月硅谷银行因流动性危机被监管机构关闭，瑞士信贷被瑞银收购，欧美监管机构推出流动性支持措施。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_credit_gap"
+      ]
+    },
+    {
+      "id": "boj_end_negative_rate_2024",
+      "start": "2024-03",
+      "end": "2024-03",
+      "region": "日本",
+      "category": "货币周期",
+      "title": "日本央行结束负利率政策",
+      "short_label": "结束负利率",
+      "summary": "2024年3月日本央行将政策利率从-0.1%上调至0至0.1%区间，结束负利率政策，并取消收益率曲线控制框架。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_reer"
+      ]
+    },
+    {
+      "id": "fed_rate_cut_2024",
+      "start": "2024-09",
+      "end": "2024-09",
+      "region": "美国",
+      "category": "货币周期",
+      "title": "美联储降息50个基点",
+      "short_label": "降息50基点",
+      "summary": "2024年9月美联储将联邦基金目标利率区间下调50个基点至4.75%-5.00%，为2020年3月以来首次降息。",
+      "indicators": [
+        "cn_csi300",
+        "cn_cdb_10y",
+        "cn_bis_reer"
+      ]
+    }
+  ]
+}

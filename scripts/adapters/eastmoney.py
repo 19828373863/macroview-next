@@ -1,6 +1,7 @@
-"""Eastmoney datacenter public API adapter with thread-safe caching and diff/scale math."""
+"""Eastmoney datacenter public API adapter with thread-safe caching, incremental pagination, and diff/ratio/transform math."""
+from datetime import date, timedelta
 import threading
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .http_client import get_json
 
@@ -17,6 +18,24 @@ def _get_key_lock(cache_key: Tuple[str, str, str, str, int]) -> threading.Lock:
             lock = threading.Lock()
             _KEY_LOCKS[cache_key] = lock
         return lock
+
+
+def _apply_yoy_pct(points: List[Tuple[Any, float]]) -> List[Tuple[str, float]]:
+    by_ym = {str(d)[:7]: v for d, v in points}
+    out: List[Tuple[str, float]] = []
+    for d, v in sorted(points, key=lambda x: str(x[0])):
+        ds = str(d)[:10]
+        if len(ds) >= 7:
+            prev_ym = f"{int(ds[:4]) - 1:04d}-{ds[5:7]}"
+            pv = by_ym.get(prev_ym)
+            if pv is not None and pv != 0:
+                out.append((ds, ((v / pv) - 1.0) * 100.0))
+    return out
+
+
+def _apply_mom_diff(points: List[Tuple[Any, float]]) -> List[Tuple[str, float]]:
+    ordered = sorted(points, key=lambda x: str(x[0]))
+    return [(str(ordered[i][0])[:10], ordered[i][1] - ordered[i - 1][1]) for i in range(1, len(ordered))]
 
 
 def _fetch_report_rows(
@@ -77,11 +96,17 @@ def _fetch_report_rows(
         return rows
 
 
-def fetch_eastmoney(upstream: Dict[str, Any], timeout: int = 20) -> List[Tuple[Any, Any]]:
+def fetch_eastmoney(
+    upstream: Dict[str, Any],
+    timeout: int = 20,
+    existing_points: Optional[Sequence[Sequence[Any]]] = None,
+) -> List[Tuple[Any, Any]]:
     report = str(upstream["report"])
     date_col = str(upstream["date_col"])
     value_col = str(upstream["value_col"])
     diff_col: Optional[str] = upstream.get("diff_col")
+    ratio_col: Optional[str] = upstream.get("ratio_col")
+    transform = str(upstream.get("transform") or "").strip().lower()
     api_filter = str(upstream.get("filter") or "")
     min_date = str(upstream.get("min_date") or "2000-01-01")
     match_col: Optional[str] = upstream.get("match_col")
@@ -89,21 +114,37 @@ def fetch_eastmoney(upstream: Dict[str, Any], timeout: int = 20) -> List[Tuple[A
     scale = float(upstream.get("scale", 1.0))
     max_pages = int(upstream.get("max_pages", 12))
 
+    # Incremental page-1 fast path for long daily tables (>500 rows) when local history exists.
+    effective_min_date = min_date
+    effective_max_pages = max_pages
+    can_incremental = bool(
+        existing_points and len(existing_points) >= 450 and match_col is None and not transform
+    )
+    if can_incremental and existing_points:
+        try:
+            last_dt = date.fromisoformat(str(existing_points[-1][0])[:10])
+            cutoff = last_dt - timedelta(days=180)
+            aligned = f"{cutoff.year}-01-01" if cutoff.month <= 6 else f"{cutoff.year}-07-01"
+            effective_min_date = max(min_date, aligned)
+            effective_max_pages = min(max_pages, 2)
+        except ValueError:
+            can_incremental = False
+
     rows = _fetch_report_rows(
         report=report,
         date_col=date_col,
         api_filter=api_filter,
-        max_pages=max_pages,
-        min_date=min_date,
+        max_pages=effective_max_pages,
+        min_date=effective_min_date,
         timeout=timeout,
     )
 
-    points: List[Tuple[Any, Any]] = []
+    points: List[Tuple[Any, float]] = []
     for row in rows:
         if match_col is not None and str(row.get(match_col)) != str(match_val):
             continue
         raw_date = row.get(date_col)
-        if min_date and raw_date is not None and str(raw_date)[:10] < min_date:
+        if effective_min_date and raw_date is not None and str(raw_date)[:10] < effective_min_date:
             continue
         raw_val = row.get(value_col)
         if raw_val is None or raw_val == "":
@@ -116,10 +157,26 @@ def fetch_eastmoney(upstream: Dict[str, Any], timeout: int = 20) -> List[Tuple[A
                 if raw_diff is None or raw_diff == "":
                     continue
                 num_val = num_val - float(raw_diff)
+            if ratio_col:
+                raw_den = row.get(ratio_col)
+                if raw_den in (None, "") or float(raw_den) == 0:
+                    continue
+                num_val = num_val / float(raw_den)
             if scale != 1.0:
                 num_val = num_val * scale
         except (TypeError, ValueError):
             continue
 
         points.append((raw_date, num_val))
+
+    if transform == "yoy_pct":
+        return _apply_yoy_pct(points)
+    if transform == "mom_diff":
+        return _apply_mom_diff(points)
+
+    if can_incremental and existing_points and points:
+        merged: List[Tuple[Any, Any]] = [(item[0], item[1]) for item in existing_points if len(item) >= 2]
+        merged.extend(points)
+        return merged
+
     return points

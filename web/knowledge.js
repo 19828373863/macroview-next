@@ -1223,6 +1223,22 @@ export const INDICATOR_GUIDES = {
 };
 
 export const MODEL_GUIDES = {
+  model_macro_momentum: {
+    title: "中美三支柱宏观景气合成与多部门动量矩阵",
+    tagline: "以 10 年滚动 Z-Score 等权合成中美增长、信用与价格三支柱，并追踪 25 项跨部门指标 18 个月滚动扩散率。",
+    principle: "将中国与美国各自拆解为增长、金融信用、通胀价格三大支柱，对每个细分指标计算 120 个月（10 年）滚动标准化得分（Z-Score，单位 σ），再取三支柱等权均值得到综合景气合成序列；下方 C2 面板进一步在近 60 个月无前视窗口内统计 25 项跨部门指标的 5 年分位、Z-Score 及高于均值占比扩散曲线。",
+    howToRead: [
+      "0σ 虚线代表各经济体过去 10 年滚动历史均值，正值表示综合读数高于历史中枢，负值表示低于历史中枢。",
+      "对比中美综合 Z-Score 差值（中 − 美）与三大支柱明细卡，可直观定位变动究竟源于增长、信用还是物价分项。",
+      "在 C2 18 个月热力谱中，可切换“极性对齐（压力项反向）”或“原始统计 Z-Score”，观察扩散曲线是否站上 50% 半数基准线。",
+    ],
+    signals: [
+      "三支柱同向抬升且扩散率突破 50%：表明景气变化并非单一分项扰动，跨部门广度同步改善。",
+      "增长与价格支柱背离（如增长 Z-Score 上行而通胀 Z-Score 下行）：对应低通胀扩张组合，可与象限统计页交叉核验。",
+      "综合动量接近 ±1.5σ 以上极值区间时，往往伴随基数效应或周期拐点，需结合单指标原始序列核对。",
+    ],
+    limitations: "滚动 Z-Score 对窗口内极端冲击（如 2020 年疫情基数）具有一定敏感性，且月度/季度指标发布存在天然时滞；本模块仅输出客观统计量与分位位置。",
+  },
   cycle_clock: {
     title: "中美增长 × 通胀季度轨迹",
     tagline: "按增长代理指标与通胀指标构建二维季度坐标轨迹。",
@@ -1455,6 +1471,73 @@ export const MODEL_GUIDES = {
     ],
     limitations: "70 城二手房指数为月度网签平滑口径，滞后于高频中介挂牌价约 1–2 个月；美元计价进出口同比亦受大宗商品价格与基数效应扰动。",
   },
+  model_cot_inventory: {
+    title: "CFTC 机构筹码拥挤度与美国库存周期",
+    tagline: "汇总 30 项 CFTC 分解/TFF 期货净持仓 5 年分位热力矩阵与美国库销比周期。",
+    principle: "基于美国商品期货交易委员会 (CFTC) 每周发布的分解持仓报告 (Disaggregated) 与金融期货报告 (TFF)，对黄金、原油、铜、白银、天然气、农产品及美债、外汇、股指的基金净头寸计算 5 年滚动分位与 Z-Score，并与现货价格、美国制造业/批发/零售库销比联动观测。",
+    howToRead: [
+      "热力表直接呈现各品种最新净持仓、周度变化与 5 年历史分位，点击任意品种可切换下方价格与净持仓双轴图。",
+      "下半区对比美国全行业、制造业、批发与零售库销比变化，用于客观定位产成品去库与补库阶段。",
+    ],
+    signals: [
+      "极端 5 年分位（>90% 或 <10%）反映期货投机头寸高度集中，持仓均值回归期间往往伴随短期波动放大。",
+      "库销比持续下行且新订单回升，通常对应实体工业部门由被动去库向主动补库切换。",
+    ],
+    limitations: "CFTC 持仓为每周二快照并于周五公布，存在 3 个交易日统计滞后；不同合约乘数不可直接跨品种比较绝对张数，需以分位或 Z-Score 衡量。",
+  },
+  model_fiscal_debt: {
+    title: "全球财政赤字与主权债务可持续性监控台",
+    tagline: "联动美国财政部月度收支 (MTS)、国债加权平均利率与 BIS 14 国三部门杠杆矩阵。",
+    principle: "将美国财政部月度财政收支、国债余额、TGA 现金账户、分品种发债平均利率与国际清算银行 (BIS) 14 个主要经济体的政府/居民/非金融企业杠杆率及私营部门偿债率 (DSR) 整合至同一客观坐标系。",
+    howToRead: [
+      "上部监控美国财政收支与国债滚动平均融资成本变化，观测存量债务到期再融资对利息支出的传导。",
+      "下部 BIS 矩阵支持按总杠杆、政府债务、居民杠杆、企业杠杆与 DSR 排序对比跨国资产负债表结构。",
+    ],
+    signals: [
+      "国债加权平均利率持续高于名义 GDP 增速时，财政利息负担占收入比重面临上行压力。",
+      "BIS 私营部门偿债率 (DSR) 处于历史高位区间时，利率变动对消费与资本开支的传导弹性显著增强。",
+    ],
+    limitations: "BIS 部门杠杆与 DSR 为季度统计且滞后约 1–2 个季度；各国政府债务口径在中央与地方并表范围上存在制度差异。",
+  },
+  model_inflation_glossary: {
+    title: "美国通胀结构拆解与机构级宏观量化方法论词典",
+    tagline: "并列展示美国 CPI/PCE 核心服务、OER 与商品分项拆解，以及 60 项宏观统计口径辨析库。",
+    principle: "上半区将美国总体通胀按核心服务、黏性通胀、居住/OER 租金、耐用品、非耐用品与食品能源三大维度分层展示并计算多期变化与 10 年分位；下半区提供 60 项机构常用宏观与量化核心术语的定义、口径差异与统计锚点检索。",
+    howToRead: [
+      "在上方三组通胀视图间切换，核对总体 CPI、PCE 与黏性核心服务、租金分项的分化节奏与 2% 基准距离。",
+      "使用下方关键词搜索与分类筛选，快速查阅如 CPI vs PCE、新旧口径 M1、SOFR vs EFFR、BIS DSR 等口径差异。",
+    ],
+    signals: [
+      "耐用品同比转负而核心服务与 OER 仍高于 3% 时，通胀回落路径高度依赖居住与劳动力服务成本降温。",
+    ],
+    limitations: "CPI 与 PCE 在居住权重（CPI 约 35% vs PCE 约 15%）及链式替代公式上存在系统性差异，需结合分项口径交叉比对。",
+  },
+  model_macro_calendar: {
+    title: "全球宏观历史周期档案与官方发布节奏日历",
+    tagline: "汇总 1971–2026 年 36 项全球宏观历史节点、18 项主要经济体官方发布日历与数据管线摘要。",
+    principle: "将近半个世纪影响全球大类资产与货币体系的关键历史制度节点按时间轴归档，并与中美欧日韩核心宏观指标的常态官方发布日期、最新观测值及本地数据同步状态统一呈现。",
+    howToRead: [
+      "按区域与事件类别筛选 1971–2026 历史节点，点击任一关联指标可直接携带事件前后 ±2 年时间窗跳转至数据浏览器复盘。",
+      "上方官方发布节奏表实时回显每个高频指标的最新实测值与日期，便于核对最新一期数据是否已同步入库。",
+    ],
+    signals: [
+      "将当前指标读数与历史同类宏观冲击节点的前后 ±2 年序列走势对照，有助于客观识别制度边界与基数效应。",
+    ],
+    limitations: "官方发布日历为常规月度/季度发布窗口参考，实际日期可能因节假日或统计机构调整略有前后移动。",
+  },
+  model_central_banks_plumbing: {
+    title: "全球 19 国央行政策利率、欧债曲线与美元微观流动性管道台",
+    tagline: "汇总 19 家主要央行加/降息 6M 扩散比例、欧元区 AAA 曲线与外围主权利差、NY Fed SOFR 分位离散度及 G3+中国央行资产负债表工具。",
+    principle: "以固定 19 国央行样本统计每月末较 6 个月前的加息与降息家数占比；同步呈现欧洲央行 AAA 即期收益率曲线与意/法/西/英相对德债 10Y 主权利差、纽约联储 SOFR 第 99−1 与 75−25 百分位回购资金离散度、准备金/TGA/ON RRP 三大美元流动性账户余额，以及美/欧/日 G3 央行总资产归一化指数（2019-12=100）与人民银行结构性货币工具月度净投放。",
+    howToRead: [
+      "在 01 面板切换按最新利率或按 6M 变动排序，观察 19 国政策利率 10Y 历史分位热力分布与 6M 扩散曲线。",
+      "在 03 面板核对 SOFR 99−1 分位离散度及准备金、TGA、ON RRP 三大账户余额变化，定位美元回购管道微观摩擦。",
+    ],
+    signals: [
+      "19 国 6M 降息扩散占比突破 50% 通常对应全球同步货币宽松窗口；SOFR 99−1 离散度脉冲走阔反映季末或准备金边际收紧时的回购分层。",
+    ],
+    limitations: "各国政策基准利率期限口径存在制度差异（隔夜目标利率、存款便利利率或 1 年期 LPR），横向比较宜重点对照各自 10 年历史分位与 6M/12M 基点变动。",
+  },
 };
 
 export function renderModelGuideCard(modelKey) {
@@ -1486,9 +1569,65 @@ export function renderModelGuideCard(modelKey) {
   `;
 }
 
+export const KNOWLEDGE_GROUP_SLUGS = {
+  中国宏观: "cn_macro",
+  美国宏观: "us_macro",
+  国际宏观: "global_macro",
+  利率与债券: "rates_bonds",
+  外汇与大宗: "fx_commodities",
+  股市与金融压力: "equities_stress",
+};
+const _loadedKnowledgeShards = new Map();
+
+export async function ensureKnowledgeShard(group) {
+  const slug = KNOWLEDGE_GROUP_SLUGS[group];
+  if (!slug) return false;
+  if (_loadedKnowledgeShards.has(slug)) return _loadedKnowledgeShards.get(slug);
+  const p = fetch(`./data/knowledge/${slug}.json`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const entries = data?.entries || {};
+      for (const [iid, rec] of Object.entries(entries)) {
+        if (!rec || typeof rec !== "object") continue;
+        const prev = INDICATOR_GUIDES[iid];
+        if (prev) {
+          if (rec.lineage) prev.lineage = rec.lineage;
+          if (rec.significance) prev.significance = rec.significance;
+          if (rec.caliber) prev.caliber = rec.caliber;
+          if (Array.isArray(rec.official_links) && rec.official_links.length) prev.official_links = rec.official_links;
+          if (!prev.summary && rec.summary) prev.summary = rec.summary;
+          if (!prev.formula && rec.formula) prev.formula = rec.formula;
+          if (!prev.pitfalls && rec.pitfalls) prev.pitfalls = rec.pitfalls;
+          if (!prev.thresholds?.length && rec.thresholds?.length) prev.thresholds = rec.thresholds;
+          if (!prev.related?.length && rec.related?.length) prev.related = rec.related;
+        } else if (rec.summary || rec.lineage) {
+          INDICATOR_GUIDES[iid] = rec;
+        }
+      }
+      return true;
+    })
+    .catch(() => false);
+  _loadedKnowledgeShards.set(slug, p);
+  return p;
+}
+
+export async function ensureAllKnowledgeShards() {
+  const groups = Object.keys(KNOWLEDGE_GROUP_SLUGS);
+  await Promise.all(groups.map((g) => ensureKnowledgeShard(g)));
+  return true;
+}
+
+function escapeKnowHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export function renderIndicatorGuideHtml(id, meta, liveStatsText = "") {
   const g = INDICATOR_GUIDES[id];
-  if (!g) {
+  if (!g || !g.summary) {
     if (!meta) return `<p class="mv-muted">暂无该指标的统计口径条目。</p>`;
     const freqMap = { D: "日频", W: "周频", M: "月频", Q: "季频", Y: "年频" };
     const fLabel = freqMap[meta.freq] || meta.freq || "—";
@@ -1516,26 +1655,103 @@ export function renderIndicatorGuideHtml(id, meta, liveStatsText = "") {
       </div>
     `;
   }
+  const lin = g.lineage;
+  const cal = g.caliber || {};
+  const officialLinks = Array.isArray(g.official_links) ? g.official_links : [];
+  const safeHref = (u) => {
+    const s = String(u || "").trim();
+    return s.startsWith("https:") || s.startsWith("http:") || s.startsWith("/") || s.startsWith("./") ? s : "";
+  };
+
+  const linksRowHtml =
+    officialLinks.length || id
+      ? `<div class="mv-official-links">
+          ${officialLinks
+            .map((lk) => {
+              const href = safeHref(lk.url);
+              if (!href) return "";
+              return `<a class="mv-official-link" href="${escapeKnowHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeKnowHtml(lk.label)} ↗</a>`;
+            })
+            .join("")}
+          <a class="mv-official-link mv-official-link-api mono" href="./api/v1/indicators/${encodeURIComponent(id)}" target="_blank" rel="noopener noreferrer">API JSON ↗</a>
+          <a class="mv-official-link mv-official-link-api mono" href="./api/v1/indicators/${encodeURIComponent(id)}?format=csv" target="_blank" rel="noopener noreferrer">API CSV ↗</a>
+        </div>`
+      : "";
+
+  const caliberKvHtml = cal.agency
+    ? `<div class="mv-caliber-kv">
+        <span><strong>发布机构</strong> ${escapeKnowHtml(cal.agency)}</span>
+        <span><strong>频次</strong> ${escapeKnowHtml(cal.freq_label || "—")}</span>
+        <span><strong>单位</strong> ${escapeKnowHtml(cal.unit || "—")}</span>
+        <span><strong>处理口径</strong> ${escapeKnowHtml(cal.transform_label || "原始官方口径")}</span>
+      </div>`
+    : "";
+
+  const thresholdsHtml = g.thresholds?.length
+    ? `<div class="mv-quad-box">
+        <strong>03 · 客观统计与制度锚点</strong>
+        <p>${g.thresholds.map((t) => `<strong>${t.label}</strong>：${t.desc}`).join("<br/>")}</p>
+      </div>`
+    : "";
+
+  const upstreamHtml = lin?.upstream_code || officialLinks.length
+    ? `<div class="mv-quad-box">
+        <strong>04 · 透明数据血缘与取数管线</strong>
+        <p>
+          法定来源：<strong>${escapeKnowHtml(lin?.source || meta?.source || "—")}</strong>${lin?.adapter ? ` · 适配器：<code>${escapeKnowHtml(lin.adapter)}</code>` : ""}<br/>
+          ${lin?.upstream_code ? `官方原始代码：<code>${escapeKnowHtml(lin.upstream_code)}</code> · 衍生变换：<code>${escapeKnowHtml(lin.transform || "raw")}</code>` : ""}
+          ${lin?.fallbacks?.length ? ` · 跨源热备：<code>${escapeKnowHtml(lin.fallbacks.join(", "))}</code>` : ""}
+        </p>
+        ${linksRowHtml}
+      </div>`
+    : "";
+
+  const crisisHtml = Array.isArray(lin?.crisis_anchors) && lin.crisis_anchors.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        ${lin.crisis_anchors
+          .map(
+            (ca) =>
+              `<span class="mv-badge num" title="基准采样日 ${escapeKnowHtml(ca.date)}">${escapeKnowHtml(ca.label)} (${escapeKnowHtml(ca.date.slice(0, 7))})：<strong>${ca.value}${lin.unit ? ` ${escapeKnowHtml(lin.unit)}` : ""}</strong></span>`
+          )
+          .join("")}
+      </div>`
+    : "";
+
+  const lineageHtml = lin?.points
+    ? `<div class="mv-quad-box" style="${lin.upstream_code ? "grid-column:1 / -1" : ""}">
+        <strong>${lin.upstream_code ? "05" : "04"} · 实证历史分位与危机基准期对照（${lin.start_date} 至 ${lin.end_date} · ${lin.points} 期）</strong>
+        <p class="num">
+          最低 <strong>${lin.min}</strong> (${lin.min_date}) · P5 ${lin.p5} · ${lin.p25 !== undefined ? `P25 ${lin.p25} · ` : ""}中位 <strong>${lin.p50}</strong> · ${lin.p75 !== undefined ? `P75 ${lin.p75} · ` : ""}P95 ${lin.p95} · 最高 <strong>${lin.max}</strong> (${lin.max_date})
+          ${lin.mean !== undefined ? ` · 全样本均值 ${lin.mean} (标准差 ${lin.std}，当前处全历史 ${lin.latest_pct}% 分位 / ${lin.latest_z >= 0 ? `+${lin.latest_z}` : lin.latest_z}σ)` : ""}
+        </p>
+        ${crisisHtml}
+      </div>`
+    : "";
   return `
     <div class="mv-ind-guide-wrap">
       <div class="mv-guide-summary-banner">
-        <strong>指标定义：</strong>${g.summary}
-        ${liveStatsText ? `<div class="mv-muted num" style="margin-top:4px">${liveStatsText}</div>` : ""}
+        <div><strong>指标含义：</strong>${escapeKnowHtml(g.summary)}</div>
+        ${g.significance ? `<div style="margin-top:6px"><strong>宏观意义：</strong>${escapeKnowHtml(g.significance)}</div>` : ""}
+        ${liveStatsText ? `<div class="mv-muted num" style="margin-top:6px">${liveStatsText}</div>` : ""}
       </div>
       <div class="mv-guide-grid">
         <div class="mv-quad-box">
-          <strong>01 · 统计口径与发布节奏</strong>
-          <p>${g.formula}</p>
+          <strong>01 · 统计口径与计算公式</strong>
+          ${caliberKvHtml}
+          <p>${escapeKnowHtml(g.formula)}</p>
         </div>
         <div class="mv-quad-box">
-          <strong>02 · 口径差异与数据说明</strong>
-          <p>${g.pitfalls}</p>
+          <strong>02 · 口径差异与可比性边界</strong>
+          <p>${escapeKnowHtml(g.pitfalls)}</p>
         </div>
+        ${thresholdsHtml}
+        ${upstreamHtml}
+        ${lineageHtml}
       </div>
       ${
         g.related?.length
           ? `<div class="mv-guide-related">
-              <span class="mv-muted" style="font-weight:600">关联指标：</span>
+              <span class="mv-muted" style="font-weight:600">统计勾稽关联指标：</span>
               ${g.related
                 .map((rid) => `<button type="button" class="mv-preset-chip" data-know-related="${rid}">${rid}</button>`)
                 .join("")}

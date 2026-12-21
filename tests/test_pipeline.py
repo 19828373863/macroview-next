@@ -13,7 +13,7 @@ SCRIPTS_DIR = ROOT_DIR / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from adapters import eastmoney, fred
+from adapters import ADAPTERS, eastmoney, fred
 from adapters.eastmoney_kline import parse_eastmoney_kline_response
 from adapters.fred import _apply_mom_diff, _apply_yoy_pct, merge_usrec_recessions
 from adapters.imf import parse_imf_weo_response
@@ -262,10 +262,7 @@ class TestEastmoneyAdapterAndConfig(unittest.TestCase):
                 self.assertIn(key, spec, f"Missing {key} in {spec.get('id')}")
                 self.assertTrue(spec[key], f"Empty {key} in {spec.get('id')}")
             self.assertIn(spec["freq"], ("D", "W", "M", "Q", "Y"))
-            self.assertIn(
-                spec["upstream"].get("adapter"),
-                ("eastmoney", "eastmoney_kline", "dbnomics", "us_treasury", "fred", "bis", "imf", "pboc", "cfets", "chinabond"),
-            )
+            self.assertIn(spec["upstream"].get("adapter"), tuple(ADAPTERS))
 
         by_id = {s["id"]: s for s in specs}
         self.assertIsInstance(by_id["us_10y_yield"].get("fallback_upstreams"), list)
@@ -641,6 +638,806 @@ class TestExpandedDataLakeAdaptersAndBuilders(unittest.TestCase):
         self.assertEqual(len(liq["rows"]), 2)
         self.assertEqual(liq["rows"][0]["net"], -2000.0)
         self.assertEqual(liq["rows"][1]["net"], 1500.0)
+
+
+class TestPhase1StorageWatermarksAndDualManifest(unittest.TestCase):
+    def test_compact_v1_round_trip_legacy_compat_and_idempotency(self):
+        from validator import (
+            COMPACT_SERIES_FMT,
+            decode_series_points,
+            encode_compact_series,
+            merge_incremental_points,
+            series_content_equal,
+        )
+
+        meta = {
+            "id": "test_compact",
+            "updated_at": "2026-12-10T00:00:00Z",
+            "freq": "D",
+            "unit": "%",
+            "source": "UnitTest",
+            "desc": "Leap year & mixed float/int test",
+        }
+        pts = [
+            ["2024-02-28", 3.0],
+            ["2024-02-29", -1.25],
+            ["2024-03-01", 0.0],
+            ["2026-12-10", 4.123456],
+        ]
+        encoded = encode_compact_series(meta, pts)
+        self.assertEqual(encoded["fmt"], COMPACT_SERIES_FMT)
+        self.assertEqual(encoded["start_date"], "2024-02-28")
+        self.assertEqual(encoded["deltas"][:3], [0, 1, 1])
+        self.assertIsInstance(encoded["values"][0], int)
+        self.assertIsInstance(encoded["values"][2], int)
+        decoded = decode_series_points(encoded)
+        self.assertEqual(decoded, pts)
+
+        self.assertEqual(decode_series_points({"points": pts}), pts)
+        self.assertEqual(
+            decode_series_points({"dates": [p[0] for p in pts], "values": [p[1] for p in pts]}),
+            pts,
+        )
+
+        meta_later = {**meta, "updated_at": "2026-12-11T12:00:00Z"}
+        self.assertTrue(series_content_equal(encoded, meta_later, pts))
+        self.assertFalse(series_content_equal(encoded, {**meta_later, "unit": "bp"}, pts))
+        self.assertFalse(series_content_equal(encoded, meta_later, pts + [["2026-12-11", 4.2]]))
+
+        merged = merge_incremental_points(
+            [["2026-10-01", 1.0], ["2026-11-01", 2.0]],
+            [("2026-11-15", 2.15), ("2026-12-01", 2.3)],
+            freq="M",
+        )
+        self.assertEqual(
+            merged,
+            [("2026-10-01", 1.0), ("2026-11-01", 2.15), ("2026-12-01", 2.3)],
+        )
+
+    def test_quiet_release_window_detection(self):
+        from fetch_all import is_in_quiet_release_window
+
+        ref = date(2026, 12, 10)
+        self.assertFalse(is_in_quiet_release_window("2026-12-09", "D", today=ref))
+        self.assertTrue(is_in_quiet_release_window("2026-11-01", "M", today=ref))
+        self.assertFalse(is_in_quiet_release_window("2026-10-01", "M", today=ref))
+        self.assertTrue(is_in_quiet_release_window("2026-07-01", "Q", today=ref))
+        self.assertTrue(is_in_quiet_release_window("2026-09-01", "Q", today=ref))
+        self.assertFalse(is_in_quiet_release_window("2026-06-01", "Q", today=ref))
+        self.assertTrue(is_in_quiet_release_window("2025-01-01", "Y", today=ref))
+        self.assertFalse(is_in_quiet_release_window("2024-01-01", "Y", today=ref))
+
+    def test_dual_manifest_tier_skip_idempotent_write_and_merge_fallback(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cfg = root / "indicators.yaml"
+            cfg.write_text(
+                "\n".join(
+                    [
+                        "indicators:",
+                        "  - id: d_ind",
+                        "    group: 中国宏观",
+                        "    sub_group: 货币与信贷",
+                        "    region: CN",
+                        "    name: 日度测试指标",
+                        "    freq: D",
+                        "    unit: \"%\"",
+                        "    source: TestSrc",
+                        "    desc: 详细指标口径说明文本",
+                        "    important: true",
+                        "    upstream:",
+                        "      adapter: cfets",
+                        "      field: FDR007",
+                        "    fallback_upstreams:",
+                        "      - adapter: fred",
+                        "        series_id: DGS10",
+                        "        merge_existing: true",
+                        "  - id: m_ind",
+                        "    group: 美国宏观",
+                        "    sub_group: 物价通胀",
+                        "    region: US",
+                        "    name: 月度测试指标",
+                        "    freq: M",
+                        "    unit: \"%\"",
+                        "    source: TestSrc",
+                        "    important: false",
+                        "    upstream:",
+                        "      adapter: fred",
+                        "      series_id: CPIAUCSL",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            out_dir = root / "data"
+            hist_daily = [(f"2026-11-{d:02d}", round(1.5 + d * 0.01, 4)) for d in range(1, 21)]
+            hist_monthly = [("2026-09-01", 2.4), ("2026-10-01", 2.5), ("2026-11-01", 2.6)]
+
+            def ok_cfets(upstream, timeout=20, existing_points=None):
+                return list(hist_daily)
+
+            def ok_fred_initial(upstream, timeout=20):
+                return list(hist_monthly)
+
+            with mock.patch("fetch_all.fetch_us_recessions", return_value=[]):
+                with mock.patch.dict("fetch_all.ADAPTERS", {"cfets": ok_cfets, "fred": ok_fred_initial}):
+                    rc = run_pipeline(cfg, out_dir, only_ids=set(), skip_adapters=set(), timeout=5)
+                self.assertEqual(rc, 0)
+
+                d_series_path = out_dir / "series" / "d_ind.json"
+                d_payload_1 = json.loads(d_series_path.read_text(encoding="utf-8"))
+                self.assertEqual(d_payload_1["fmt"], "compact-v1")
+                ts_1 = d_payload_1["updated_at"]
+
+                lite = json.loads((out_dir / "manifest_lite.json").read_text(encoding="utf-8"))
+                sparks = json.loads((out_dir / "sparklines_pack.json").read_text(encoding="utf-8"))
+                self.assertEqual(lite["fmt"], "manifest-lite-v1")
+                self.assertNotIn("desc", lite["columns"])
+                self.assertNotIn("sparkline", lite["columns"])
+                self.assertEqual(len(lite["rows"]), 2)
+                self.assertEqual(set(sparks["sparklines"].keys()), {"d_ind", "m_ind"})
+                self.assertEqual(len(sparks["sparklines"]["d_ind"]), 20)
+
+                fred_calls = []
+
+                def tracked_fred(upstream, timeout=20):
+                    fred_calls.append(upstream)
+                    return [("2026-11-20", 1.72), ("2026-11-21", 1.75)]
+
+                with mock.patch.dict("fetch_all.ADAPTERS", {"cfets": ok_cfets, "fred": tracked_fred}):
+                    run_pipeline(cfg, out_dir, only_ids=set(), skip_adapters=set(), timeout=5, tier="daily")
+                self.assertEqual(len(fred_calls), 0, "Monthly series should be skipped under tier=daily")
+                d_payload_2 = json.loads(d_series_path.read_text(encoding="utf-8"))
+                self.assertEqual(d_payload_2["updated_at"], ts_1)
+
+                def fail_cfets(upstream, timeout=20, existing_points=None):
+                    raise RuntimeError("cfets timeout")
+
+                with mock.patch.dict("fetch_all.ADAPTERS", {"cfets": fail_cfets, "fred": tracked_fred}):
+                    rc_fb = run_pipeline(cfg, out_dir, only_ids=set(), skip_adapters=set(), timeout=5, tier="daily")
+                self.assertEqual(rc_fb, 0)
+                from validator import decode_series_points
+
+                d_pts_fb = decode_series_points(json.loads(d_series_path.read_text(encoding="utf-8")))
+                self.assertEqual(len(d_pts_fb), 21)
+                self.assertEqual(d_pts_fb[-2], ["2026-11-20", 1.72])
+                self.assertEqual(d_pts_fb[-1], ["2026-11-21", 1.75])
+
+    def test_incremental_watermarks_bis_invert_dbnomics_yoy_and_fallback_coverage(self):
+        from adapters import bis, cfets, dbnomics, eastmoney_kline
+
+        cfets._FRR_CACHE.clear()
+        existing_35 = [[f"2026-10-{d:02d}", 1.5] for d in range(1, 29)] + [
+            [f"2026-11-{d:02d}", 1.5] for d in range(1, 11)
+        ]
+        cfets_params = []
+
+        def fake_cfets_json(url, params=None, timeout=20, curl_fallback=True):
+            cfets_params.append(dict(params or {}))
+            return {
+                "records": [
+                    {"frValueMap": {"date": "2026-11-10", "FDR007": "1.4800"}},
+                    {"frValueMap": {"date": "2026-11-11", "FDR007": "1.4900"}},
+                ]
+            }
+
+        with mock.patch.object(cfets, "get_json", side_effect=fake_cfets_json):
+            merged_cfets = cfets.fetch_cfets(
+                {"field": "FDR007", "min_date": "2017-01-01"},
+                existing_points=existing_35,
+            )
+        self.assertEqual(cfets_params[0]["startDate"], "2026-10-11")
+        self.assertEqual(len(merged_cfets), len(existing_35) + 1)
+        self.assertEqual(merged_cfets[-2], ("2026-11-10", 1.48))
+        self.assertEqual(merged_cfets[-1], ("2026-11-11", 1.49))
+
+        existing_60 = [[f"2026-09-{d:02d}", 100.0] for d in range(1, 31)] + [
+            [f"2026-10-{d:02d}", 101.0] for d in range(1, 31)
+        ]
+        kline_params = []
+
+        def fake_kline_json(url, params=None, timeout=20, curl_fallback=True):
+            kline_params.append(dict(params or {}))
+            return {"data": {"klines": ["2026-10-30,101,102.5,103,100", "2026-10-31,102,103.0,104,101"]}}
+
+        with mock.patch.object(eastmoney_kline, "get_json", side_effect=fake_kline_json):
+            merged_kl = eastmoney_kline.fetch_eastmoney_kline(
+                {"secid": "0.399300", "beg": "20050101", "lmt": 10000},
+                existing_points=existing_60,
+            )
+        self.assertEqual(kline_params[0]["lmt"], 120)
+        self.assertEqual(kline_params[0]["beg"], "20260915")
+        self.assertEqual(merged_kl[-2], ("2026-10-30", 102.5))
+        self.assertEqual(merged_kl[-1], ("2026-10-31", 103.0))
+
+        bis._BATCH_CACHE.clear()
+        fx_csv = "REF_AREA,CURRENCY,COLLECTION,TIME_PERIOD,OBS_VALUE\nGB,GBP,A,2026-12-09,0.8\n"
+        with mock.patch.object(bis, "get_text", return_value=fx_csv):
+            pts_gbp = bis.fetch_bis(
+                {
+                    "dataset": "WS_XRU",
+                    "batch_key": "D.GB.GBP.A",
+                    "ref_area": "GB",
+                    "currency": "GBP",
+                    "collection": "A",
+                    "invert": True,
+                }
+            )
+        self.assertEqual(len(pts_gbp), 1)
+        self.assertAlmostEqual(pts_gbp[0][1], 1.25, places=6)
+
+        db_payload = {
+            "series": {
+                "docs": [
+                    {
+                        "period": ["2025-10", "2026-10"],
+                        "value": [100.0, 102.6],
+                    }
+                ]
+            }
+        }
+        with mock.patch.object(dbnomics, "get_json", return_value=db_payload):
+            pts_db = dbnomics.fetch_dbnomics(
+                {"provider": "BLS", "dataset": "cu", "series": "CUSR0000SA0", "transform": "yoy_pct"}
+            )
+        self.assertEqual(len(pts_db), 1)
+        self.assertAlmostEqual(pts_db[0][1], 2.6, places=6)
+
+        specs = load_indicators_config(ROOT_DIR / "config" / "indicators.yaml")
+        fb_count = sum(1 for s in specs if s.get("fallback_upstreams"))
+        self.assertGreaterEqual(fb_count, 240)
+
+    def test_phase1_expansion_adapters_and_600plus_catalog(self):
+        from adapters import bis, cn_housing, eastmoney, fred, us_treasury
+
+        # 1. cn_housing diffusion (up_pct) & tier equal-weight mean
+        mock_panel = {
+            "dates": ["2026-09-01", "2026-10-01"],
+            "cities": [
+                {"city": "北京", "tier": "一线", "sec_mom_series": [100.4, 100.8], "sec_yoy_series": [99.0, 100.2]},
+                {"city": "上海", "tier": "一线", "sec_mom_series": [99.8, 100.3], "sec_yoy_series": [98.0, 99.8]},
+                {"city": "南京", "tier": "二线", "sec_mom_series": [99.5, 99.6], "sec_yoy_series": [95.0, 95.5]},
+                {"city": "桂林", "tier": "三线", "sec_mom_series": [99.2, 100.1], "sec_yoy_series": [94.0, 94.5]},
+            ],
+        }
+        with mock.patch.object(cn_housing, "_load_panel", return_value=mock_panel):
+            pts_up = cn_housing.fetch_cn_housing({"metric": "sec_mom", "tier": "ALL", "mode": "up_pct"})
+            self.assertEqual(pts_up, [("2026-09-01", 25.0), ("2026-10-01", 75.0)])
+            pts_t1 = cn_housing.fetch_cn_housing({"metric": "sec_yoy", "tier": "一线", "mode": "mean"})
+            self.assertEqual(pts_t1, [("2026-09-01", 98.5), ("2026-10-01", 100.0)])
+
+        # 2. us_treasury v1/v2 routing, match_col/match_val & incremental watermark
+        us_treasury._TABLE_CACHE.clear()
+        self.assertTrue(
+            us_treasury._resolve_url("v1/accounting/dts/operating_cash_balance").endswith(
+                "/v1/accounting/dts/operating_cash_balance"
+            )
+        )
+        self.assertTrue(
+            us_treasury._resolve_url("accounting/od/debt_to_penny").endswith(
+                "/v2/accounting/od/debt_to_penny"
+            )
+        )
+        fiscal_calls = []
+
+        def fake_fiscal_json(url, params=None, timeout=25, curl_fallback=True, prefer_curl=True):
+            fiscal_calls.append((url, dict(params or {})))
+            return {
+                "data": [
+                    {
+                        "record_date": "2026-11-30",
+                        "security_desc": "Treasury Bills",
+                        "avg_interest_rate_amt": "4.101",
+                    },
+                    {
+                        "record_date": "2026-11-30",
+                        "security_desc": "Treasury Notes",
+                        "avg_interest_rate_amt": "3.451",
+                    },
+                ],
+                "meta": {"total-pages": 1},
+            }
+
+        existing_65 = [[f"2026-09-{d:02d}", 4.0] for d in range(1, 31)] + [
+            [f"2026-10-{d:02d}", 4.05] for d in range(1, 31)
+        ] + [[f"2026-11-0{d}", 4.08] for d in range(1, 6)]
+        with mock.patch.object(us_treasury, "get_json", side_effect=fake_fiscal_json):
+            pts_bills = us_treasury.fetch_us_treasury(
+                {
+                    "endpoint": "v2/accounting/od/avg_interest_rates",
+                    "date_col": "record_date",
+                    "value_col": "avg_interest_rate_amt",
+                    "match_col": "security_desc",
+                    "match_val": "Treasury Bills",
+                },
+                existing_points=existing_65,
+            )
+        self.assertIn("record_date:gte:2026-08-01", fiscal_calls[0][1].get("filter", ""))
+        self.assertEqual(pts_bills[-1], ("2026-11-30", 4.101))
+        self.assertEqual(len(pts_bills), len(existing_65) + 1)
+
+        # 3. fred diff_series_id & ratio_series_id
+        fred._RAW_CACHE.clear()
+
+        def fake_fred_raw(sid, timeout=25):
+            if sid == "SOFR":
+                return [("2026-12-07", 4.58), ("2026-12-08", 4.60)]
+            if sid == "EFFR":
+                return [("2026-12-07", 4.56), ("2026-12-08", 4.58)]
+            if sid == "PCOPPUSDM":
+                return [("2026-10-01", 9500.0)]
+            if sid == "PALUMUSDM":
+                return [("2026-10-01", 2500.0)]
+            return []
+
+        with mock.patch.object(fred, "_fetch_fred_raw", side_effect=fake_fred_raw):
+            pts_diff = fred.fetch_fred(
+                {"series_id": "SOFR", "diff_series_id": "EFFR", "scale": 100.0}
+            )
+            self.assertEqual(len(pts_diff), 2)
+            self.assertAlmostEqual(pts_diff[-1][1], 2.0, places=4)
+
+            pts_ratio = fred.fetch_fred(
+                {"series_id": "PCOPPUSDM", "ratio_series_id": "PALUMUSDM"}
+            )
+            self.assertEqual(len(pts_ratio), 1)
+            self.assertAlmostEqual(pts_ratio[0][1], 3.8, places=4)
+
+        # 4. eastmoney ratio_col
+        eastmoney._REPORT_CACHE.clear()
+        em_payload = {
+            "success": True,
+            "result": {
+                "pages": 1,
+                "data": [{"REPORT_DATE": "2026-10-01", "CURRENCY": 630000.0, "BASIC_CURRENCY": 3000000.0}],
+            },
+        }
+        with mock.patch.object(eastmoney, "get_json", return_value=em_payload):
+            pts_m1m2 = eastmoney.fetch_eastmoney(
+                {
+                    "report": "RPT_ECONOMY_CURRENCY_SUPPLY",
+                    "date_col": "REPORT_DATE",
+                    "value_col": "CURRENCY",
+                    "ratio_col": "BASIC_CURRENCY",
+                    "scale": 100.0,
+                }
+            )
+        self.assertEqual(len(pts_m1m2), 1)
+        self.assertAlmostEqual(pts_m1m2[0][1], 21.0, places=4)
+
+        # 5. bis WS_TC v2.0 BORROWERS_CTY + tc_borrowers + valuation filter
+        bis._BATCH_CACHE.clear()
+        tc_csv = (
+            "FREQ,BORROWERS_CTY,TC_BORROWERS,TC_LENDERS,VALUATION,UNIT_TYPE,TC_ADJUST,TIME_PERIOD,OBS_VALUE\n"
+            "Q,CN,P,A,M,770,A,2026-Q2,202.1\n"
+            "Q,KR,G,A,M,770,A,2026-Q2,42.3\n"
+        )
+        with mock.patch.object(bis, "get_text", return_value=tc_csv):
+            pts_kr = bis.fetch_bis(
+                {
+                    "dataset": "WS_TC",
+                    "version": "2.0",
+                    "batch_key": "Q.CN+KR.P+G.A.M.770.A",
+                    "borrowers_cty": "KR",
+                    "tc_borrowers": "G",
+                    "tc_lenders": "A",
+                    "valuation": "M",
+                    "unit_type": "770",
+                    "tc_adjust": "A",
+                }
+            )
+        self.assertEqual(pts_kr, [("2026-Q2", 42.3)])
+
+        # 6. Verify 630+ indicator catalog scale
+        specs = load_indicators_config(ROOT_DIR / "config" / "indicators.yaml")
+        self.assertGreaterEqual(len(specs), 630)
+
+
+class TestOfficialMacroAdapters(unittest.TestCase):
+    def test_cftc_cot_net_pct_and_incremental_merge(self):
+        from adapters import cftc_cot
+
+        cftc_cot._ROW_CACHE.clear()
+        rows = [
+            {
+                "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+                "m_money_positions_long_all": "120",
+                "m_money_positions_short_all": "20",
+                "open_interest_all": "1000",
+            },
+            {
+                "report_date_as_yyyy_mm_dd": "2026-11-17",
+                "m_money_positions_long_all": "90",
+                "m_money_positions_short_all": "30",
+                "open_interest_all": "1200",
+            },
+            {
+                "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+                "m_money_positions_long_all": "120",
+                "m_money_positions_short_all": "20",
+                "open_interest_all": "1000",
+            },
+        ]
+        calls = []
+
+        def fake_get_json(url, params=None, timeout=25, curl_fallback=False, prefer_curl=False):
+            calls.append((url, dict(params or {})))
+            return rows
+
+        with mock.patch.object(cftc_cot, "get_json", side_effect=fake_get_json):
+            pts = cftc_cot.fetch_cftc_cot(
+                {"dataset": "disagg", "contract_code": "067651", "metric": "mm_net_pct_oi"}
+            )
+            merged = cftc_cot.fetch_cftc_cot(
+                {"dataset": "disagg", "contract_code": "067651", "metric": "mm_net_pct_oi"},
+                existing_points=[["2026-11-03", 3.0], ["2026-11-10", 4.0]],
+            )
+
+        self.assertEqual(pts, [("2026-11-17", 5.0), ("2026-11-24", 10.0)])
+        self.assertEqual(calls[0][1]["$limit"], 520)
+        self.assertEqual(calls[1][1]["$limit"], 60)
+        self.assertEqual(calls[0][1]["cftc_contract_market_code"], "067651")
+        self.assertEqual(merged[0], ("2026-11-03", 3.0))
+        self.assertEqual(merged[-1], ("2026-11-24", 10.0))
+        self.assertEqual(len(merged), 4)
+        with self.assertRaises(ValueError):
+            cftc_cot.fetch_cftc_cot(
+                {"dataset": "disagg", "contract_code": "067651", "metric": "unsupported"}
+            )
+
+    def test_nyfed_ref_rate_spread_and_rrp_aggregation(self):
+        from adapters import nyfed_markets
+
+        nyfed_markets._JSON_CACHE.clear()
+        ref_payload = {
+            "refRates": [
+                {"effectiveDate": "2026-12-08", "percentRate": "4.60", "percentPercentile1": "4.50"},
+                {"effectiveDate": "2026-12-07", "percentRate": "4.58", "percentPercentile1": "4.48"},
+            ]
+        }
+        rrp_payload = {
+            "repo": {
+                "operations": [
+                    {"operationDate": "2026-12-08", "totalAmtAccepted": "1000000000"},
+                    {"operationDate": "2026-12-08", "totalAmtAccepted": "500000000"},
+                    {"operationDate": "2026-12-07", "totalAmtAccepted": "2500000000"},
+                ]
+            }
+        }
+        calls = []
+
+        def fake_get_json(url, params=None, timeout=25, curl_fallback=True, prefer_curl=True):
+            calls.append((url, dict(params or {})))
+            return rrp_payload if "reverserepo" in url else ref_payload
+
+        with mock.patch.object(nyfed_markets, "get_json", side_effect=fake_get_json):
+            pts = nyfed_markets.fetch_nyfed_markets(
+                {"kind": "ref_rate", "bucket": "secured", "rate_type": "SOFR", "n": "500"}
+            )
+            spread = nyfed_markets.fetch_nyfed_markets(
+                {
+                    "kind": "ref_rate",
+                    "bucket": "secured",
+                    "rate_type": "SOFR",
+                    "n": "500",
+                    "spread_fields": "percentRate,percentPercentile1",
+                }
+            )
+            rrp = nyfed_markets.fetch_nyfed_markets(
+                {"kind": "rrp", "start_date": "2026-12-01", "scale": 1e-9}
+            )
+
+        self.assertEqual(pts, [("2026-12-07", 4.58), ("2026-12-08", 4.6)])
+        self.assertAlmostEqual(spread[0][1], 0.1, places=6)
+        self.assertAlmostEqual(spread[1][1], 0.1, places=6)
+        self.assertEqual(rrp, [("2026-12-07", 2.5), ("2026-12-08", 1.5)])
+        self.assertTrue(calls[0][0].endswith("/last/500.json"))
+        self.assertEqual(calls[-1][1]["startDate"], "2026-12-01")
+        with self.assertRaises(ValueError):
+            nyfed_markets.fetch_nyfed_markets({"kind": "unknown"})
+
+    def test_ecb_sdmx_period_normalisation_and_incremental_merge(self):
+        from adapters import ecb_sdmx
+
+        ecb_sdmx._CSV_CACHE.clear()
+        sample_csv = (
+            "KEY,FREQ,TIME_PERIOD,OBS_VALUE\n"
+            "ICP,M,2026-12,2.40\n"
+            "ICP,Q,2026-Q3,1.80\n"
+            "ICP,A,2025,9.90\n"
+            "ICP,D,2026-10-15,1.10\n"
+            "ICP,M,2026-11,\n"
+            "ICP,M,bad-date,4.40\n"
+        )
+        calls = []
+
+        def fake_get_text(url, params=None, timeout=25, curl_fallback=True, prefer_curl=True):
+            calls.append((url, dict(params or {})))
+            return sample_csv
+
+        with mock.patch.object(ecb_sdmx, "get_text", side_effect=fake_get_text):
+            pts = ecb_sdmx.fetch_ecb_sdmx({"flow": "ICP", "key": "M.U2.N.000000.4.ANR"})
+            merged = ecb_sdmx.fetch_ecb_sdmx(
+                {"flow": "ICP", "key": "M.U2.N.000000.4.ANR"},
+                existing_points=[["2026-10-01", 2.0], ["2026-11-01", 2.1]],
+            )
+
+        self.assertEqual(
+            pts,
+            [
+                ("2025-12-31", 9.9),
+                ("2026-09-01", 1.8),
+                ("2026-10-15", 1.1),
+                ("2026-12-01", 2.4),
+            ],
+        )
+        self.assertEqual(calls[0][1]["format"], "csvdata")
+        self.assertNotIn("startPeriod", calls[0][1])
+        self.assertEqual(calls[1][1]["startPeriod"], "2026-11-01")
+        self.assertEqual(len(merged), 6)
+        self.assertEqual(merged[0], ("2025-12-31", 9.9))
+        self.assertEqual(merged[-1], ("2026-12-01", 2.4))
+        self.assertEqual(ecb_sdmx._normalize_period("2026-Q1"), "2026-03-01")
+        self.assertEqual(ecb_sdmx._normalize_period("2025"), "2025-12-31")
+        self.assertIsNone(ecb_sdmx._normalize_period("not-a-period"))
+
+    def test_eurostat_jsonstat_single_dimension_normalisation_and_filters(self):
+        from adapters import eurostat
+
+        payload = {
+            "id": ["freq", "unit", "geo", "time"],
+            "size": [1, 1, 1, 5],
+            "dimension": {
+                "freq": {"category": {"index": {"M": 0}}},
+                "unit": {"category": {"index": {"RT12": 0}}},
+                "geo": {"category": {"index": {"EA20": 0}}},
+                "time": {
+                    "category": {
+                        "index": {
+                            "2026-05": 4,
+                            "2026-01": 0,
+                            "2026-03": 2,
+                            "2026-02": 1,
+                            "2026-04": 3,
+                        }
+                    }
+                },
+            },
+            "value": {"0": 2.0, "1": 2.1, "2": None, "3": "NaN", "4": 2.4},
+        }
+        calls = []
+
+        def fake_http_get_json(url, params=None, timeout=25):
+            calls.append((url, dict(params or {})))
+            return payload
+
+        with mock.patch.object(eurostat, "http_get_json", side_effect=fake_http_get_json):
+            points = eurostat.fetch(
+                {
+                    "freq": "M",
+                    "upstream": {
+                        "adapter": "eurostat",
+                        "dataset": "ei_cphi_m",
+                        "geo": "EA20",
+                        "unit": "RT12",
+                        "params": "indic=TOTAL",
+                    },
+                }
+            )
+
+        self.assertEqual(
+            points,
+            [
+                {"date": "2026-01-01", "value": 2.0},
+                {"date": "2026-02-01", "value": 2.1},
+                {"date": "2026-05-01", "value": 2.4},
+            ],
+        )
+        url, params = calls[0]
+        self.assertTrue(url.endswith("/ei_cphi_m"))
+        self.assertEqual(params["geo"], "EA20")
+        self.assertEqual(params["unit"], "RT12")
+        self.assertEqual(params["indic"], "TOTAL")
+        self.assertEqual(params["sinceTimePeriod"], "2020-01")
+        self.assertEqual(params["format"], "JSON")
+        self.assertNotIn("adapter", params)
+        self.assertNotIn("dataset", params)
+
+    def test_eurostat_jsonstat_multi_dimension_stride_and_full_since(self):
+        from adapters import eurostat
+
+        payload = {
+            "id": ["time", "geo"],
+            "size": [3, 2],
+            "dimension": {
+                "time": {"category": {"index": {"2024-Q1": 0, "2024-Q2": 1, "2024-Q3": 2}}},
+                "geo": {"category": {"index": {"DE": 0, "FR": 1}}},
+            },
+            "value": {"0": 1.0, "1": 91.0, "2": 2.0, "3": 92.0, "4": 3.0, "5": 93.0},
+        }
+        calls = []
+
+        def fake_http_get_json(url, params=None, timeout=25):
+            calls.append((url, dict(params or {})))
+            return payload
+
+        with mock.patch.object(eurostat, "http_get_json", side_effect=fake_http_get_json):
+            points = eurostat.fetch(
+                {"freq": "Q", "upstream": {"dataset": "namq_10_gdp", "query": "geo=DE&unit=CP_MEUR"}},
+                mode="full",
+            )
+
+        self.assertEqual(
+            points,
+            [
+                {"date": "2024-03-01", "value": 1.0},
+                {"date": "2024-06-01", "value": 2.0},
+                {"date": "2024-09-01", "value": 3.0},
+            ],
+        )
+        params = calls[0][1]
+        self.assertEqual(params["sinceTimePeriod"], "1995-Q1")
+        self.assertEqual(params["geo"], "DE")
+        self.assertEqual(params["unit"], "CP_MEUR")
+
+    def test_eurostat_list_values_scale_and_incremental_wrapper(self):
+        from adapters import eurostat
+
+        payload = {
+            "id": ["time"],
+            "size": [3],
+            "dimension": {"time": {"category": {"index": ["2022", "2023", "2024"]}}},
+            "value": [1.0, None, 3.0],
+        }
+        calls = []
+
+        def fake_http_get_json(url, params=None, timeout=25):
+            calls.append((url, dict(params or {})))
+            return payload
+
+        with mock.patch.object(eurostat, "http_get_json", side_effect=fake_http_get_json):
+            points = eurostat.fetch_eurostat(
+                {"dataset": "une_rt_m", "params": {"geo": "EA20"}, "scale": 2.0},
+                existing_points=[["2021-12-01", 6.0]],
+            )
+
+        self.assertEqual(
+            points,
+            [
+                ("2021-12-01", 6.0),
+                ("2022-01-01", 2.0),
+                ("2024-01-01", 6.0),
+            ],
+        )
+        self.assertEqual(calls[0][1]["sinceTimePeriod"], "2020-01")
+        with self.assertRaises(ValueError):
+            eurostat.fetch({"upstream": {}})
+        with self.assertRaises(ValueError):
+            eurostat.fetch({"upstream": {"dataset": "x"}}, mode="nonsense")
+
+    def test_oecd_sdmx_csv_parsing_start_period_and_incremental_merge(self):
+        from adapters import oecd_sdmx
+
+        csv_text = (
+            "DATAFLOW,REF_AREA,MEASURE,TIME_PERIOD,OBS_VALUE\n"
+            "DF,USA,LI,2026-03,99.5\n"
+            "DF,USA,LI,2026-01,99.0\n"
+            "DF,USA,LI,2026-Q4,100.5\n"
+            "DF,USA,LI,2025,97.0\n"
+            "DF,USA,LI,2026-02,99.2\n"
+            "DF,USA,LI,2026-04,\n"
+            "DF,USA,LI,bad,1.0\n"
+            "DF,USA,LI,2026-05,n/a\n"
+        )
+        calls = []
+
+        def fake_get_text(url, params=None, timeout=25, curl_fallback=True, prefer_curl=True):
+            calls.append((url, dict(params or {})))
+            return csv_text
+
+        indicator = {"upstream": {"key": "USA.M.LI...AA...H"}}
+        with mock.patch.object(oecd_sdmx, "get_text", side_effect=fake_get_text):
+            points = oecd_sdmx.fetch(indicator)
+            full_points = oecd_sdmx.fetch(indicator, mode="full")
+            explicit = oecd_sdmx.fetch(
+                {"upstream": {"key": "USA.M.LI...AA...H", "start_period": "2005-01"}}
+            )
+            merged = oecd_sdmx.fetch_oecd_sdmx(
+                {"key": "USA.M.LI...AA...H"},
+                existing_points=[["2020-12-01", 1.0]],
+            )
+
+        expected = [
+            {"date": "2025-01-01", "value": 97.0},
+            {"date": "2026-01-01", "value": 99.0},
+            {"date": "2026-02-01", "value": 99.2},
+            {"date": "2026-03-01", "value": 99.5},
+            {"date": "2026-12-01", "value": 100.5},
+        ]
+        self.assertEqual(points, expected)
+        self.assertEqual(full_points, expected)
+        self.assertEqual(explicit, expected)
+        self.assertEqual(
+            calls[0][0],
+            f"{oecd_sdmx.OECD_BASE_URL}/{oecd_sdmx.DEFAULT_DATAFLOW}/USA.M.LI...AA...H",
+        )
+        self.assertEqual(calls[0][1]["startPeriod"], "2018-01")
+        self.assertEqual(calls[0][1]["format"], "csvfile")
+        self.assertEqual(calls[1][1]["startPeriod"], "1990-01")
+        self.assertEqual(calls[2][1]["startPeriod"], "2005-01")
+        self.assertEqual(merged[0], ("2020-12-01", 1.0))
+        self.assertEqual(merged[-1], ("2026-12-01", 100.5))
+        self.assertEqual(len(merged), 6)
+        with self.assertRaises(ValueError):
+            oecd_sdmx.fetch({"upstream": {"dataflow": oecd_sdmx.DEFAULT_DATAFLOW}})
+
+
+class TestBuildKnowledgeCore(unittest.TestCase):
+    def test_percentile_sorted_interpolation_and_edges(self):
+        from build_knowledge import percentile_sorted
+
+        self.assertIsNone(percentile_sorted([], 50))
+        self.assertEqual(percentile_sorted([7.5], 5), 7.5)
+        self.assertEqual(percentile_sorted([7.5], 95), 7.5)
+        self.assertEqual(percentile_sorted([10.0, 20.0, 30.0, 40.0], 50), 25.0)
+        self.assertAlmostEqual(percentile_sorted([10.0, 20.0, 30.0, 40.0], 5), 11.5)
+        self.assertAlmostEqual(percentile_sorted([10.0, 20.0, 30.0, 40.0], 95), 38.5)
+        self.assertEqual(percentile_sorted([10.0, 20.0, 30.0, 40.0], 0), 10.0)
+        self.assertEqual(percentile_sorted([10.0, 20.0, 30.0, 40.0], 100), 40.0)
+
+    def test_compute_lineage_from_local_series(self):
+        import build_knowledge
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            series_dir = root / "data" / "series"
+            series_dir.mkdir(parents=True)
+            (series_dir / "demo_ind.json").write_text(
+                json.dumps(
+                    {
+                        "fmt": "compact-v1",
+                        "points": [
+                            ["2024-01-01", 10.0],
+                            ["2024-02-01", 20.0],
+                            ["2024-03-01", 30.0],
+                            ["2024-04-01", 40.0],
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            original_root = build_knowledge.ROOT
+            build_knowledge.ROOT = root
+            try:
+                lineage = build_knowledge.compute_lineage(
+                    "demo_ind",
+                    {
+                        "source": "UnitTest",
+                        "unit": "%",
+                        "freq": "M",
+                        "sub_group": "物价通胀",
+                    },
+                )
+                missing = build_knowledge.compute_lineage("missing_ind", {})
+            finally:
+                build_knowledge.ROOT = original_root
+
+        self.assertEqual(lineage["start_date"], "2024-01-01")
+        self.assertEqual(lineage["end_date"], "2024-04-01")
+        self.assertEqual(lineage["points"], 4)
+        self.assertEqual(lineage["latest_value"], 40.0)
+        self.assertEqual(lineage["latest_date"], "2024-04-01")
+        self.assertEqual(lineage["min"], 10.0)
+        self.assertEqual(lineage["min_date"], "2024-01-01")
+        self.assertEqual(lineage["max"], 40.0)
+        self.assertEqual(lineage["max_date"], "2024-04-01")
+        self.assertEqual(lineage["p5"], 11.5)
+        self.assertEqual(lineage["p50"], 25.0)
+        self.assertEqual(lineage["p95"], 38.5)
+        self.assertEqual(lineage["source"], "UnitTest")
+        self.assertEqual(lineage["unit"], "%")
+        self.assertEqual(lineage["freq"], "M")
+        self.assertEqual(lineage["sub_group"], "物价通胀")
+        self.assertEqual(missing, {})
 
 
 if __name__ == "__main__":

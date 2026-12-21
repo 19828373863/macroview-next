@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f3f2ee" />
+  <title>跨境金融司库实盘看板与额度定价外挂台 · MacroView Companion</title>
+  <style>
+    /* Swiss Mineral Paper (Warm Stone) Fixed Single-Theme Design System
+     * Strict compliance: fixed Warm Stone theme, zero gradients, zero table shading,
+     * aligned card footers, paired amount(亿)+percentage(%), adjacent 口径说明.
+     */
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg: #f3f2ee;
+      --bg-subtle: #f7f6f2;
+      --header-bg: #fafaf8;
+      --surface: #ffffff;
+      --surface-2: #f7f6f2;
+      --surface-3: #efede7;
+      --border: #dfddd5;
+      --border-strong: #86837a;
+      --text: #141619;
+      --text-2: #3b3f46;
+      --muted: #616670;
+      --ink: #181a1f;
+      --ink-fg: #fafaf8;
+      --brand: #1b4d89;
+      /* Distinct High-Contrast Multi-Line Palette */
+      --c-cobalt: #1b4d89;
+      --c-cinnabar: #b8332e;
+      --c-teal: #0e7468;
+      --c-amber: #a8620a;
+      --c-violet: #5b4699;
+      --ok: #176b45;
+      --warn: #a45606;
+      --err: #be2623;
+      --radius: 2px;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+    .mono, .num, td.num, th.num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.015em;
+    }
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Architectural Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .logo-mark {
+      position: relative;
+      width: 13px;
+      height: 13px;
+      background: var(--ink);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .logo-mark::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 4px;
+      height: 4px;
+      background: #63a4eb;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+    }
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: var(--ok);
+      display: inline-block;
+    }
+    .dot.warn { background: var(--warn); }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover { background: var(--surface-3); text-decoration: none; }
+
+    /* Workspace Shell: Collapsible Left Sidebar + Full-Page Expanded Content */
+    .workspace {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .workspace.collapsed {
+      grid-template-columns: 42px minmax(0, 1fr);
+    }
+    .vrail {
+      position: sticky;
+      top: 54px;
+      max-height: calc(100dvh - 70px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--ink);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .vrail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+    .vrail-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-2);
+    }
+    .workspace.collapsed .vrail { padding: 8px 5px; align-items: center; }
+    .workspace.collapsed .vrail-title,
+    .workspace.collapsed .vrail-body { display: none; }
+    .workspace.collapsed .vrail-head { border-bottom: 0; padding-bottom: 0; justify-content: center; }
+
+    .nav-group {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .nav-group:last-child { border-bottom: 0; padding-bottom: 0; }
+    .nav-group > summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 4px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    .nav-group > summary::-webkit-details-marker { display: none; }
+    .nav-group > summary::after {
+      content: "−";
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+    .nav-group:not([open]) > summary::after { content: "+"; }
+    .nav-links {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 4px;
+      padding-left: 6px;
+      border-left: 1px solid var(--border);
+    }
+    .nav-links a {
+      color: var(--text-2);
+      font-size: 12px;
+      padding: 4px 6px;
+      border-radius: var(--radius);
+      display: block;
+    }
+    .nav-links a:hover {
+      background: var(--surface-2);
+      color: var(--brand);
+      text-decoration: none;
+    }
+
+    /* Main Content Sections (All Expanded Together on Single Page) */
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+    .sec-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--ink);
+      padding: 15px 17px;
+      scroll-margin-top: 58px;
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand);
+      margin-right: 7px;
+    }
+    .sec-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Adjacent Caliber Specification Box (口径说明 - Mandatory Next to Every Card/Chart/Table) */
+    .caliber-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--brand);
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.58;
+      color: var(--text-2);
+    }
+    .caliber-box strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+    .caliber-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand);
+      letter-spacing: 0.03em;
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    /* Flush 1px Architectural KPI Grid with Strictly Aligned Card Footers */
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      min-height: 132px;
+    }
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--text-2);
+    }
+    .kpi-code {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text);
+      letter-spacing: -0.025em;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-top: 3px;
+    }
+    .kpi-foot {
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Two-Column Content + Adjacent Caliber Layout */
+    .split-with-caliber {
+      display: grid;
+      grid-template-columns: minmax(0, 2.35fr) minmax(255px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* Form Controls */
+    .ctrl-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      padding: 11px 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .input, .select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 5px 8px;
+      height: 30px;
+      border-radius: var(--radius);
+      font-size: 12.5px;
+      font-family: var(--font-sans);
+    }
+    .input.num { font-family: var(--font-mono); }
+    .input:focus, .select:focus {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+    }
+
+    /* Quota Water-Level Bars */
+    .quota-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .quota-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .meter-track {
+      position: relative;
+      height: 9px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+    }
+    .meter-fill {
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      background: var(--brand);
+    }
+    .meter-fill.warn { background: var(--warn); }
+    .meter-fill.err { background: var(--err); }
+    .meter-thresh {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: 80%;
+      width: 1.5px;
+      background: var(--c-cinnabar);
+    }
+
+    /* Tables: STRICT ZERO SHADING RULE (White background, Black ink, Crisp 1px borders) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+    table.clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+      color: #141619;
+      font-size: 12.5px;
+    }
+    table.clean-table th,
+    table.clean-table td {
+      background: #ffffff !important;
+      color: #141619;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    table.clean-table th:first-child,
+    table.clean-table td:first-child,
+    table.clean-table th.left,
+    table.clean-table td.left {
+      text-align: left;
+    }
+    table.clean-table thead th {
+      font-weight: 700;
+      font-size: 12px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+    table.clean-table tfoot td {
+      font-weight: 700;
+      border-top: 1.5px solid var(--ink);
+    }
+
+    /* Charts */
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .chart-box {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .chart-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-2);
+    }
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .leg-swatch {
+      width: 11px;
+      height: 3px;
+      display: inline-block;
+    }
+    .canvas-host {
+      position: relative;
+      width: 100%;
+      height: 250px;
+    }
+    .canvas-host canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* MacroView Deep Links & Official Source Matrix */
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+    .portal-card {
+      background: var(--surface);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 116px;
+    }
+    .portal-card h4 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .portal-card p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.45;
+    }
+    .portal-foot {
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .csv-box {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 7px 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      resize: vertical;
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-with-caliber, .chart-grid-2, .quota-pair { grid-template-columns: minmax(0, 1fr); }
+      .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .workspace, .workspace.collapsed { grid-template-columns: minmax(0, 1fr); }
+      .vrail { position: static; max-height: none; }
+      .workspace.collapsed .vrail-title { display: inline; }
+    }
+    @media (max-width: 580px) {
+      .kpi-grid-4, .portal-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <span class="logo-mark" aria-hidden="true"></span>
+        <span class="brand-title">MacroView · 跨境金融司库实盘定价与额度外挂台</span>
+        <span class="brand-sub">2026 现行法规参数 · 暖石单主题</span>
+      </div>
+      <div class="status-strip">
+        <span class="pill"><span id="syncDot" class="dot"></span><span id="syncStatusText">数据源加载中…</span></span>
+        <a class="btn" href="./index.html?view=lab&tab=fxcomm#lab" target="_blank" rel="noopener">MacroView 汇市主站</a>
+        <a class="btn" href="./index.html?view=lab&tab=cnrates#lab" target="_blank" rel="noopener">中债与离岸利率台</a>
+        <a class="btn" href="./index.html?view=explorer&id=us_10y_yield&cmp=cn_10y_yield&mode=formula&fexpr=A+-+B#explorer" target="_blank" rel="noopener">中美利差公式台</a>
+      </div>
+    </div>
+  </header>
+
+  <div id="workspaceShell" class="workspace">
+    <!-- Left Collapsible Grouped Sidebar (组内全表同页展开，免小按钮切换) -->
+    <aside class="vrail" aria-label="模块分组导航">
+      <div class="vrail-head">
+        <span class="vrail-title">MODULES · 分组目录</span>
+        <button id="btnToggleRail" type="button" class="btn" style="padding:2px 7px;font-size:11px" title="折叠或展开侧栏">折叠</button>
+      </div>
+      <div class="vrail-body">
+        <details class="nav-group" open>
+          <summary>一、实盘行情与利差</summary>
+          <div class="nav-links">
+            <a href="#sec-overview">01 跨境汇率与境内外基准总览</a>
+            <a href="#sec-charts">04 中美利差·多币种走势与 iFinD 叠图</a>
+          </div>
+        </details>
+        <details class="nav-group" open>
+          <summary>二、司库额度与定价测算</summary>
+          <div class="nav-links">
+            <a href="#sec-quota">02 全口径外债(1.75)与放款(0.6)水位台</a>
+            <a href="#sec-pricing">03 五方案 All-in 融资成本与掉期比价</a>
+          </div>
+        </details>
+        <details class="nav-group" open>
+          <summary>三、主站联动与血缘台</summary>
+          <div class="nav-links">
+            <a href="#sec-portals">05 MacroView 深链与官方数据血缘</a>
+          </div>
+        </details>
+      </div>
+    </aside>
+
+    <!-- Main Full-Expanded Analytical Column -->
+    <main class="main-col">
+
+      <!-- SECTION 01: LIVE MARKET BENCHMARK OVERVIEW -->
+      <section id="sec-overview" class="sec-block">
+        <div class="sec-head">
+          <h2><span class="sec-kicker">01</span>跨境汇率、境内外资金基准与利差总览（直连 MacroView 实盘序列）</h2>
+          <span id="overviewTimestamp" class="sec-meta mono">最新截面：读取中</span>
+        </div>
+
+        <div class="kpi-grid-4" id="kpiTopGrid"></div>
+
+        <div class="caliber-box">
+          <span class="caliber-title">口径说明 · 实盘基准提取与理论掉期点计算链</span>
+          1. <strong>上游血缘</strong>：同源部署时自动直连 <code>./data/manifest_lite.json</code> 与 <code>./data/series/*.json</code>（每日 06:30 / 10:30 自动同步 FRED、CFETS、人民银行、中债估值、ECB 与香港财资市场公会序列）；独立沙盒内嵌时零延迟读取内置实盘快照。<br/>
+          2. <strong>指标映射与平价推导</strong>：离在岸人民币 1Y 利差 = <code>cn_cnh_hibor_1y − cn_shibor_1y</code>；中美 1Y/10Y 国债利差 = <code>cn_cgb − us_treasury</code>；1Y 理论远期掉期点（CIP 抛补利率平价）按 <code>Swap_Points(pips) = Spot × [(1 + r_CNY)/(1 + r_USD) − 1] × 10000</code> 由在岸 1Y AAA 同业存单（<code>cn_ncd_aaa_1y</code>）与美元 SOFR（<code>us_sofr</code>）动态推导，可在第 03 模块手工输入 CFETS 实盘掉期报价校核基差（Basis）。
+        </div>
+      </section>
+
+      <!-- SECTION 02: MACRO-PRUDENTIAL QUOTA WATER-LEVEL WORKBENCH -->
+      <section id="sec-quota" class="sec-block">
+        <div class="sec-head">
+          <h2><span class="sec-kicker">02</span>全口径跨境融资（1.75 参数）与境外放款（银发〔2026〕63号 0.6 参数）水位测算台</h2>
+          <span class="sec-meta">占比与金额同步折算（≥1 亿统一以亿元计）</span>
+        </div>
+
+        <div class="ctrl-bar">
+          <div class="field">
+            <label for="qEntityType">境内主体类别（决定杠杆率与基数口径）</label>
+            <select id="qEntityType" class="select">
+              <option value="nonbank" selected>持牌非银法人金融机构（资本×1.0×1.75）</option>
+              <option value="corp">一般非金融企业（净资产×2.0×1.75）</option>
+              <option value="bank">境内银行法人（一级资本×0.8×1.75）</option>
+              <option value="ft_upgrade">上海 FT 升级账户主体（2025-12 新规一线免额度对照）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="qCapitalYi">最近一期经审计资本 / 净资产（亿元）</label>
+            <input id="qCapitalYi" type="number" step="0.5" min="0.1" value="100.00" class="input num" />
+          </div>
+          <div class="field">
+            <label for="qSpotUsd">折算汇率 USD/CNY（默认取实盘）</label>
+            <input id="qSpotUsd" type="number" step="0.0001" min="1" value="6.6643" class="input num" />
+          </div>
+          <div class="field">
+            <label for="qSpotEur">折算汇率 EUR/CNY（默认取实盘）</label>
+            <input id="qSpotEur" type="number" step="0.0001" min="1" value="7.2049" class="input num" />
+          </div>
+        </div>
+
+        <div class="quota-pair" id="quotaCardsHost"></div>
+
+        <div class="split-with-caliber">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+              <strong>存量与拟新增跨境债务 / 境外放款逐笔占用明细表（可直接修改本金、期限或新增模拟笔数）</strong>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="btn" id="btnAddDebtRow">+ 新增外债模拟行</button>
+                <button type="button" class="btn" id="btnAddLoanRow">+ 新增放款模拟行</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="clean-table" id="quotaLedgerTable">
+                <thead>
+                  <tr>
+                    <th class="left">台账方向</th>
+                    <th class="left">业务品种与合规节点</th>
+                    <th>币种</th>
+                    <th>原币本金(亿)</th>
+                    <th>折人民币本金</th>
+                    <th>期限</th>
+                    <th>转换系数</th>
+                    <th>风险加权占用额</th>
+                    <th>占该项上限比</th>
+                    <th>占已用总额比</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="quotaLedgerBody"></tbody>
+                <tfoot id="quotaLedgerFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="caliber-box">
+            <span class="caliber-title">口径说明 · 2025–2026 外债与放款法定折算链</span>
+            1. <strong>全口径外债上限</strong>（银发〔2017〕9号 + 2025-01-13 参数上调至 <code>1.75</code>）：<br/>
+            • 一般企业 = <code>净资产 × 2.0 × 1.75 = 3.50 × 净资产</code>；<br/>
+            • 持牌非银法人金融机构（如汽车金融公司）= <code>资本(实收资本+资本公积) × 1.0 × 1.75 = 1.75 × 资本</code>；<br/>
+            • <strong>风险加权余额</strong> = <code>Σ(本外币本金 × 期限因子[&gt;1年取1.0, ≤1年取1.5]) + Σ(外币本金 × 汇率折算因子0.5)</code>。即：人民币中长期占 <code>1.0x</code>、人民币短期占 <code>1.5x</code>、外币中长期占 <code>1.5x</code>、外币短期占 <code>2.0x</code>。借用 <code>&gt;1</code> 年期外债须事前取得发改委 56 号令《审核登记证明》。<br/>
+            2. <strong>境外放款上限</strong>（银发〔2026〕63号，2026-03-20 施行）：<br/>
+            • 非金融企业上限 = <code>经审计所有者权益 × 0.60</code>；<br/>
+            • <strong>已用放款余额</strong> = <code>Σ本外币放款余额 + Σ(外币放款余额 × 0.5) + 内保外贷履约未收回对外债权</code>（人民币占 <code>1.0x</code>，外币占 <code>1.5x</code>）。<br/>
+            3. <strong>预警红线</strong>：占用率 ≥ <code>80%</code> 触发黄色预警，&gt; <code>100%</code> 触发超限阻断（贸易信贷与远期锁汇名义本金依法豁免不占额度）。
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 03: 5-CHANNEL ALL-IN FUNDING COST & FX SWAP PRICING ENGINE -->
+      <section id="sec-pricing" class="sec-block">
+        <div class="sec-head">
+          <h2><span class="sec-kicker">03</span>跨境五方案 All-in 综合融资成本与掉期锁汇比价台（联动实盘利率 + 税盾费率全拆解）</h2>
+          <span class="sec-meta">对标锚：境内金融债续发 / AAA 中票基准</span>
+        </div>
+
+        <div class="ctrl-bar">
+          <div class="field">
+            <label for="pNotionalYi">拟融资总规模（人民币亿元等值）</label>
+            <input id="pNotionalYi" type="number" step="0.5" min="0.5" value="10.00" class="input num" />
+          </div>
+          <div class="field">
+            <label for="pTenorYears">融资期限（年）</label>
+            <input id="pTenorYears" type="number" step="0.25" min="0.25" value="1.00" class="input num" />
+          </div>
+          <div class="field">
+            <label for="pOnshoreBase">境内金融债续发 / 中票票面(%)</label>
+            <input id="pOnshoreBase" type="number" step="0.01" value="1.80" class="input num" />
+          </div>
+          <div class="field">
+            <label for="pCnhSpreadBp">离岸 CNH 融资加点(BP, 锚定1Y HIBOR)</label>
+            <input id="pCnhSpreadBp" type="number" step="5" value="65" class="input num" />
+          </div>
+          <div class="field">
+            <label for="pUsdSpreadBp">美元外债加点(BP, 锚定 SOFR)</label>
+            <input id="pUsdSpreadBp" type="number" step="5" value="95" class="input num" />
+          </div>
+          <div class="field">
+            <label for="pUsdSwapPips">1Y USD/CNY 掉期点(Pips, 贴水为负)</label>
+            <input id="pUsdSwapPips" type="number" step="10" value="-1635" class="input num" />
+          </div>
+          <div class="field">
+            <label for="pSblcFeePct">内保外贷 SBLC 保函/增信年费(%)</label>
+            <input id="pSblcFeePct" type="number" step="0.05" value="0.40" class="input num" />
+          </div>
+          <div class="field">
+            <label for="pWhtPct">跨境利息预提所得税综合税负(%)</label>
+            <input id="pWhtPct" type="number" step="0.5" min="0" max="25" value="10.0" class="input num" />
+          </div>
+        </div>
+
+        <div class="split-with-caliber">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="chart-box">
+              <div class="chart-head">
+                <span class="chart-title">五方案 All-in 年化综合成本分项拆解对比（基准利率 + 信用加点 + 锁汇掉期冲抵/成本 + 增信/承销费 + 预提税负）</span>
+                <div class="legend-row">
+                  <span class="leg-item"><span class="leg-swatch" style="background:#1b4d89;height:8px"></span>基准+利差</span>
+                  <span class="leg-item"><span class="leg-swatch" style="background:#0e7468;height:8px"></span>掉期锁汇冲抵后净值线</span>
+                  <span class="leg-item"><span class="leg-swatch" style="background:#a8620a;height:8px"></span>保函/发行费</span>
+                  <span class="leg-item"><span class="leg-swatch" style="background:#b8332e;height:8px"></span>预提税毛化成本</span>
+                </div>
+              </div>
+              <div class="canvas-host" style="height:215px">
+                <canvas id="pricingBarCanvas"></canvas>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="clean-table" id="pricingTable">
+                <thead>
+                  <tr>
+                    <th class="left">排序与融资通道方案</th>
+                    <th>基准利率</th>
+                    <th>加点/费用</th>
+                    <th>锁汇掉期年化</th>
+                    <th>税盾毛化增项</th>
+                    <th>All-in 综合年化</th>
+                    <th>全周期总成本额(池占比)</th>
+                    <th>较境内基准节支额(幅度)</th>
+                    <th>外债额度占用额(系数)</th>
+                  </tr>
+                </thead>
+                <tbody id="pricingTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="caliber-box">
+            <span class="caliber-title">口径说明 · All-in 融资成本与掉期锁汇还原链</span>
+            1. <strong>掉期点年化换算</strong>：<code>锁汇年化率 = (远期掉期点 Pips ÷ 10000) ÷ 即期汇率 Spot ÷ 期限(年) × 100%</code>。当前中美利差深度倒挂（CNY 利率低于 USD SOFR），远期美元贴水（<code>Pips &lt; 0</code>），借入美元并做近结远购掉期锁汇时，<strong>负掉期点直接冲抵美元高息</strong>（2026-03-02 起远期售汇外汇风险准备金率已归 <code>0%</code>，无准备金转嫁成本）。<br/>
+            2. <strong>包税预提税还原</strong>：境内机构向境外支付利息法定预提企业所得税 <code>10%</code>（香港/新加坡协定优惠常见 <code>5%~7%</code>，境外分行或免税离岸债可设 <code>0%</code>）。若合同约定境外净收息（Gross-up），税负增项按 <code>票面利率 × [1/(1 − t) − 1]</code> 计入。<br/>
+            3. <strong>上海自贸离岸债口径</strong>：依据中债字〔2026〕230号（2026-09-22），遵循“两头在外”原则，定价锚定离岸 CNH 曲线并省去跨境 SBLC 保函费。<br/>
+            4. <strong>金额与占比并列规则</strong>：全周期总成本额 = <code>融资规模 × All-in 年化 × 期限</code>；≥1 亿元统一以<strong>亿元</strong>展示，不足 1 亿元同时展示<strong>亿元（4位小数）与万元</strong>，同时列示占五方案总成本池的百分比及较境内金融债续发基准的节支率。
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 04: LIVE CROSS-BORDER SPREAD & MULTI-FX CHARTS + iFinD CSV OVERLAY -->
+      <section id="sec-charts" class="sec-block">
+        <div class="sec-head">
+          <h2><span class="sec-kicker">04</span>中美利差、离在岸资金差与跨境结算汇率走廊（支持同花顺 iFinD 导出 CSV 即时叠图）</h2>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="sec-meta">时间窗口：</span>
+            <select id="chartRangeSelect" class="select" style="width:115px;height:26px;font-size:12px">
+              <option value="2025-01-01">2025 至今</option>
+              <option value="2024-01-01" selected>2024 至今</option>
+              <option value="2023-01-01">2023 至今 (3Y)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chart-grid-2">
+          <div class="chart-box">
+            <div class="chart-head">
+              <span class="chart-title">图 A · 境内外关键融资基准走势对比（%）</span>
+              <div class="legend-row">
+                <span class="leg-item"><span class="leg-swatch" style="background:#1b4d89"></span>美元 SOFR</span>
+                <span class="leg-item"><span class="leg-swatch" style="background:#b8332e"></span>离岸 CNH HIBOR 1Y</span>
+                <span class="leg-item"><span class="leg-swatch" style="background:#0e7468"></span>境内 1Y LPR</span>
+                <span class="leg-item"><span class="leg-swatch" style="background:#a8620a"></span>中债 3Y AAA 中票</span>
+              </div>
+            </div>
+            <div class="canvas-host"><canvas id="ratesChartCanvas"></canvas></div>
+            <div class="caliber-box">
+              <span class="caliber-title">口径说明 · 图 A 序列血缘</span>
+              取自 MacroView <code>us_sofr</code>（纽约联储）、<code>cn_cnh_hibor_1y</code>（香港财资市场公会）、<code>cn_lpr_1y</code>（CFETS）与 <code>cn_mtn_aaa_3y</code>（中债估值，对应境内金融债续发/高评级信用债二级锚）。四线采用高对比度四色拉开色相区分。
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-head">
+              <span class="chart-title">图 B · 跨境高频结算汇率归一化强弱走廊（起点 Base = 100）</span>
+              <div class="legend-row">
+                <span class="leg-item"><span class="leg-swatch" style="background:#1b4d89"></span>USD/CNY</span>
+                <span class="leg-item"><span class="leg-swatch" style="background:#b8332e"></span>USD/MYR(马币)</span>
+                <span class="leg-item"><span class="leg-swatch" style="background:#0e7468"></span>EUR/CNY</span>
+                <span class="leg-item"><span class="leg-swatch" style="background:#5b4699"></span>USD/SGD</span>
+                <span class="leg-item" id="ifindLegendItem" style="display:none"><span class="leg-swatch" style="background:#a8620a"></span>iFinD 自定义序列</span>
+              </div>
+            </div>
+            <div class="canvas-host"><canvas id="fxChartCanvas"></canvas></div>
+            <div class="caliber-box">
+              <span class="caliber-title">口径说明 · 图 B 归一化与 iFinD 叠图链</span>
+              以所选窗口首日读数为 <code>100.0</code> 进行定基指数化：<code>Index_t = (FX_t ÷ FX_0) × 100</code>（读数上行代表外币兑本币走强 / 人民币或马币走弱）。涵盖中马、中欧、中新、中美四大高频资金池与海外子公司结算币种。
+            </div>
+          </div>
+        </div>
+
+        <div class="split-with-caliber">
+          <div class="chart-box">
+            <div class="chart-head">
+              <span class="chart-title">同花顺 iFinD 导出 CSV / Excel 两列文本即时叠图槽（免反复零散抓取一级发行与掉期点）</span>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="btn" id="btnLoadSampleCsv">填入示例 1Y 掉期点</button>
+                <button type="button" class="btn" id="btnClearCsv">清空叠图</button>
+              </div>
+            </div>
+            <textarea id="ifindCsvInput" rows="3" class="csv-box" placeholder="直接从同花顺 iFinD 复制两列粘贴至此（支持逗号/Tab分隔，格式：YYYY-MM-DD, 数值），自动以起点=100 叠加至右上图 B 并统计变动幅度…"></textarea>
+            <div id="ifindStatsBar" class="sec-meta mono">当前未加载外部 iFinD 粘贴序列。</div>
+          </div>
+          <div class="caliber-box">
+            <span class="caliber-title">口径说明 · 本地 iFinD 协同治理规则</span>
+            市场一级金融债续发票面、ABS 常态化发行利差及 CFETS 实时远期掉期点曲线，支持从本机已登录的<strong>同花顺 iFinD</strong> 一次导出 CSV/复制两列直接粘贴至左侧文本框；前端纯本地内存解析（不上传外部服务器），自动剔除空行与表头并按窗口首日定基叠图。
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 05: MACROVIEW DEEP LINKS & OFFICIAL SOURCE LINEAGE -->
+      <section id="sec-portals" class="sec-block">
+        <div class="sec-head">
+          <h2><span class="sec-kicker">05</span>MacroView 主站深链工作台与官方源血缘导航</h2>
+          <span class="sec-meta">同源部署一键直跳 MacroView 对应分析模型与序列浏览器</span>
+        </div>
+
+        <div class="portal-grid">
+          <div class="portal-card">
+            <div>
+              <h4>全球汇市与大宗雷达（MacroView 实验室）</h4>
+              <p>10 大 G10+EM 货币对美元统一强弱矩阵、BIS 实际有效汇率（REER）与跨资产联动台。</p>
+            </div>
+            <div class="portal-foot">
+              <span class="mono">?view=lab&amp;tab=fxcomm</span>
+              <a href="./index.html?view=lab&tab=fxcomm#lab" target="_blank" rel="noopener">打开主站深链</a>
+            </div>
+          </div>
+          <div class="portal-card">
+            <div>
+              <h4>中国利率全谱系与中债 14 条曲线台</h4>
+              <p>央行政策利率走廊、FDR007/FR007、SHIBOR、离岸 CNH HIBOR 及国债/中票/存单远期骑乘。</p>
+            </div>
+            <div class="portal-foot">
+              <span class="mono">?view=lab&amp;tab=cnrates</span>
+              <a href="./index.html?view=lab&tab=cnrates#lab" target="_blank" rel="noopener">打开主站深链</a>
+            </div>
+          </div>
+          <div class="portal-card">
+            <div>
+              <h4>全球 19 国央行周期与美元流动性管道</h4>
+              <p>美联储净流动性（WALCL−TGA−ON RRP）、SOFR 分位离散度、欧央行 €STR 与全球央行扩散指数。</p>
+            </div>
+            <div class="portal-foot">
+              <span class="mono">?view=lab&amp;tab=cbglobal</span>
+              <a href="./index.html?view=lab&tab=cbglobal#lab" target="_blank" rel="noopener">打开主站深链</a>
+            </div>
+          </div>
+          <div class="portal-card">
+            <div>
+              <h4>中美 10Y 主权债利差公式工坊 (C1)</h4>
+              <p>在数据浏览器中以 A−B 实时合成中美 10 年期利差完整历史分位、均值回归带与危机复盘。</p>
+            </div>
+            <div class="portal-foot">
+              <span class="mono">fexpr = us_10y − cn_10y</span>
+              <a href="./index.html?view=explorer&id=us_10y_yield&cmp=cn_10y_yield&mode=formula&fexpr=A+-+B#explorer" target="_blank" rel="noopener">打开主站深链</a>
+            </div>
+          </div>
+          <div class="portal-card">
+            <div>
+              <h4>USD/CNY vs USD/MYR 双汇率联动浏览器</h4>
+              <p>双轴对齐人民币与马来西亚林吉特即期汇率历史走势，辅助东南亚子公司资金池与锁汇择时。</p>
+            </div>
+            <div class="portal-foot">
+              <span class="mono">us_usdcny × fx_usdmyr</span>
+              <a href="./index.html?view=explorer&id=us_usdcny&cmp=fx_usdmyr#explorer" target="_blank" rel="noopener">打开主站深链</a>
+            </div>
+          </div>
+          <div class="portal-card">
+            <div>
+              <h4>出版级制图工坊（2× 暖石海报导出）</h4>
+              <p>自由叠加最多 4 条跨境利率/汇率序列并添加监管新规事件垂直标注，导出高清研报插图。</p>
+            </div>
+            <div class="portal-foot">
+              <span class="mono">?view=studio</span>
+              <a href="./index.html?view=studio#studio" target="_blank" rel="noopener">打开主站深链</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /* Baked-in Real Official Snapshot from MacroView Next data/ */
+    const BASELINE_SNAPSHOT = {"generated_at":"2026-12-21T00:37:02Z","meta":{"us_usdcny":{"id":"us_usdcny","name":"美元兑人民币即期汇率","unit":"CNY/USD","freq":"D","source":"美联储 (FRED)","latest_value":6.6808,"latest_date":"2026-12-11","chg":0.0027,"percentile_5y":11.6},"fx_usdhkd":{"id":"fx_usdhkd","name":"美元兑港元 USD/HKD","unit":"HKD/USD","freq":"D","source":"Federal Reserve H.10 / FRED","latest_value":7.8338,"latest_date":"2026-12-15","chg":0.0008,"percentile_5y":62.7},"fx_usdmyr":{"id":"fx_usdmyr","name":"美元兑马来西亚林吉特 USD/MYR","unit":"MYR/USD","freq":"D","source":"Federal Reserve H.10 / FRED","latest_value":4.18,"latest_date":"2026-12-15","chg":0.006,"percentile_5y":23.1},"fx_usdsgd":{"id":"fx_usdsgd","name":"美元兑新加坡元 USD/SGD","unit":"SGD/USD","freq":"D","source":"Federal Reserve H.10 / FRED","latest_value":1.3009,"latest_date":"2026-12-15","chg":0.0021,"percentile_5y":32.2},"eu_eurcny":{"id":"eu_eurcny","name":"欧元兑人民币参考汇率","unit":"CNY/EUR","freq":"D","source":"欧洲央行 (via DBnomics)","latest_value":7.2284,"latest_date":"2026-12-11","chg":-0.0143,"percentile_5y":17.7},"us_dxy_broad":{"id":"us_dxy_broad","name":"美元广义贸易加权指数","unit":"指数","freq":"D","source":"美联储 (FRED)","latest_value":125.1602,"latest_date":"2026-12-11","chg":-0.043,"percentile_5y":88.9},"us_sofr":{"id":"us_sofr","name":"美国有担保隔夜融资利率 SOFR","unit":"%","freq":"D","source":"纽约联储 (FRED)","latest_value":4.18,"latest_date":"2026-12-16","chg":-0.02,"percentile_5y":43.5},"eu_ecb_estr":{"id":"eu_ecb_estr","name":"欧元短期基准利率 (€STR)","unit":"%","freq":"D","source":"ECB SDMX","latest_value":2.443,"latest_date":"2026-12-17","chg":0.0,"percentile_5y":59.4},"cn_lpr_1y":{"id":"cn_lpr_1y","name":"中国 1 年期 LPR","unit":"%","freq":"D","source":"全国银行间同业拆借中心","latest_value":3.0,"latest_date":"2026-11-20","chg":0.0,"percentile_5y":15.0},"cn_lpr_5y":{"id":"cn_lpr_5y","name":"中国 5 年期以上 LPR","unit":"%","freq":"D","source":"全国银行间同业拆借中心","latest_value":3.5,"latest_date":"2026-11-20","chg":0.0,"percentile_5y":15.0},"cn_fdr007":{"id":"cn_fdr007","name":"银银间质押式回购定盘利率 FDR007 (7天)","unit":"%","freq":"D","source":"全国银行间同业拆借中心 (CFETS)","latest_value":1.33,"latest_date":"2026-12-18","chg":0.04,"percentile_5y":3.8},"cn_shibor_3m":{"id":"cn_shibor_3m","name":"SHIBOR 3 月 (3M) 拆借利率","unit":"%","freq":"D","source":"全国银行间同业拆借中心（via 东方财富）","latest_value":1.38,"latest_date":"2026-12-18","chg":0.0,"percentile_5y":0.2},"cn_shibor_1y":{"id":"cn_shibor_1y","name":"SHIBOR 1 年 (1Y) 拆借利率","unit":"%","freq":"D","source":"全国银行间同业拆借中心（via 东方财富）","latest_value":1.4115,"latest_date":"2026-12-18","chg":-0.0003,"percentile_5y":0.0},"cn_cnh_hibor_1m":{"id":"cn_cnh_hibor_1m","name":"离岸人民币 CNH HIBOR 1 月","unit":"%","freq":"D","source":"香港财资市场公会（via 东方财富）","latest_value":1.6355,"latest_date":"2026-12-18","chg":0.0018,"percentile_5y":18.2},"cn_cnh_hibor_3m":{"id":"cn_cnh_hibor_3m","name":"离岸人民币 CNH HIBOR 3 月","unit":"%","freq":"D","source":"香港财资市场公会（via 东方财富）","latest_value":1.6854,"latest_date":"2026-12-18","chg":-0.0018,"percentile_5y":14.4},"cn_cnh_hibor_1y":{"id":"cn_cnh_hibor_1y","name":"离岸人民币 CNH HIBOR 1 年","unit":"%","freq":"D","source":"香港财资市场公会（via 东方财富）","latest_value":1.8282,"latest_date":"2026-12-18","chg":-0.0027,"percentile_5y":14.5},"cn_cgb_1y":{"id":"cn_cgb_1y","name":"中国 1 年期国债收益率","unit":"%","freq":"D","source":"中央国债登记结算有限责任公司 (中债估值)","latest_value":1.0444,"latest_date":"2026-12-18","chg":0.0,"percentile_5y":0.8},"cn_cgb_3y":{"id":"cn_cgb_3y","name":"中国 3 年期国债收益率","unit":"%","freq":"D","source":"中央国债登记结算有限责任公司 (中债估值)","latest_value":1.0887,"latest_date":"2026-12-18","chg":0.0103,"percentile_5y":0.3},"cn_10y_yield":{"id":"cn_10y_yield","name":"中国 10 年期国债收益率","unit":"%","freq":"D","source":"中债估值（via 东方财富）","latest_value":1.5054,"latest_date":"2026-12-18","chg":0.0146,"percentile_5y":0.2},"us_1y_yield":{"id":"us_1y_yield","name":"美国 1 年期国债收益率","unit":"%","freq":"D","source":"Federal Reserve / FRED","latest_value":4.69,"latest_date":"2026-12-16","chg":0.02,"percentile_5y":69.1},"us_3y_yield":{"id":"us_3y_yield","name":"美国 3 年期国债收益率","unit":"%","freq":"D","source":"Federal Reserve / FRED","latest_value":4.7,"latest_date":"2026-12-16","chg":0.04,"percentile_5y":90.7},"us_10y_yield":{"id":"us_10y_yield","name":"美国 10 年期国债收益率","unit":"%","freq":"D","source":"美国财政部（via 东方财富）","latest_value":4.98,"latest_date":"2026-12-18","chg":-0.01,"percentile_5y":96.7},"cn_ncd_aaa_1y":{"id":"cn_ncd_aaa_1y","name":"中债 1 年期 AAA 同业存单收益率","unit":"%","freq":"D","source":"中央国债登记结算有限责任公司 (中债估值)","latest_value":1.3875,"latest_date":"2026-12-18","chg":0.0025,"percentile_5y":1.1},"cn_mtn_aaa_3y":{"id":"cn_mtn_aaa_3y","name":"中债 3 年期 AAA 中短期票据收益率","unit":"%","freq":"D","source":"中央国债登记结算有限责任公司 (中债估值)","latest_value":1.6689,"latest_date":"2026-12-18","chg":0.0393,"percentile_5y":9.6},"cn_fx_reserve":{"id":"cn_fx_reserve","name":"中国外汇储备","unit":"亿美元","freq":"M","source":"国家外汇管理局","latest_value":33841.31,"latest_date":"2026-11-01","chg":-210.47,"percentile_5y":85.0},"cn_trade_balance":{"id":"cn_trade_balance","name":"中国当月贸易差额","unit":"亿美元","freq":"M","source":"海关总署","latest_value":1175.2239,"latest_date":"2026-11-01","chg":124.6367,"percentile_5y":91.7}},"series":{"us_usdcny":[["2023-01-03",6.9135],["2023-01-12",6.7365],["2023-01-24",6.7899],["2023-02-02",6.7266],["2023-02-13",6.8198],["2023-02-23",6.9075],["2023-03-06",6.9295],["2023-03-15",6.9005],["2023-03-24",6.8675],["2023-04-04",6.878],["2023-04-13",6.8677],["2023-04-24",6.8958],["2023-05-03",6.9164],["2023-05-12",6.9575],["2023-05-23",7.049],["2023-06-02",7.0827],["2023-06-13",7.1585],["2023-06-23",7.1777],["2023-07-05",7.2465],["2023-07-14",7.1403],["2023-07-25",7.134],["2023-08-03",7.1651],["2023-08-14",7.2585],["2023-08-23",7.2771],["2023-09-01",7.2606],["2023-09-13",7.27],["2023-09-22",7.298],["2023-10-03",7.296],["2023-10-13",7.3049],["2023-10-24",7.309],["2023-11-02",7.316],["2023-11-14",7.253],["2023-11-24",7.1488],["2023-12-05",7.1444],["2023-12-14",7.1088],["2023-12-26",7.1432],["2024-01-05",7.145],["2024-01-17",7.196],["2024-01-26",7.1763],["2024-02-06",7.1908],["2024-02-15",7.1928],["2024-02-27",7.1977],["2024-03-07",7.1925],["2024-03-18",7.1981],["2024-03-27",7.227],["2024-04-05",7.2339],["2024-04-16",7.2383],["2024-04-25",7.246],["2024-05-06",7.2071],["2024-05-15",7.219],["2024-05-24",7.2425],["2024-06-05",7.2475],["2024-06-14",7.2557],["2024-06-26",7.2666],["2024-07-08",7.2683],["2024-07-17",7.2607],["2024-07-26",7.2502],["2024-08-06",7.1563],["2024-08-15",7.1734],["2024-08-26",7.1212],["2024-09-05",7.0921],["2024-09-16",7.0958],["2024-09-25",7.0315],["2024-10-04",7.0175],["2024-10-16",7.1192],["2024-10-25",7.1199],["2024-11-05",7.1047],["2024-11-15",7.2288],["2024-11-26",7.252],["2024-12-06",7.27],["2024-12-17",7.2846],["2024-12-27",7.298],["2025-01-08",7.3316],["2025-01-17",7.3249],["2025-01-29",7.2422],["2025-02-07",7.2943],["2025-02-19",7.2833],["2025-02-28",7.2828],["2025-03-11",7.2278],["2025-03-20",7.2477],["2025-03-31",7.2567],["2025-04-09",7.3499],["2025-04-18",7.2996],["2025-04-29",7.269],["2025-05-08",7.234],["2025-05-19",7.2144],["2025-05-29",7.1855],["2025-06-09",7.1802],["2025-06-18",7.1888],["2025-06-30",7.1636],["2025-07-10",7.1748],["2025-07-21",7.176],["2025-07-30",7.1934],["2025-08-08",7.1839],["2025-08-19",7.1819],["2025-08-28",7.1306],["2025-09-09",7.1209],["2025-09-18",7.1125],["2025-09-29",7.1194],["2025-10-08",7.12],["2025-10-20",7.1195],["2025-10-29",7.098],["2025-11-07",7.1219],["2025-11-19",7.1106],["2025-12-01",7.0717],["2025-12-10",7.064],["2025-12-19",7.0409],["2025-12-31",6.9931],["2026-01-12",6.9731],["2026-01-22",6.97],["2026-02-02",6.9463],["2026-02-11",6.9125],["2026-02-23",6.9031],["2026-03-04",6.8969],["2026-03-13",6.8961],["2026-03-24",6.8918],["2026-04-02",6.8856],["2026-04-13",6.8303],["2026-04-22",6.8275],["2026-05-01",6.8276],["2026-05-12",6.792],["2026-05-21",6.8025],["2026-06-02",6.7622],["2026-06-11",6.7756],["2026-06-23",6.79],["2026-07-02",6.7886],["2026-07-14",6.77],["2026-07-23",6.7701],["2026-08-03",6.7563],["2026-08-12",6.7433],["2026-08-21",6.721],["2026-09-01",6.7202],["2026-09-11",6.708],["2026-09-22",6.6996],["2026-10-01",6.7038],["2026-10-13",6.6937],["2026-10-22",6.6745],["2026-11-02",6.648],["2026-11-12",6.6704],["2026-11-23",6.6643],["2026-12-03",6.66],["2026-12-11",6.6808]],"fx_usdhkd":[["2023-01-02",7.8058],["2023-01-11",7.8137],["2023-01-20",7.8307],["2023-01-31",7.837],["2023-02-09",7.8499],["2023-02-20",7.8343],["2023-03-01",7.8497],["2023-03-10",7.8495],["2023-03-21",7.8459],["2023-03-30",7.85],["2023-04-10",7.8499],["2023-04-19",7.8493],["2023-04-28",7.8498],["2023-05-09",7.8414],["2023-05-18",7.8276],["2023-05-29",7.8301],["2023-06-07",7.8407],["2023-06-16",7.8241],["2023-06-27",7.8333],["2023-07-06",7.8208],["2023-07-17",7.8139],["2023-07-26",7.8043],["2023-08-04",7.8097],["2023-08-15",7.8237],["2023-08-24",7.8422],["2023-09-04",7.8345],["2023-09-13",7.8248],["2023-09-22",7.8202],["2023-10-03",7.8319],["2023-10-12",7.8215],["2023-10-23",7.8258],["2023-11-01",7.8235],["2023-11-10",7.8099],["2023-11-21",7.7963],["2023-11-30",7.8112],["2023-12-11",7.8062],["2023-12-20",7.8069],["2024-01-02",7.8139],["2024-01-11",7.8182],["2024-01-22",7.8173],["2024-01-31",7.819],["2024-02-09",7.82],["2024-02-20",7.8214],["2024-02-29",7.827],["2024-03-11",7.8199],["2024-03-20",7.8234],["2024-03-29",7.8259],["2024-04-09",7.8307],["2024-04-18",7.8317],["2024-04-29",7.8269],["2024-05-08",7.818],["2024-05-17",7.8015],["2024-05-28",7.8105],["2024-06-06",7.8098],["2024-06-17",7.8106],["2024-06-26",7.8079],["2024-07-05",7.8108],["2024-07-16",7.8043],["2024-07-25",7.8041],["2024-08-05",7.7818],["2024-08-14",7.7887],["2024-08-23",7.7986],["2024-09-03",7.7979],["2024-09-12",7.8018],["2024-09-23",7.7863],["2024-10-02",7.7633],["2024-10-11",7.7712],["2024-10-22",7.7728],["2024-10-31",7.7741],["2024-11-11",7.775],["2024-11-20",7.7834],["2024-11-29",7.7837],["2024-12-10",7.776],["2024-12-19",7.7715],["2024-12-31",7.7665],["2025-01-10",7.7857],["2025-01-21",7.7857],["2025-01-30",7.791],["2025-02-10",7.7907],["2025-02-19",7.7773],["2025-02-28",7.7783],["2025-03-11",7.7698],["2025-03-20",7.7715],["2025-03-31",7.779],["2025-04-09",7.7542],["2025-04-18",7.7626],["2025-04-29",7.7585],["2025-05-08",7.7716],["2025-05-19",7.8194],["2025-05-28",7.8381],["2025-06-06",7.8468],["2025-06-17",7.8497],["2025-06-26",7.8498],["2025-07-07",7.8498],["2025-07-16",7.8499],["2025-07-25",7.8495],["2025-08-05",7.8497],["2025-08-14",7.8423],["2025-08-25",7.8113],["2025-09-03",7.8013],["2025-09-12",7.7827],["2025-09-23",7.7755],["2025-10-02",7.781],["2025-10-13",7.7772],["2025-10-22",7.7711],["2025-10-31",7.7711],["2025-11-11",7.7728],["2025-11-20",7.7857],["2025-12-01",7.7883],["2025-12-10",7.7817],["2025-12-19",7.7809],["2025-12-31",7.7842],["2026-01-12",7.7964],["2026-01-21",7.7973],["2026-01-30",7.8083],["2026-02-10",7.8176],["2026-02-19",7.8147],["2026-03-02",7.8226],["2026-03-11",7.8268],["2026-03-20",7.836],["2026-03-31",7.8393],["2026-04-09",7.8349],["2026-04-20",7.8321],["2026-04-29",7.8367],["2026-05-08",7.8282],["2026-05-19",7.8326],["2026-05-28",7.8346],["2026-06-08",7.836],["2026-06-17",7.8355],["2026-06-26",7.8421],["2026-07-07",7.8423],["2026-07-16",7.8397],["2026-07-27",7.842],["2026-08-05",7.8431],["2026-08-14",7.8473],["2026-08-25",7.838],["2026-09-03",7.8414],["2026-09-14",7.8434],["2026-09-23",7.8438],["2026-10-02",7.8471],["2026-10-13",7.8479],["2026-10-22",7.8398],["2026-11-02",7.8461],["2026-11-11",7.8456],["2026-11-20",7.8389],["2026-12-01",7.8377],["2026-12-10",7.8311],["2026-12-15",7.8338]],"fx_usdmyr":[["2023-01-02",4.405],["2023-01-11",4.371],["2023-01-20",4.2855],["2023-01-31",4.2658],["2023-02-09",4.316],["2023-02-20",4.4305],["2023-03-01",4.4725],["2023-03-10",4.52],["2023-03-21",4.4725],["2023-03-30",4.4225],["2023-04-10",4.408],["2023-04-19",4.442],["2023-04-28",4.4605],["2023-05-09",4.4495],["2023-05-18",4.5365],["2023-05-29",4.605],["2023-06-07",4.5975],["2023-06-16",4.6145],["2023-06-27",4.666],["2023-07-06",4.662],["2023-07-17",4.5405],["2023-07-26",4.5495],["2023-08-04",4.555],["2023-08-15",4.6357],["2023-08-24",4.645],["2023-09-04",4.655],["2023-09-13",4.68],["2023-09-22",4.6875],["2023-10-03",4.7235],["2023-10-12",4.7125],["2023-10-23",4.7949],["2023-11-01",4.771],["2023-11-10",4.708],["2023-11-21",4.653],["2023-11-30",4.6595],["2023-12-11",4.6825],["2023-12-20",4.658],["2024-01-02",4.6025],["2024-01-11",4.646],["2024-01-22",4.7265],["2024-01-31",4.73],["2024-02-09",4.765],["2024-02-20",4.7975],["2024-02-29",4.7455],["2024-03-11",4.684],["2024-03-20",4.738],["2024-03-29",4.7225],["2024-04-09",4.7475],["2024-04-18",4.7835],["2024-04-29",4.7675],["2024-05-08",4.7425],["2024-05-17",4.6875],["2024-05-28",4.6937],["2024-06-06",4.694],["2024-06-17",4.7195],["2024-06-26",4.717],["2024-07-05",4.709],["2024-07-16",4.676],["2024-07-25",4.663],["2024-08-05",4.425],["2024-08-14",4.42],["2024-08-23",4.375],["2024-09-03",4.3675],["2024-09-12",4.3342],["2024-09-23",4.203],["2024-10-02",4.1735],["2024-10-11",4.2875],["2024-10-22",4.328],["2024-10-31",4.379],["2024-11-11",4.41],["2024-11-20",4.4715],["2024-11-29",4.445],["2024-12-10",4.428],["2024-12-19",4.5055],["2024-12-31",4.4715],["2025-01-10",4.4965],["2025-01-21",4.4755],["2025-01-30",4.393],["2025-02-10",4.47],["2025-02-19",4.4415],["2025-02-28",4.4625],["2025-03-11",4.413],["2025-03-20",4.426],["2025-03-31",4.4375],["2025-04-09",4.496],["2025-04-18",4.41],["2025-04-29",4.3275],["2025-05-08",4.281],["2025-05-19",4.291],["2025-05-28",4.225],["2025-06-06",4.2305],["2025-06-17",4.2455],["2025-06-26",4.229],["2025-07-07",4.235],["2025-07-16",4.245],["2025-07-25",4.2215],["2025-08-05",4.2275],["2025-08-14",4.2125],["2025-08-25",4.2075],["2025-09-03",4.2275],["2025-09-12",4.205],["2025-09-23",4.1985],["2025-10-02",4.2055],["2025-10-13",4.2277],["2025-10-22",4.2127],["2025-10-31",4.188],["2025-11-11",4.139],["2025-11-20",4.1565],["2025-12-01",4.131],["2025-12-10",4.118],["2025-12-19",4.077],["2025-12-31",4.058],["2026-01-12",4.0625],["2026-01-21",4.047],["2026-01-30",3.947],["2026-02-10",3.9235],["2026-02-19",3.9085],["2026-03-02",3.927],["2026-03-11",3.9165],["2026-03-20",3.9395],["2026-03-31",4.049],["2026-04-09",3.983],["2026-04-20",3.9525],["2026-04-29",3.9525],["2026-05-08",3.921],["2026-05-19",3.9775],["2026-05-28",3.978],["2026-06-08",4.0735],["2026-06-17",4.068],["2026-06-26",4.0875],["2026-07-07",4.07],["2026-07-16",4.0725],["2026-07-27",4.0855],["2026-08-05",4.093],["2026-08-14",4.086],["2026-08-25",4.047],["2026-09-03",4.0415],["2026-09-14",4.076],["2026-09-23",4.08],["2026-10-02",4.0845],["2026-10-13",4.086],["2026-10-22",4.0835],["2026-11-02",4.0705],["2026-11-11",4.0735],["2026-11-20",4.1125],["2026-12-01",4.133],["2026-12-10",4.147],["2026-12-15",4.18]],"fx_usdsgd":[["2023-01-02",1.3408],["2023-01-11",1.3321],["2023-01-20",1.3219],["2023-01-31",1.3171],["2023-02-09",1.3218],["2023-02-20",1.3359],["2023-03-01",1.3399],["2023-03-10",1.3555],["2023-03-21",1.3356],["2023-03-30",1.3288],["2023-04-10",1.3339],["2023-04-19",1.3368],["2023-04-28",1.3368],["2023-05-09",1.3271],["2023-05-18",1.345],["2023-05-29",1.3532],["2023-06-07",1.3466],["2023-06-16",1.3357],["2023-06-27",1.3485],["2023-07-06",1.3498],["2023-07-17",1.3214],["2023-07-26",1.3276],["2023-08-04",1.343],["2023-08-15",1.3572],["2023-08-24",1.3543],["2023-09-04",1.3538],["2023-09-13",1.3617],["2023-09-22",1.3646],["2023-10-03",1.3748],["2023-10-12",1.3627],["2023-10-23",1.3722],["2023-11-01",1.3707],["2023-11-10",1.3596],["2023-11-21",1.3362],["2023-11-30",1.3358],["2023-12-11",1.3437],["2023-12-20",1.3306],["2024-01-02",1.3265],["2024-01-11",1.3288],["2024-01-22",1.3412],["2024-01-31",1.3396],["2024-02-09",1.3464],["2024-02-20",1.3447],["2024-02-29",1.3458],["2024-03-11",1.3303],["2024-03-20",1.3444],["2024-03-29",1.3475],["2024-04-09",1.3456],["2024-04-18",1.3597],["2024-04-29",1.3599],["2024-05-08",1.3564],["2024-05-17",1.3472],["2024-05-28",1.3471],["2024-06-06",1.3482],["2024-06-17",1.3533],["2024-06-26",1.3578],["2024-07-05",1.35],["2024-07-16",1.3435],["2024-07-25",1.3424],["2024-08-05",1.32],["2024-08-14",1.3154],["2024-08-23",1.3084],["2024-09-03",1.3097],["2024-09-12",1.3054],["2024-09-23",1.2912],["2024-10-02",1.2886],["2024-10-11",1.3058],["2024-10-22",1.3151],["2024-10-31",1.3212],["2024-11-11",1.3329],["2024-11-20",1.3419],["2024-11-29",1.3406],["2024-12-10",1.3411],["2024-12-19",1.3594],["2024-12-31",1.3634],["2025-01-10",1.3676],["2025-01-21",1.3593],["2025-01-30",1.3504],["2025-02-10",1.3539],["2025-02-19",1.3425],["2025-02-28",1.3483],["2025-03-11",1.332],["2025-03-20",1.3363],["2025-03-31",1.3425],["2025-04-09",1.3475],["2025-04-18",1.3109],["2025-04-29",1.3096],["2025-05-08",1.2964],["2025-05-19",1.2944],["2025-05-28",1.2889],["2025-06-06",1.2867],["2025-06-17",1.2809],["2025-06-26",1.2756],["2025-07-07",1.2788],["2025-07-16",1.2851],["2025-07-25",1.2811],["2025-08-05",1.2883],["2025-08-14",1.281],["2025-08-25",1.2832],["2025-09-03",1.2885],["2025-09-12",1.2837],["2025-09-23",1.2836],["2025-10-02",1.287],["2025-10-13",1.2987],["2025-10-22",1.299],["2025-10-31",1.3016],["2025-11-11",1.3017],["2025-11-20",1.3075],["2025-12-01",1.2936],["2025-12-10",1.2961],["2025-12-19",1.2929],["2025-12-31",1.2855],["2026-01-12",1.2846],["2026-01-21",1.2816],["2026-01-30",1.2678],["2026-02-10",1.2663],["2026-02-19",1.2691],["2026-03-02",1.2737],["2026-03-11",1.2742],["2026-03-20",1.2802],["2026-03-31",1.2881],["2026-04-09",1.2744],["2026-04-20",1.2714],["2026-04-29",1.2773],["2026-05-08",1.2678],["2026-05-19",1.2812],["2026-05-28",1.2796],["2026-06-08",1.2873],["2026-06-17",1.2834],["2026-06-26",1.2942],["2026-07-07",1.2913],["2026-07-16",1.2891],["2026-07-27",1.2904],["2026-08-05",1.2815],["2026-08-14",1.2781],["2026-08-25",1.2703],["2026-09-03",1.2678],["2026-09-14",1.2705],["2026-09-23",1.2783],["2026-10-02",1.2798],["2026-10-13",1.2799],["2026-10-22",1.2776],["2026-11-02",1.2789],["2026-11-11",1.2826],["2026-11-20",1.2884],["2026-12-01",1.2914],["2026-12-10",1.293],["2026-12-15",1.3009]],"eu_eurcny":[["2023-01-02",7.3698],["2023-01-11",7.2807],["2023-01-20",7.3425],["2023-01-31",7.3198],["2023-02-09",7.2992],["2023-02-20",7.3191],["2023-03-01",7.3349],["2023-03-10",7.3594],["2023-03-21",7.4058],["2023-03-30",7.4898],["2023-04-12",7.5183],["2023-04-21",7.5619],["2023-05-03",7.633],["2023-05-12",7.5722],["2023-05-23",7.6039],["2023-06-01",7.6066],["2023-06-12",7.6888],["2023-06-21",7.8519],["2023-06-30",7.8983],["2023-07-11",7.9143],["2023-07-20",8.024],["2023-07-31",7.8808],["2023-08-09",7.903],["2023-08-18",7.9197],["2023-08-29",7.88],["2023-09-07",7.8488],["2023-09-18",7.7796],["2023-09-27",7.7031],["2023-10-06",7.7162],["2023-10-17",7.7288],["2023-10-26",7.7142],["2023-11-06",7.8094],["2023-11-15",7.8702],["2023-11-24",7.809],["2023-12-05",7.7269],["2023-12-14",7.7866],["2023-12-27",7.9086],["2024-01-08",7.8397],["2024-01-17",7.8262],["2024-01-26",7.7994],["2024-02-06",7.7231],["2024-02-15",7.7288],["2024-02-26",7.81],["2024-03-06",7.8281],["2024-03-15",7.838],["2024-03-26",7.8358],["2024-04-08",7.8282],["2024-04-17",7.7006],["2024-04-26",7.7638],["2024-05-08",7.7651],["2024-05-17",7.837],["2024-05-28",7.8842],["2024-06-06",7.8715],["2024-06-17",7.7728],["2024-06-26",7.7673],["2024-07-05",7.8655],["2024-07-16",7.9223],["2024-07-25",7.8331],["2024-08-05",7.8046],["2024-08-14",7.8627],["2024-08-23",7.9364],["2024-09-03",7.8614],["2024-09-12",7.8441],["2024-09-23",7.8438],["2024-10-02",7.7702],["2024-10-11",7.7282],["2024-10-22",7.7052],["2024-10-31",7.7436],["2024-11-11",7.6719],["2024-11-20",7.6528],["2024-11-29",7.6484],["2024-12-10",7.6354],["2024-12-19",7.5858],["2025-01-02",7.5338],["2025-01-13",7.4771],["2025-01-22",7.5892],["2025-01-31",7.5363],["2025-02-11",7.544],["2025-02-20",7.5807],["2025-03-03",7.6282],["2025-03-12",7.8848],["2025-03-21",7.8477],["2025-04-01",7.8431],["2025-04-10",8.1137],["2025-04-23",8.3199],["2025-05-05",8.2479],["2025-05-14",8.0794],["2025-05-23",8.1197],["2025-06-03",8.1841],["2025-06-12",8.3201],["2025-06-23",8.2442],["2025-07-02",8.4275],["2025-07-11",8.3741],["2025-07-22",8.394],["2025-07-31",8.235],["2025-08-11",8.35],["2025-08-20",8.3609],["2025-08-29",8.3155],["2025-09-09",8.3635],["2025-09-18",8.3973],["2025-09-29",8.3482],["2025-10-08",8.2779],["2025-10-17",8.3196],["2025-10-28",8.2589],["2025-11-06",8.2109],["2025-11-17",8.2398],["2025-11-26",8.1959],["2025-12-05",8.2333],["2025-12-16",8.293],["2025-12-29",8.2438],["2026-01-08",8.1513],["2026-01-19",8.0991],["2026-01-28",8.3176],["2026-02-06",8.1838],["2026-02-17",8.1702],["2026-02-26",8.0823],["2026-03-09",7.9929],["2026-03-18",7.9214],["2026-03-27",7.9626],["2026-04-09",7.9863],["2026-04-20",8.0176],["2026-04-29",7.9993],["2026-05-11",7.9961],["2026-05-20",7.8912],["2026-05-29",7.8793],["2026-06-09",7.8367],["2026-06-18",7.7609],["2026-06-29",7.7492],["2026-07-08",7.755],["2026-07-17",7.7501],["2026-07-28",7.6969],["2026-08-06",7.7898],["2026-08-17",7.813],["2026-08-26",7.8422],["2026-09-04",7.7994],["2026-09-15",7.7444],["2026-09-24",7.6302],["2026-10-05",7.5118],["2026-10-14",7.4925],["2026-10-23",7.466],["2026-11-03",7.459],["2026-11-12",7.3891],["2026-11-23",7.2905],["2026-12-02",7.2306],["2026-12-11",7.2284]],"us_dxy_broad":[["2023-01-03",122.0905],["2023-01-12",119.4218],["2023-01-24",119.0958],["2023-02-02",118.3421],["2023-02-13",119.9828],["2023-02-23",121.0896],["2023-03-06",120.485],["2023-03-15",122.1079],["2023-03-24",120.4598],["2023-04-04",119.142],["2023-04-13",118.3915],["2023-04-24",119.2039],["2023-05-03",119.1233],["2023-05-12",119.3671],["2023-05-23",120.3204],["2023-06-02",120.0049],["2023-06-13",119.1899],["2023-06-23",119.152],["2023-07-05",119.3483],["2023-07-14",117.0463],["2023-07-25",117.8565],["2023-08-03",119.3963],["2023-08-14",120.0725],["2023-08-23",120.0307],["2023-09-01",120.759],["2023-09-13",121.0549],["2023-09-22",121.5306],["2023-10-03",123.7848],["2023-10-13",123.5954],["2023-10-24",123.6416],["2023-11-02",122.8818],["2023-11-14",121.35],["2023-11-24",120.2105],["2023-12-05",120.7913],["2023-12-14",119.5683],["2023-12-26",118.8875],["2024-01-05",119.388],["2024-01-17",121.0402],["2024-01-26",120.6173],["2024-02-06",120.9588],["2024-02-15",121.2121],["2024-02-27",120.9647],["2024-03-07",120.1909],["2024-03-18",120.5752],["2024-03-27",121.0089],["2024-04-05",120.9646],["2024-04-16",123.1234],["2024-04-25",122.8384],["2024-05-06",121.8913],["2024-05-15",121.3543],["2024-05-24",121.6172],["2024-06-05",122.5339],["2024-06-14",124.1694],["2024-06-26",124.26],["2024-07-08",123.3576],["2024-07-17",122.518],["2024-07-26",123.672],["2024-08-06",123.6532],["2024-08-15",122.5844],["2024-08-26",121.6943],["2024-09-05",122.4533],["2024-09-16",121.4976],["2024-09-25",121.4447],["2024-10-04",122.2197],["2024-10-16",123.9235],["2024-10-25",124.6105],["2024-11-05",124.5532],["2024-11-15",126.8848],["2024-11-26",127.4301],["2024-12-06",126.688],["2024-12-17",127.5043],["2024-12-27",128.45],["2025-01-08",129.0785],["2025-01-17",129.4859],["2025-01-29",128.3418],["2025-02-07",128.4292],["2025-02-19",127.7317],["2025-02-28",128.2805],["2025-03-11",126.0457],["2025-03-20",125.985],["2025-03-31",126.7075],["2025-04-09",126.628],["2025-04-18",122.9865],["2025-04-29",122.5944],["2025-05-08",122.7568],["2025-05-19",122.4186],["2025-05-29",121.5617],["2025-06-09",120.9103],["2025-06-18",120.7305],["2025-06-30",119.4088],["2025-07-10",119.8343],["2025-07-21",119.9961],["2025-07-30",121.4042],["2025-08-08",120.3329],["2025-08-19",120.7224],["2025-08-28",120.2595],["2025-09-09",120.1569],["2025-09-18",119.6616],["2025-09-29",120.115],["2025-10-08",120.7766],["2025-10-20",120.6209],["2025-10-29",120.5312],["2025-11-07",121.388],["2025-11-19",121.4978],["2025-12-01",120.9862],["2025-12-10",120.6752],["2025-12-19",120.1652],["2025-12-31",119.7456],["2026-01-12",119.9958],["2026-01-22",119.1962],["2026-02-02",118.3609],["2026-02-11",117.4601],["2026-02-23",117.9395],["2026-03-04",119.0705],["2026-03-13",120.5518],["2026-03-24",120.1295],["2026-04-02",120.503],["2026-04-13",118.9916],["2026-04-22",118.6004],["2026-05-01",118.3926],["2026-05-12",118.5238],["2026-05-21",119.369],["2026-06-02",119.0359],["2026-06-11",120.1174],["2026-06-23",121.0552],["2026-07-02",120.6902],["2026-07-14",120.4728],["2026-07-23",120.9075],["2026-08-03",119.6951],["2026-08-12",119.1179],["2026-08-21",118.0628],["2026-09-01",118.6568],["2026-09-11",118.2126],["2026-09-22",119.5933],["2026-10-01",121.7882],["2026-10-13",121.4433],["2026-10-22",121.3531],["2026-11-02",121.3702],["2026-11-12",122.5433],["2026-11-23",124.0404],["2026-12-03",124.6154],["2026-12-11",125.1602]],"us_sofr":[["2023-01-03",4.31],["2023-01-12",4.3],["2023-01-24",4.3],["2023-02-02",4.56],["2023-02-13",4.55],["2023-02-23",4.55],["2023-03-06",4.55],["2023-03-15",4.58],["2023-03-24",4.8],["2023-04-04",4.83],["2023-04-14",4.8],["2023-04-25",4.8],["2023-05-04",5.06],["2023-05-15",5.06],["2023-05-24",5.05],["2023-06-05",5.06],["2023-06-14",5.05],["2023-06-26",5.05],["2023-07-06",5.06],["2023-07-17",5.06],["2023-07-26",5.06],["2023-08-04",5.3],["2023-08-15",5.3],["2023-08-24",5.3],["2023-09-05",5.31],["2023-09-14",5.3],["2023-09-25",5.31],["2023-10-04",5.32],["2023-10-16",5.31],["2023-10-25",5.3],["2023-11-03",5.32],["2023-11-14",5.32],["2023-11-24",5.32],["2023-12-05",5.33],["2023-12-14",5.31],["2023-12-26",5.35],["2024-01-05",5.31],["2024-01-17",5.32],["2024-01-26",5.32],["2024-02-06",5.31],["2024-02-15",5.31],["2024-02-27",5.31],["2024-03-07",5.31],["2024-03-18",5.31],["2024-03-27",5.33],["2024-04-08",5.31],["2024-04-17",5.31],["2024-04-26",5.32],["2024-05-07",5.31],["2024-05-16",5.31],["2024-05-28",5.32],["2024-06-06",5.33],["2024-06-17",5.33],["2024-06-27",5.34],["2024-07-09",5.34],["2024-07-18",5.34],["2024-07-29",5.33],["2024-08-07",5.33],["2024-08-16",5.32],["2024-08-27",5.35],["2024-09-06",5.34],["2024-09-17",5.38],["2024-09-26",4.83],["2024-10-07",4.83],["2024-10-17",4.85],["2024-10-28",4.82],["2024-11-06",4.81],["2024-11-18",4.57],["2024-11-27",4.57],["2024-12-09",4.63],["2024-12-18",4.57],["2024-12-30",4.37],["2025-01-09",4.3],["2025-01-21",4.29],["2025-01-30",4.36],["2025-02-10",4.35],["2025-02-20",4.33],["2025-03-03",4.33],["2025-03-12",4.31],["2025-03-21",4.3],["2025-04-01",4.39],["2025-04-10",4.37],["2025-04-22",4.3],["2025-05-01",4.39],["2025-05-12",4.28],["2025-05-21",4.26],["2025-06-02",4.35],["2025-06-11",4.28],["2025-06-23",4.29],["2025-07-02",4.4],["2025-07-14",4.33],["2025-07-23",4.28],["2025-08-01",4.34],["2025-08-12",4.36],["2025-08-21",4.32],["2025-09-02",4.39],["2025-09-11",4.41],["2025-09-22",4.14],["2025-10-01",4.2],["2025-10-10",4.15],["2025-10-22",4.21],["2025-10-31",4.22],["2025-11-12",3.98],["2025-11-21",3.93],["2025-12-03",3.95],["2025-12-12",3.67],["2025-12-23",3.66],["2026-01-05",3.7],["2026-01-14",3.64],["2026-01-26",3.66],["2026-02-04",3.65],["2026-02-13",3.66],["2026-02-25",3.67],["2026-03-06",3.65],["2026-03-17",3.65],["2026-03-26",3.65],["2026-04-07",3.62],["2026-04-16",3.67],["2026-04-27",3.66],["2026-05-06",3.61],["2026-05-15",3.55],["2026-05-27",3.63],["2026-06-05",3.63],["2026-06-16",3.63],["2026-06-26",3.62],["2026-07-08",3.58],["2026-07-17",3.59],["2026-07-28",3.65],["2026-08-06",3.65],["2026-08-17",3.66],["2026-08-26",3.64],["2026-09-04",3.65],["2026-09-16",3.62],["2026-09-25",3.9],["2026-10-06",3.9],["2026-10-16",3.88],["2026-10-27",3.95],["2026-11-05",3.92],["2026-11-17",3.92],["2026-11-27",3.98],["2026-12-08",3.91],["2026-12-16",4.18]],"eu_ecb_estr":[["2023-01-02",1.906],["2023-01-11",1.9],["2023-01-20",1.903],["2023-01-31",1.894],["2023-02-09",2.401],["2023-02-20",2.4],["2023-03-01",2.398],["2023-03-10",2.403],["2023-03-21",2.399],["2023-03-30",2.896],["2023-04-12",2.898],["2023-04-21",2.902],["2023-05-03",2.896],["2023-05-12",3.148],["2023-05-23",3.157],["2023-06-01",3.147],["2023-06-12",3.147],["2023-06-21",3.395],["2023-06-30",3.4],["2023-07-11",3.404],["2023-07-20",3.403],["2023-07-31",3.392],["2023-08-09",3.649],["2023-08-18",3.655],["2023-08-29",3.652],["2023-09-07",3.652],["2023-09-18",3.648],["2023-09-27",3.905],["2023-10-06",3.899],["2023-10-17",3.904],["2023-10-26",3.901],["2023-11-06",3.9],["2023-11-15",3.899],["2023-11-24",3.904],["2023-12-05",3.905],["2023-12-14",3.907],["2023-12-27",3.9],["2024-01-08",3.904],["2024-01-17",3.904],["2024-01-26",3.904],["2024-02-06",3.908],["2024-02-15",3.911],["2024-02-26",3.904],["2024-03-06",3.905],["2024-03-15",3.909],["2024-03-26",3.906],["2024-04-08",3.908],["2024-04-17",3.908],["2024-04-26",3.907],["2024-05-08",3.905],["2024-05-17",3.901],["2024-05-28",3.909],["2024-06-06",3.911],["2024-06-17",3.662],["2024-06-26",3.661],["2024-07-05",3.663],["2024-07-16",3.662],["2024-07-25",3.665],["2024-08-05",3.664],["2024-08-14",3.662],["2024-08-23",3.664],["2024-09-03",3.663],["2024-09-12",3.664],["2024-09-23",3.414],["2024-10-02",3.41],["2024-10-11",3.413],["2024-10-22",3.416],["2024-10-31",3.155],["2024-11-11",3.162],["2024-11-20",3.167],["2024-11-29",3.163],["2024-12-10",3.163],["2024-12-19",2.919],["2025-01-02",2.92],["2025-01-13",2.918],["2025-01-22",2.92],["2025-01-31",2.912],["2025-02-11",2.666],["2025-02-20",2.667],["2025-03-03",2.663],["2025-03-12",2.412],["2025-03-21",2.417],["2025-04-01",2.42],["2025-04-10",2.416],["2025-04-23",2.167],["2025-05-05",2.167],["2025-05-14",2.172],["2025-05-23",2.17],["2025-06-03",2.172],["2025-06-12",1.923],["2025-06-23",1.925],["2025-07-02",1.923],["2025-07-11",1.923],["2025-07-22",1.923],["2025-07-31",1.919],["2025-08-11",1.918],["2025-08-20",1.926],["2025-08-29",1.92],["2025-09-09",1.923],["2025-09-18",1.926],["2025-09-29",1.926],["2025-10-08",1.924],["2025-10-17",1.928],["2025-10-28",1.93],["2025-11-06",1.93],["2025-11-17",1.929],["2025-11-26",1.928],["2025-12-05",1.929],["2025-12-16",1.932],["2025-12-29",1.934],["2026-01-08",1.933],["2026-01-19",1.929],["2026-01-28",1.933],["2026-02-06",1.93],["2026-02-17",1.931],["2026-02-26",1.935],["2026-03-09",1.932],["2026-03-18",1.933],["2026-03-27",1.93],["2026-04-09",1.931],["2026-04-20",1.931],["2026-04-29",1.932],["2026-05-11",1.931],["2026-05-20",1.931],["2026-05-29",1.93],["2026-06-09",1.93],["2026-06-18",2.18],["2026-06-29",2.182],["2026-07-08",2.182],["2026-07-17",2.186],["2026-07-28",2.184],["2026-08-06",2.185],["2026-08-17",2.187],["2026-08-26",2.187],["2026-09-04",2.189],["2026-09-15",2.19],["2026-09-24",2.44],["2026-10-05",2.438],["2026-10-14",2.44],["2026-10-23",2.442],["2026-11-03",2.445],["2026-11-12",2.443],["2026-11-23",2.443],["2026-12-02",2.444],["2026-12-11",2.442],["2026-12-17",2.443]],"cn_lpr_1y":[["2023-01-20",3.65],["2023-02-20",3.65],["2023-03-20",3.65],["2023-04-20",3.65],["2023-05-22",3.65],["2023-06-20",3.55],["2023-07-20",3.55],["2023-08-21",3.45],["2023-09-20",3.45],["2023-10-20",3.45],["2023-11-20",3.45],["2023-12-20",3.45],["2024-01-22",3.45],["2024-02-20",3.45],["2024-03-20",3.45],["2024-04-22",3.45],["2024-05-20",3.45],["2024-06-20",3.45],["2024-07-22",3.35],["2024-08-20",3.35],["2024-09-20",3.35],["2024-10-21",3.1],["2024-11-20",3.1],["2024-12-20",3.1],["2025-01-20",3.1],["2025-02-20",3.1],["2025-03-20",3.1],["2025-04-21",3.1],["2025-05-20",3.0],["2025-06-20",3.0],["2025-07-21",3.0],["2025-08-20",3.0],["2025-09-22",3.0],["2025-10-20",3.0],["2025-11-20",3.0],["2025-12-22",3.0],["2026-01-20",3.0],["2026-02-24",3.0],["2026-03-20",3.0],["2026-04-20",3.0],["2026-05-20",3.0],["2026-06-22",3.0],["2026-07-20",3.0],["2026-08-20",3.0],["2026-09-20",3.0],["2026-10-20",3.0],["2026-11-20",3.0]],"cn_lpr_5y":[["2023-01-20",4.3],["2023-02-20",4.3],["2023-03-20",4.3],["2023-04-20",4.3],["2023-05-22",4.3],["2023-06-20",4.2],["2023-07-20",4.2],["2023-08-21",4.2],["2023-09-20",4.2],["2023-10-20",4.2],["2023-11-20",4.2],["2023-12-20",4.2],["2024-01-22",4.2],["2024-02-20",3.95],["2024-03-20",3.95],["2024-04-22",3.95],["2024-05-20",3.95],["2024-06-20",3.95],["2024-07-22",3.85],["2024-08-20",3.85],["2024-09-20",3.85],["2024-10-21",3.6],["2024-11-20",3.6],["2024-12-20",3.6],["2025-01-20",3.6],["2025-02-20",3.6],["2025-03-20",3.6],["2025-04-21",3.6],["2025-05-20",3.5],["2025-06-20",3.5],["2025-07-21",3.5],["2025-08-20",3.5],["2025-09-22",3.5],["2025-10-20",3.5],["2025-11-20",3.5],["2025-12-22",3.5],["2026-01-20",3.5],["2026-02-24",3.5],["2026-03-20",3.5],["2026-04-20",3.5],["2026-05-20",3.5],["2026-06-22",3.5],["2026-07-20",3.5],["2026-08-20",3.5],["2026-09-20",3.5],["2026-10-20",3.5],["2026-11-20",3.5]],"cn_fdr007":[["2023-01-03",1.6],["2023-01-12",2.0],["2023-01-28",1.9],["2023-02-06",2.0],["2023-02-15",2.0],["2023-02-24",2.27],["2023-03-07",1.9],["2023-03-16",2.2],["2023-03-27",2.11],["2023-04-06",1.97],["2023-04-17",2.05],["2023-04-25",1.9961],["2023-05-08",1.8],["2023-05-17",1.85],["2023-05-26",2.0],["2023-06-06",1.75],["2023-06-15",1.8],["2023-06-27",1.8819],["2023-07-06",1.73],["2023-07-17",1.85],["2023-07-26",1.85],["2023-08-04",1.63],["2023-08-15",1.88],["2023-08-24",1.78],["2023-09-04",1.7343],["2023-09-13",1.8781],["2023-09-22",1.9677],["2023-10-09",1.8],["2023-10-18",1.93],["2023-10-27",2.0552],["2023-11-07",1.83],["2023-11-16",2.06],["2023-11-27",2.1],["2023-12-06",1.76],["2023-12-15",1.8],["2023-12-26",1.8305],["2024-01-05",1.8],["2024-01-16",1.95],["2024-01-25",1.892],["2024-02-04",1.95],["2024-02-19",1.78],["2024-02-28",1.82],["2024-03-08",1.85],["2024-03-19",1.88],["2024-03-28",1.98],["2024-04-09",1.83],["2024-04-18",1.85],["2024-04-28",1.96],["2024-05-10",1.83],["2024-05-20",1.8],["2024-05-29",1.91],["2024-06-07",1.8],["2024-06-19",1.87],["2024-06-28",2.15],["2024-07-09",1.8],["2024-07-18",1.9],["2024-07-29",1.9],["2024-08-07",1.71],["2024-08-16",1.83],["2024-08-27",1.9],["2024-09-05",1.85],["2024-09-14",1.77],["2024-09-26",1.8229],["2024-10-11",1.7],["2024-10-21",1.75],["2024-10-30",1.73],["2024-11-08",1.7],["2024-11-19",1.78],["2024-11-28",1.75],["2024-12-09",1.8],["2024-12-18",1.85],["2024-12-27",1.83],["2025-01-08",1.6],["2025-01-17",2.1],["2025-01-27",1.9],["2025-02-12",1.85],["2025-02-21",2.26],["2025-03-04",1.75],["2025-03-13",1.81],["2025-03-24",1.8],["2025-04-02",1.85],["2025-04-14",1.72],["2025-04-23",1.65],["2025-05-06",1.72],["2025-05-15",1.52],["2025-05-26",1.6],["2025-06-05",1.55],["2025-06-16",1.53],["2025-06-25",1.69],["2025-07-04",1.44],["2025-07-15",1.58],["2025-07-24",1.58],["2025-08-04",1.45],["2025-08-13",1.4719],["2025-08-22",1.4558],["2025-09-02",1.45],["2025-09-11",1.48],["2025-09-22",1.5],["2025-09-30",1.6],["2025-10-16",1.43],["2025-10-27",1.6],["2025-11-05",1.43],["2025-11-14",1.46],["2025-11-25",1.45],["2025-12-04",1.45],["2025-12-15",1.48],["2025-12-24",1.38],["2026-01-05",1.41],["2026-01-14",1.55],["2026-01-23",1.49],["2026-02-03",1.5],["2026-02-12",1.5053],["2026-02-28",1.5],["2026-03-10",1.45],["2026-03-19",1.42],["2026-03-30",1.43],["2026-04-09",1.33],["2026-04-20",1.32],["2026-04-29",1.38],["2026-05-12",1.3],["2026-05-21",1.3131],["2026-06-01",1.36],["2026-06-10",1.41],["2026-06-22",1.47],["2026-07-01",1.46],["2026-07-10",1.38],["2026-07-21",1.4],["2026-07-30",1.45],["2026-08-10",1.4],["2026-08-19",1.38],["2026-08-28",1.38],["2026-09-08",1.38],["2026-09-17",1.45],["2026-09-28",1.4],["2026-10-13",1.34],["2026-10-22",1.32],["2026-11-02",1.36],["2026-11-11",1.39],["2026-11-20",1.37],["2026-12-01",1.38],["2026-12-10",1.28],["2026-12-18",1.33]],"cn_shibor_3m":[["2023-01-03",2.415],["2023-01-12",2.353],["2023-01-28",2.373],["2023-02-06",2.359],["2023-02-15",2.379],["2023-02-24",2.416],["2023-03-07",2.476],["2023-03-16",2.5],["2023-03-27",2.468],["2023-04-06",2.414],["2023-04-17",2.424],["2023-04-25",2.43],["2023-05-08",2.386],["2023-05-17",2.288],["2023-05-26",2.238],["2023-06-06",2.186],["2023-06-15",2.106],["2023-06-27",2.155],["2023-07-06",2.147],["2023-07-17",2.1],["2023-07-26",2.099],["2023-08-04",2.085],["2023-08-15",2.045],["2023-08-24",2.016],["2023-09-04",2.044],["2023-09-13",2.117],["2023-09-22",2.273],["2023-10-09",2.3],["2023-10-18",2.321],["2023-10-27",2.399],["2023-11-07",2.445],["2023-11-16",2.457],["2023-11-27",2.463],["2023-12-06",2.537],["2023-12-15",2.601],["2023-12-26",2.6],["2024-01-05",2.396],["2024-01-16",2.401],["2024-01-25",2.4],["2024-02-04",2.363],["2024-02-19",2.303],["2024-02-28",2.1989],["2024-03-08",2.16],["2024-03-19",2.163],["2024-03-28",2.156],["2024-04-09",2.12],["2024-04-18",2.041],["2024-04-28",1.994],["2024-05-10",1.989],["2024-05-20",1.958],["2024-05-29",1.957],["2024-06-07",1.949],["2024-06-19",1.929],["2024-06-28",1.918],["2024-07-09",1.907],["2024-07-18",1.897],["2024-07-29",1.869],["2024-08-07",1.839],["2024-08-16",1.838],["2024-08-27",1.849],["2024-09-05",1.85],["2024-09-14",1.85],["2024-09-26",1.836],["2024-10-11",1.841],["2024-10-21",1.864],["2024-10-30",1.884],["2024-11-08",1.864],["2024-11-19",1.856],["2024-11-28",1.858],["2024-12-09",1.753],["2024-12-18",1.715],["2024-12-27",1.69],["2025-01-08",1.652],["2025-01-17",1.677],["2025-01-27",1.702],["2025-02-12",1.726],["2025-02-21",1.7912],["2025-03-04",1.9625],["2025-03-13",2.012],["2025-03-24",1.961],["2025-04-02",1.902],["2025-04-14",1.777],["2025-04-23",1.753],["2025-05-06",1.748],["2025-05-15",1.645],["2025-05-26",1.643],["2025-06-05",1.652],["2025-06-16",1.636],["2025-06-25",1.63],["2025-07-04",1.597],["2025-07-15",1.559],["2025-07-24",1.553],["2025-08-04",1.559],["2025-08-13",1.548],["2025-08-22",1.55],["2025-09-02",1.549],["2025-09-11",1.553],["2025-09-22",1.562],["2025-09-30",1.58],["2025-10-16",1.581],["2025-10-27",1.595],["2025-11-05",1.589],["2025-11-14",1.58],["2025-11-25",1.58],["2025-12-04",1.58],["2025-12-15",1.591],["2025-12-24",1.6],["2026-01-05",1.596],["2026-01-14",1.6],["2026-01-23",1.598],["2026-02-03",1.5859],["2026-02-12",1.58],["2026-02-28",1.5679],["2026-03-10",1.5492],["2026-03-19",1.528],["2026-03-30",1.509],["2026-04-09",1.476],["2026-04-20",1.449],["2026-04-29",1.4195],["2026-05-12",1.412],["2026-05-21",1.4065],["2026-06-01",1.4065],["2026-06-10",1.402],["2026-06-22",1.43],["2026-07-01",1.438],["2026-07-10",1.4279],["2026-07-21",1.43],["2026-07-30",1.43],["2026-08-10",1.43],["2026-08-19",1.43],["2026-08-28",1.43],["2026-09-08",1.43],["2026-09-17",1.43],["2026-09-28",1.43],["2026-10-13",1.43],["2026-10-22",1.4081],["2026-11-02",1.405],["2026-11-11",1.4],["2026-11-20",1.4],["2026-12-01",1.4],["2026-12-10",1.3835],["2026-12-18",1.38]],"cn_shibor_1y":[["2023-01-03",2.611],["2023-01-12",2.55],["2023-01-28",2.581],["2023-02-06",2.597],["2023-02-15",2.624],["2023-02-24",2.68],["2023-03-07",2.738],["2023-03-16",2.744],["2023-03-27",2.676],["2023-04-06",2.648],["2023-04-17",2.649],["2023-04-25",2.649],["2023-05-08",2.596],["2023-05-17",2.49],["2023-05-26",2.478],["2023-06-06",2.422],["2023-06-15",2.346],["2023-06-27",2.374],["2023-07-06",2.368],["2023-07-17",2.341],["2023-07-26",2.338],["2023-08-04",2.325],["2023-08-15",2.29],["2023-08-24",2.256],["2023-09-04",2.285],["2023-09-13",2.339],["2023-09-22",2.412],["2023-10-09",2.447],["2023-10-18",2.49],["2023-10-27",2.515],["2023-11-07",2.546],["2023-11-16",2.562],["2023-11-27",2.563],["2023-12-06",2.577],["2023-12-15",2.649],["2023-12-26",2.649],["2024-01-05",2.491],["2024-01-16",2.469],["2024-01-25",2.468],["2024-02-04",2.425],["2024-02-19",2.383],["2024-02-28",2.3044],["2024-03-08",2.26],["2024-03-19",2.273],["2024-03-28",2.267],["2024-04-09",2.236],["2024-04-18",2.143],["2024-04-28",2.087],["2024-05-10",2.1],["2024-05-20",2.099],["2024-05-29",2.1],["2024-06-07",2.085],["2024-06-19",2.067],["2024-06-28",2.049],["2024-07-09",2.019],["2024-07-18",2.002],["2024-07-29",1.9729],["2024-08-07",1.923],["2024-08-16",1.922],["2024-08-27",1.95],["2024-09-05",1.96],["2024-09-14",1.9585],["2024-09-26",1.926],["2024-10-11",1.93],["2024-10-21",1.934],["2024-10-30",1.949],["2024-11-08",1.92],["2024-11-19",1.898],["2024-11-28",1.899],["2024-12-09",1.8],["2024-12-18",1.748],["2024-12-27",1.7125],["2025-01-08",1.6795],["2025-01-17",1.6974],["2025-01-27",1.7305],["2025-02-12",1.746],["2025-02-21",1.831],["2025-03-04",1.967],["2025-03-13",2.002],["2025-03-24",1.963],["2025-04-02",1.914],["2025-04-14",1.786],["2025-04-23",1.766],["2025-05-06",1.765],["2025-05-15",1.673],["2025-05-26",1.685],["2025-06-05",1.702],["2025-06-16",1.68],["2025-06-25",1.659],["2025-07-04",1.629],["2025-07-15",1.623],["2025-07-24",1.631],["2025-08-04",1.641],["2025-08-13",1.64],["2025-08-22",1.653],["2025-09-02",1.655],["2025-09-11",1.665],["2025-09-22",1.673],["2025-09-30",1.68],["2025-10-16",1.669],["2025-10-27",1.68],["2025-11-05",1.655],["2025-11-14",1.65],["2025-11-25",1.65],["2025-12-04",1.65],["2025-12-15",1.652],["2025-12-24",1.65],["2026-01-05",1.648],["2026-01-14",1.65],["2026-01-23",1.6441],["2026-02-03",1.6215],["2026-02-12",1.6089],["2026-02-28",1.604],["2026-03-10",1.5803],["2026-03-19",1.5595],["2026-03-30",1.54],["2026-04-09",1.5105],["2026-04-20",1.4955],["2026-04-29",1.4745],["2026-05-12",1.469],["2026-05-21",1.4655],["2026-06-01",1.4645],["2026-06-10",1.46],["2026-06-22",1.48],["2026-07-01",1.48],["2026-07-10",1.4728],["2026-07-21",1.474],["2026-07-30",1.48],["2026-08-10",1.48],["2026-08-19",1.48],["2026-08-28",1.48],["2026-09-08",1.48],["2026-09-17",1.48],["2026-09-28",1.48],["2026-10-13",1.478],["2026-10-22",1.4471],["2026-11-02",1.4398],["2026-11-11",1.4379],["2026-11-20",1.4377],["2026-12-01",1.438],["2026-12-10",1.4225],["2026-12-18",1.4115]],"cn_cnh_hibor_1m":[["2023-01-03",2.0596],["2023-01-12",2.2468],["2023-01-26",2.682],["2023-02-06",2.3227],["2023-02-15",2.5259],["2023-02-24",2.5156],["2023-03-07",2.4291],["2023-03-16",2.5868],["2023-03-27",2.425],["2023-04-06",2.3915],["2023-04-19",2.4892],["2023-04-28",2.5204],["2023-05-10",2.4891],["2023-05-19",2.5667],["2023-05-31",2.6305],["2023-06-09",2.6291],["2023-06-20",2.9168],["2023-06-30",2.5549],["2023-07-11",2.4264],["2023-07-21",2.4245],["2023-08-01",2.1414],["2023-08-10",2.4839],["2023-08-21",2.8653],["2023-08-30",3.5417],["2023-09-12",4.6035],["2023-09-21",4.4382],["2023-10-03",4.6608],["2023-10-12",4.1071],["2023-10-24",4.5539],["2023-11-02",3.1403],["2023-11-13",3.3086],["2023-11-22",3.1215],["2023-12-01",2.9209],["2023-12-12",3.5068],["2023-12-21",3.3911],["2024-01-04",3.0603],["2024-01-15",3.2341],["2024-01-24",3.7376],["2024-02-02",3.035],["2024-02-15",3.623],["2024-02-26",3.2186],["2024-03-06",3.3127],["2024-03-15",2.8842],["2024-03-26",3.7341],["2024-04-09",4.2794],["2024-04-18",5.0082],["2024-04-29",3.9249],["2024-05-09",3.4717],["2024-05-21",2.9495],["2024-05-30",2.5468],["2024-06-11",2.5598],["2024-06-20",2.7077],["2024-07-02",2.9973],["2024-07-11",3.2073],["2024-07-22",3.2649],["2024-07-31",2.7427],["2024-08-09",2.2458],["2024-08-20",1.7526],["2024-08-29",1.5132],["2024-09-10",1.6562],["2024-09-20",1.8064],["2024-10-02",2.2139],["2024-10-14",2.3736],["2024-10-23",2.3606],["2024-11-01",2.3552],["2024-11-12",2.9752],["2024-11-21",3.9397],["2024-12-02",3.0282],["2024-12-11",2.7264],["2024-12-20",3.7082],["2025-01-03",3.7911],["2025-01-14",3.1418],["2025-01-23",2.3915],["2025-02-06",3.1182],["2025-02-17",2.7254],["2025-02-26",2.3152],["2025-03-07",2.0458],["2025-03-18",2.0145],["2025-03-27",2.0176],["2025-04-08",2.3688],["2025-04-17",1.5697],["2025-04-30",1.7227],["2025-05-13",1.7109],["2025-05-22",1.6109],["2025-06-02",1.7385],["2025-06-11",1.6348],["2025-06-20",1.7312],["2025-07-02",1.7136],["2025-07-11",1.7261],["2025-07-22",1.693],["2025-07-31",1.5921],["2025-08-12",1.6385],["2025-08-21",1.718],["2025-09-01",1.6824],["2025-09-11",1.6367],["2025-09-22",1.6809],["2025-10-03",1.7118],["2025-10-15",1.7288],["2025-10-24",1.6673],["2025-11-05",1.6294],["2025-11-14",1.7279],["2025-11-25",1.7367],["2025-12-04",1.7421],["2025-12-15",1.7809],["2025-12-24",1.7367],["2026-01-07",1.7818],["2026-01-16",1.8885],["2026-01-27",1.8245],["2026-02-05",1.6712],["2026-02-16",1.6797],["2026-03-02",1.5694],["2026-03-11",1.6639],["2026-03-20",1.6712],["2026-03-31",1.6221],["2026-04-14",1.5203],["2026-04-23",1.5064],["2026-05-05",1.4239],["2026-05-14",1.45],["2026-05-26",1.4203],["2026-06-04",1.4167],["2026-06-15",1.4667],["2026-06-25",1.6806],["2026-07-07",1.5767],["2026-07-16",1.4811],["2026-07-27",1.5203],["2026-08-05",1.5203],["2026-08-14",1.5239],["2026-08-25",1.5276],["2026-09-03",1.537],["2026-09-14",1.5288],["2026-09-23",1.5239],["2026-10-05",1.5712],["2026-10-14",1.5712],["2026-10-26",1.5167],["2026-11-04",1.537],["2026-11-13",1.5221],["2026-11-24",1.5167],["2026-12-03",1.6059],["2026-12-14",1.6194],["2026-12-18",1.6355]],"cn_cnh_hibor_3m":[["2023-01-03",2.468],["2023-01-12",2.5988],["2023-01-26",2.8273],["2023-02-06",2.6992],["2023-02-15",2.7273],["2023-02-24",2.8177],["2023-03-07",2.7938],["2023-03-16",2.8027],["2023-03-27",2.6868],["2023-04-06",2.6391],["2023-04-19",2.6698],["2023-04-28",2.6836],["2023-05-10",2.6491],["2023-05-19",2.7132],["2023-05-31",2.7442],["2023-06-09",2.7351],["2023-06-20",2.9097],["2023-06-30",2.7186],["2023-07-11",2.6473],["2023-07-21",2.6145],["2023-08-01",2.5668],["2023-08-10",2.5889],["2023-08-21",2.9264],["2023-08-30",3.5196],["2023-09-12",4.1076],["2023-09-21",4.1912],["2023-10-03",4.2535],["2023-10-12",4.0673],["2023-10-24",4.3911],["2023-11-02",3.3991],["2023-11-13",3.3838],["2023-11-22",3.2653],["2023-12-01",3.1236],["2023-12-12",3.5023],["2023-12-21",3.3576],["2024-01-04",3.0783],["2024-01-15",3.1011],["2024-01-24",3.3954],["2024-02-02",3.1019],["2024-02-15",3.3629],["2024-02-26",3.2155],["2024-03-06",3.3077],["2024-03-15",3.0114],["2024-03-26",3.51],["2024-04-09",3.9285],["2024-04-18",4.4805],["2024-04-29",3.838],["2024-05-09",3.4838],["2024-05-21",3.0549],["2024-05-30",2.8897],["2024-06-11",2.9191],["2024-06-20",2.9824],["2024-07-02",3.0132],["2024-07-11",3.1955],["2024-07-22",3.187],["2024-07-31",2.797],["2024-08-09",2.3171],["2024-08-20",2.0656],["2024-08-29",1.8355],["2024-09-10",1.8756],["2024-09-20",2.0077],["2024-10-02",2.2497],["2024-10-14",2.3891],["2024-10-23",2.4038],["2024-11-01",2.4276],["2024-11-12",2.8538],["2024-11-21",3.6541],["2024-12-02",3.1421],["2024-12-11",2.9888],["2024-12-20",3.5761],["2025-01-03",3.4512],["2025-01-14",3.1712],["2025-01-23",2.5036],["2025-02-06",3.0158],["2025-02-17",2.7494],["2025-02-26",2.4055],["2025-03-07",2.3212],["2025-03-18",2.033],["2025-03-27",2.0891],["2025-04-08",2.3606],["2025-04-17",1.8],["2025-04-30",1.8164],["2025-05-13",1.71],["2025-05-22",1.7091],["2025-06-02",1.7809],["2025-06-11",1.7779],["2025-06-20",1.7854],["2025-07-02",1.7864],["2025-07-11",1.75],["2025-07-22",1.7242],["2025-07-31",1.7247],["2025-08-12",1.7358],["2025-08-21",1.7706],["2025-09-01",1.7258],["2025-09-11",1.7367],["2025-09-22",1.7286],["2025-10-03",1.7268],["2025-10-15",1.7791],["2025-10-24",1.7339],["2025-11-05",1.7339],["2025-11-14",1.7867],["2025-11-25",1.8326],["2025-12-04",1.8],["2025-12-15",1.8339],["2025-12-24",1.7867],["2026-01-07",1.7815],["2026-01-16",1.8908],["2026-01-27",1.8435],["2026-02-05",1.75],["2026-02-16",1.7324],["2026-03-02",1.637],["2026-03-11",1.7139],["2026-03-20",1.7306],["2026-03-31",1.6861],["2026-04-14",1.6158],["2026-04-23",1.5752],["2026-05-05",1.5252],["2026-05-14",1.5739],["2026-05-26",1.5721],["2026-06-04",1.5749],["2026-06-15",1.6018],["2026-06-25",1.7238],["2026-07-07",1.6342],["2026-07-16",1.5942],["2026-07-27",1.5888],["2026-08-05",1.6],["2026-08-14",1.6158],["2026-08-25",1.6194],["2026-09-03",1.6324],["2026-09-14",1.6176],["2026-09-23",1.6],["2026-10-05",1.6361],["2026-10-14",1.6703],["2026-10-26",1.6361],["2026-11-04",1.65],["2026-11-13",1.65],["2026-11-24",1.6648],["2026-12-03",1.7],["2026-12-14",1.6845],["2026-12-18",1.6854]],"cn_cnh_hibor_1y":[["2023-01-03",3.2632],["2023-01-12",3.2211],["2023-01-26",3.327],["2023-02-06",3.2053],["2023-02-15",3.1412],["2023-02-24",3.1507],["2023-03-07",3.1167],["2023-03-16",3.1471],["2023-03-27",3.1273],["2023-04-06",3.1009],["2023-04-19",3.1118],["2023-04-28",3.0883],["2023-05-10",3.0694],["2023-05-19",2.9848],["2023-05-31",2.9794],["2023-06-09",2.944],["2023-06-20",3.0524],["2023-06-30",2.9862],["2023-07-11",2.9685],["2023-07-21",2.9542],["2023-08-01",2.9373],["2023-08-10",2.883],["2023-08-21",2.9703],["2023-08-30",3.4268],["2023-09-12",3.4992],["2023-09-21",3.7414],["2023-10-03",3.7332],["2023-10-12",3.7674],["2023-10-24",3.8371],["2023-11-02",3.5227],["2023-11-13",3.4241],["2023-11-22",3.3589],["2023-12-01",3.2851],["2023-12-12",3.4692],["2023-12-21",3.3216],["2024-01-04",3.1933],["2024-01-15",3.0617],["2024-01-24",3.0915],["2024-02-02",3.1064],["2024-02-15",3.1426],["2024-02-26",3.0797],["2024-03-06",3.0861],["2024-03-15",3.0335],["2024-03-26",3.2426],["2024-04-09",3.3383],["2024-04-18",3.5127],["2024-04-29",3.5041],["2024-05-09",3.3127],["2024-05-21",3.1264],["2024-05-30",3.0047],["2024-06-11",3.0394],["2024-06-20",3.0521],["2024-07-02",3.0594],["2024-07-11",3.2],["2024-07-22",3.1444],["2024-07-31",2.9209],["2024-08-09",2.4356],["2024-08-20",2.3708],["2024-08-29",2.2883],["2024-09-10",2.2629],["2024-09-20",2.3317],["2024-10-02",2.3488],["2024-10-14",2.387],["2024-10-23",2.3377],["2024-11-01",2.3453],["2024-11-12",2.4823],["2024-11-21",2.8524],["2024-12-02",2.8542],["2024-12-11",2.7761],["2024-12-20",2.8194],["2025-01-03",2.7603],["2025-01-14",2.7861],["2025-01-23",2.5349],["2025-02-06",2.687],["2025-02-17",2.6779],["2025-02-26",2.523],["2025-03-07",2.443],["2025-03-18",2.2642],["2025-03-27",2.2991],["2025-04-08",2.3],["2025-04-17",2.0193],["2025-04-30",2.0679],["2025-05-13",2.0],["2025-05-22",1.9783],["2025-06-02",1.9747],["2025-06-11",1.9385],["2025-06-20",1.9738],["2025-07-02",1.9882],["2025-07-11",1.8403],["2025-07-22",1.8376],["2025-07-31",1.8211],["2025-08-12",1.8718],["2025-08-21",1.9143],["2025-09-01",1.9213],["2025-09-11",1.9279],["2025-09-22",1.9314],["2025-10-03",1.9286],["2025-10-15",1.9376],["2025-10-24",1.9174],["2025-11-05",1.9077],["2025-11-14",1.933],["2025-11-25",1.9546],["2025-12-04",1.9536],["2025-12-15",1.9439],["2025-12-24",1.905],["2026-01-07",1.9412],["2026-01-16",1.9421],["2026-01-27",1.9173],["2026-02-05",1.8964],["2026-02-16",1.9027],["2026-03-02",1.8694],["2026-03-11",1.8564],["2026-03-20",1.8685],["2026-03-31",1.8415],["2026-04-14",1.7509],["2026-04-23",1.7361],["2026-05-05",1.6833],["2026-05-14",1.7027],["2026-05-26",1.7068],["2026-06-04",1.6648],["2026-06-15",1.6811],["2026-06-25",1.7518],["2026-07-07",1.7199],["2026-07-16",1.7176],["2026-07-27",1.6851],["2026-08-05",1.7036],["2026-08-14",1.7027],["2026-08-25",1.6685],["2026-09-03",1.6667],["2026-09-14",1.6612],["2026-09-23",1.6676],["2026-10-05",1.7054],["2026-10-14",1.7792],["2026-10-26",1.75],["2026-11-04",1.782],["2026-11-13",1.782],["2026-11-24",1.8062],["2026-12-03",1.8191],["2026-12-14",1.8291],["2026-12-18",1.8282]],"cn_cgb_1y":[["2023-01-03",2.112],["2023-01-12",2.097],["2023-01-28",2.1496],["2023-02-06",2.1581],["2023-02-15",2.1792],["2023-02-24",2.2948],["2023-03-07",2.288],["2023-03-16",2.249],["2023-03-27",2.2728],["2023-04-06",2.2278],["2023-04-17",2.2141],["2023-04-25",2.1754],["2023-05-08",2.1323],["2023-05-17",2.078],["2023-05-26",2.0188],["2023-06-06",1.9177],["2023-06-15",1.8616],["2023-06-27",1.952],["2023-07-06",1.8227],["2023-07-17",1.7635],["2023-07-26",1.7882],["2023-08-04",1.7511],["2023-08-15",1.8245],["2023-08-24",1.8772],["2023-09-04",1.9822],["2023-09-13",2.1027],["2023-09-22",2.1977],["2023-10-09",2.1577],["2023-10-18",2.2457],["2023-10-27",2.2807],["2023-11-07",2.2505],["2023-11-16",2.1415],["2023-11-27",2.3889],["2023-12-06",2.3971],["2023-12-15",2.3076],["2023-12-26",2.2046],["2024-01-04",2.1541],["2024-01-15",2.0991],["2024-01-24",2.0691],["2024-02-02",1.8903],["2024-02-18",1.9292],["2024-02-27",1.7739],["2024-03-07",1.7578],["2024-03-18",1.7825],["2024-03-27",1.7525],["2024-04-08",1.7025],["2024-04-17",1.7133],["2024-04-26",1.6646],["2024-05-09",1.7205],["2024-05-17",1.6073],["2024-05-28",1.6552],["2024-06-06",1.6105],["2024-06-18",1.604],["2024-06-27",1.549],["2024-07-08",1.579],["2024-07-17",1.524],["2024-07-26",1.4769],["2024-08-06",1.4103],["2024-08-15",1.5211],["2024-08-26",1.5042],["2024-09-04",1.455],["2024-09-13",1.326],["2024-09-25",1.3879],["2024-10-10",1.4379],["2024-10-18",1.4329],["2024-10-29",1.4367],["2024-11-07",1.4022],["2024-11-18",1.3703],["2024-11-27",1.3845],["2024-12-06",1.3485],["2024-12-17",1.1081],["2024-12-26",1.0157],["2025-01-07",1.08],["2025-01-16",1.2217],["2025-01-26",1.3474],["2025-02-11",1.2667],["2025-02-20",1.4758],["2025-03-03",1.4322],["2025-03-12",1.5779],["2025-03-21",1.5579],["2025-04-01",1.5454],["2025-04-11",1.3978],["2025-04-22",1.4432],["2025-04-30",1.4599],["2025-05-14",1.4228],["2025-05-23",1.4481],["2025-06-04",1.4527],["2025-06-13",1.4002],["2025-06-24",1.3627],["2025-07-03",1.3372],["2025-07-14",1.3752],["2025-07-23",1.3741],["2025-08-01",1.3734],["2025-08-12",1.3664],["2025-08-21",1.3848],["2025-09-01",1.3646],["2025-09-10",1.415],["2025-09-19",1.39],["2025-09-29",1.3825],["2025-10-15",1.4166],["2025-10-24",1.4716],["2025-11-04",1.3926],["2025-11-13",1.409],["2025-11-24",1.4034],["2025-12-03",1.4116],["2025-12-12",1.3879],["2025-12-23",1.3422],["2026-01-04",1.3322],["2026-01-13",1.2562],["2026-01-22",1.2863],["2026-02-02",1.3076],["2026-02-11",1.3141],["2026-02-27",1.3216],["2026-03-09",1.2868],["2026-03-18",1.2618],["2026-03-27",1.2518],["2026-04-08",1.2138],["2026-04-17",1.1613],["2026-04-28",1.1513],["2026-05-11",1.1897],["2026-05-20",1.1785],["2026-05-29",1.1578],["2026-06-09",1.1817],["2026-06-18",1.1717],["2026-06-30",1.1217],["2026-07-09",1.1122],["2026-07-20",1.1449],["2026-07-29",1.1522],["2026-08-07",1.2043],["2026-08-18",1.2008],["2026-08-27",1.2159],["2026-09-07",1.2307],["2026-09-16",1.2302],["2026-09-24",1.2327],["2026-10-12",1.2047],["2026-10-21",1.1793],["2026-10-30",1.1714],["2026-11-10",1.1775],["2026-11-19",1.1731],["2026-11-30",1.1733],["2026-12-09",1.1432],["2026-12-18",1.0444]],"cn_cgb_3y":[["2023-01-03",2.4096],["2023-01-12",2.5029],["2023-01-28",2.5465],["2023-02-06",2.5311],["2023-02-15",2.5431],["2023-02-24",2.5647],["2023-03-07",2.5464],["2023-03-16",2.5235],["2023-03-27",2.5279],["2023-04-06",2.5146],["2023-04-17",2.5041],["2023-04-25",2.4887],["2023-05-08",2.4203],["2023-05-17",2.3654],["2023-05-26",2.3203],["2023-06-06",2.2348],["2023-06-15",2.247],["2023-06-27",2.2923],["2023-07-06",2.2423],["2023-07-17",2.2328],["2023-07-26",2.2477],["2023-08-04",2.2376],["2023-08-15",2.2247],["2023-08-24",2.2025],["2023-09-04",2.2752],["2023-09-13",2.323],["2023-09-22",2.3907],["2023-10-09",2.3968],["2023-10-18",2.5117],["2023-10-27",2.448],["2023-11-07",2.4454],["2023-11-16",2.3938],["2023-11-27",2.5037],["2023-12-06",2.5102],["2023-12-15",2.3915],["2023-12-26",2.2945],["2024-01-04",2.3269],["2024-01-15",2.3008],["2024-01-24",2.2675],["2024-02-02",2.1886],["2024-02-18",2.1884],["2024-02-27",2.1334],["2024-03-07",2.0857],["2024-03-18",2.0812],["2024-03-27",2.0545],["2024-04-08",2.02],["2024-04-17",2.0161],["2024-04-26",1.9981],["2024-05-09",2.0084],["2024-05-17",1.9206],["2024-05-28",1.9391],["2024-06-06",1.8922],["2024-06-18",1.9039],["2024-06-27",1.8088],["2024-07-08",1.8654],["2024-07-17",1.817],["2024-07-26",1.7468],["2024-08-06",1.6813],["2024-08-15",1.776],["2024-08-26",1.6836],["2024-09-04",1.5651],["2024-09-13",1.463],["2024-09-25",1.5048],["2024-10-10",1.6459],["2024-10-18",1.6133],["2024-10-29",1.6198],["2024-11-07",1.4981],["2024-11-18",1.4774],["2024-11-27",1.4467],["2024-12-06",1.3835],["2024-12-17",1.2144],["2024-12-26",1.1409],["2025-01-07",1.1558],["2025-01-16",1.2803],["2025-01-26",1.3337],["2025-02-11",1.2967],["2025-02-20",1.4639],["2025-03-03",1.4814],["2025-03-12",1.6415],["2025-03-21",1.636],["2025-04-01",1.6268],["2025-04-11",1.4315],["2025-04-22",1.4866],["2025-04-30",1.4766],["2025-05-14",1.4727],["2025-05-23",1.4956],["2025-06-04",1.4703],["2025-06-13",1.4258],["2025-06-24",1.4133],["2025-07-03",1.3772],["2025-07-14",1.4267],["2025-07-23",1.4467],["2025-08-01",1.4451],["2025-08-12",1.4257],["2025-08-21",1.5112],["2025-09-01",1.4776],["2025-09-10",1.5048],["2025-09-19",1.5124],["2025-09-29",1.5349],["2025-10-15",1.5183],["2025-10-24",1.5294],["2025-11-04",1.4311],["2025-11-13",1.4405],["2025-11-24",1.4348],["2025-12-03",1.4329],["2025-12-12",1.4161],["2025-12-23",1.3856],["2026-01-04",1.3752],["2026-01-13",1.4603],["2026-01-22",1.4304],["2026-02-02",1.3996],["2026-02-11",1.3788],["2026-02-27",1.3826],["2026-03-09",1.3742],["2026-03-18",1.3521],["2026-03-27",1.3228],["2026-04-08",1.3605],["2026-04-17",1.325],["2026-04-28",1.296],["2026-05-11",1.2922],["2026-05-20",1.2882],["2026-05-29",1.2705],["2026-06-09",1.3018],["2026-06-18",1.2854],["2026-06-30",1.2923],["2026-07-09",1.2864],["2026-07-20",1.2881],["2026-07-29",1.2841],["2026-08-07",1.2688],["2026-08-18",1.2493],["2026-08-27",1.2651],["2026-09-07",1.2453],["2026-09-16",1.2497],["2026-09-24",1.2893],["2026-10-12",1.2774],["2026-10-21",1.2653],["2026-10-30",1.264],["2026-11-10",1.2382],["2026-11-19",1.2402],["2026-11-30",1.2073],["2026-12-09",1.1567],["2026-12-18",1.0887]],"cn_10y_yield":[["2023-01-03",2.8228],["2023-01-12",2.8778],["2023-01-28",2.9341],["2023-02-06",2.9017],["2023-02-15",2.8918],["2023-02-24",2.9126],["2023-03-07",2.8726],["2023-03-16",2.8552],["2023-03-27",2.8551],["2023-04-06",2.8605],["2023-04-17",2.8432],["2023-04-25",2.8157],["2023-05-08",2.7484],["2023-05-17",2.721],["2023-05-26",2.7205],["2023-06-06",2.6826],["2023-06-15",2.6482],["2023-06-27",2.6676],["2023-07-06",2.6392],["2023-07-17",2.6364],["2023-07-26",2.643],["2023-08-04",2.6469],["2023-08-15",2.5759],["2023-08-24",2.5543],["2023-09-04",2.6124],["2023-09-13",2.615],["2023-09-22",2.6776],["2023-10-09",2.6702],["2023-10-18",2.7052],["2023-10-27",2.7133],["2023-11-07",2.6632],["2023-11-16",2.6558],["2023-11-27",2.7108],["2023-12-06",2.6725],["2023-12-15",2.6227],["2023-12-26",2.5804],["2024-01-04",2.5368],["2024-01-15",2.5212],["2024-01-24",2.5042],["2024-02-02",2.4244],["2024-02-18",2.4393],["2024-02-27",2.3809],["2024-03-07",2.2776],["2024-03-18",2.2926],["2024-03-27",2.2876],["2024-04-08",2.2822],["2024-04-17",2.2608],["2024-04-26",2.3084],["2024-05-09",2.3186],["2024-05-17",2.3077],["2024-05-28",2.2994],["2024-06-06",2.2828],["2024-06-18",2.2537],["2024-06-27",2.2081],["2024-07-08",2.2904],["2024-07-17",2.2598],["2024-07-26",2.1944],["2024-08-06",2.1491],["2024-08-15",2.205],["2024-08-26",2.1628],["2024-09-04",2.1336],["2024-09-13",2.0724],["2024-09-25",2.0437],["2024-10-10",2.1441],["2024-10-18",2.1209],["2024-10-29",2.1598],["2024-11-07",2.1115],["2024-11-18",2.1117],["2024-11-27",2.0553],["2024-12-06",1.9539],["2024-12-17",1.7237],["2024-12-26",1.7122],["2025-01-07",1.6093],["2025-01-16",1.6394],["2025-01-26",1.6537],["2025-02-11",1.6274],["2025-02-20",1.685],["2025-03-03",1.6955],["2025-03-12",1.8334],["2025-03-21",1.8458],["2025-04-01",1.8104],["2025-04-11",1.6568],["2025-04-22",1.6509],["2025-04-30",1.6243],["2025-05-14",1.6736],["2025-05-23",1.7208],["2025-06-04",1.6704],["2025-06-13",1.644],["2025-06-24",1.648],["2025-07-03",1.6407],["2025-07-14",1.6726],["2025-07-23",1.7041],["2025-08-01",1.7059],["2025-08-12",1.7271],["2025-08-21",1.7667],["2025-09-01",1.8257],["2025-09-10",1.8992],["2025-09-19",1.8789],["2025-09-29",1.887],["2025-10-15",1.8449],["2025-10-24",1.8486],["2025-11-04",1.7984],["2025-11-13",1.8126],["2025-11-24",1.821],["2025-12-03",1.8519],["2025-12-12",1.8396],["2025-12-23",1.8352],["2026-01-04",1.8427],["2026-01-13",1.8519],["2026-01-22",1.8425],["2026-02-02",1.82],["2026-02-11",1.7994],["2026-02-27",1.7877],["2026-03-09",1.8054],["2026-03-18",1.8175],["2026-03-27",1.8172],["2026-04-08",1.8136],["2026-04-17",1.7623],["2026-04-28",1.7654],["2026-05-11",1.7622],["2026-05-20",1.7382],["2026-05-29",1.709],["2026-06-09",1.7376],["2026-06-18",1.7299],["2026-06-30",1.733],["2026-07-09",1.7376],["2026-07-20",1.7453],["2026-07-29",1.7329],["2026-08-07",1.7114],["2026-08-18",1.6864],["2026-08-27",1.6988],["2026-09-07",1.6798],["2026-09-16",1.6858],["2026-09-24",1.6738],["2026-10-12",1.6722],["2026-10-21",1.6412],["2026-10-30",1.65],["2026-11-10",1.5965],["2026-11-19",1.5755],["2026-11-30",1.584],["2026-12-09",1.5368],["2026-12-18",1.5054]],"us_1y_yield":[["2023-01-03",4.72],["2023-01-12",4.66],["2023-01-24",4.7],["2023-02-02",4.64],["2023-02-13",4.91],["2023-02-23",5.03],["2023-03-06",5.05],["2023-03-15",4.19],["2023-03-24",4.32],["2023-04-04",4.5],["2023-04-13",4.66],["2023-04-24",4.76],["2023-05-03",4.7],["2023-05-12",4.75],["2023-05-23",5.06],["2023-06-02",5.22],["2023-06-13",5.26],["2023-06-23",5.25],["2023-07-05",5.4],["2023-07-14",5.34],["2023-07-25",5.38],["2023-08-03",5.37],["2023-08-14",5.37],["2023-08-23",5.35],["2023-09-01",5.36],["2023-09-13",5.42],["2023-09-22",5.46],["2023-10-03",5.49],["2023-10-13",5.41],["2023-10-24",5.41],["2023-11-02",5.38],["2023-11-13",5.37],["2023-11-22",5.26],["2023-12-04",5.1],["2023-12-13",4.94],["2023-12-22",4.82],["2024-01-04",4.85],["2024-01-16",4.7],["2024-01-25",4.76],["2024-02-05",4.87],["2024-02-14",4.94],["2024-02-26",5.03],["2024-03-06",4.95],["2024-03-15",5.05],["2024-03-26",5.0],["2024-04-05",5.05],["2024-04-16",5.18],["2024-04-25",5.21],["2024-05-06",5.12],["2024-05-15",5.1],["2024-05-24",5.21],["2024-06-05",5.08],["2024-06-14",5.07],["2024-06-26",5.13],["2024-07-08",4.99],["2024-07-17",4.85],["2024-07-26",4.79],["2024-08-06",4.46],["2024-08-15",4.52],["2024-08-26",4.38],["2024-09-05",4.21],["2024-09-16",3.96],["2024-09-25",3.89],["2024-10-04",4.2],["2024-10-16",4.17],["2024-10-25",4.29],["2024-11-05",4.27],["2024-11-15",4.34],["2024-11-26",4.37],["2024-12-06",4.19],["2024-12-17",4.25],["2024-12-27",4.2],["2025-01-08",4.19],["2025-01-17",4.21],["2025-01-29",4.17],["2025-02-07",4.25],["2025-02-19",4.22],["2025-02-28",4.08],["2025-03-11",4.03],["2025-03-20",4.06],["2025-03-31",4.03],["2025-04-09",4.03],["2025-04-21",3.95],["2025-04-30",3.85],["2025-05-09",4.05],["2025-05-20",4.12],["2025-05-30",4.11],["2025-06-10",4.12],["2025-06-20",4.07],["2025-07-01",3.98],["2025-07-11",4.09],["2025-07-22",4.05],["2025-07-31",4.1],["2025-08-11",3.93],["2025-08-20",3.9],["2025-08-29",3.83],["2025-09-10",3.66],["2025-09-19",3.6],["2025-09-30",3.68],["2025-10-09",3.66],["2025-10-21",3.56],["2025-10-30",3.7],["2025-11-10",3.66],["2025-11-20",3.65],["2025-12-02",3.59],["2025-12-11",3.56],["2025-12-22",3.53],["2026-01-02",3.47],["2026-01-13",3.51],["2026-01-23",3.53],["2026-02-03",3.49],["2026-02-12",3.45],["2026-02-24",3.52],["2026-03-05",3.59],["2026-03-16",3.64],["2026-03-25",3.77],["2026-04-03",3.72],["2026-04-14",3.71],["2026-04-23",3.7],["2026-05-04",3.78],["2026-05-13",3.79],["2026-05-22",3.86],["2026-06-03",3.84],["2026-06-12",3.86],["2026-06-24",3.99],["2026-07-06",3.95],["2026-07-15",3.97],["2026-07-24",4.14],["2026-08-04",4.04],["2026-08-13",3.97],["2026-08-24",4.04],["2026-09-02",4.16],["2026-09-14",4.37],["2026-09-23",4.49],["2026-10-02",4.46],["2026-10-14",4.53],["2026-10-23",4.44],["2026-11-03",4.4],["2026-11-13",4.65],["2026-11-24",4.59],["2026-12-04",4.67],["2026-12-15",4.67],["2026-12-16",4.69]],"us_3y_yield":[["2023-01-03",4.18],["2023-01-12",3.79],["2023-01-24",3.86],["2023-02-02",3.75],["2023-02-13",4.22],["2023-02-23",4.4],["2023-03-06",4.61],["2023-03-15",3.83],["2023-03-24",3.58],["2023-04-04",3.6],["2023-04-13",3.7],["2023-04-24",3.84],["2023-05-03",3.58],["2023-05-12",3.65],["2023-05-23",3.99],["2023-06-02",4.13],["2023-06-13",4.3],["2023-06-23",4.32],["2023-07-05",4.59],["2023-07-14",4.35],["2023-07-25",4.53],["2023-08-03",4.58],["2023-08-14",4.64],["2023-08-23",4.64],["2023-09-01",4.57],["2023-09-13",4.64],["2023-09-22",4.8],["2023-10-03",4.95],["2023-10-13",4.8],["2023-10-24",4.91],["2023-11-02",4.78],["2023-11-13",4.8],["2023-11-22",4.62],["2023-12-04",4.4],["2023-12-13",4.18],["2023-12-22",4.04],["2024-01-04",4.14],["2024-01-16",4.02],["2024-01-25",4.12],["2024-02-05",4.27],["2024-02-14",4.38],["2024-02-26",4.48],["2024-03-06",4.32],["2024-03-15",4.51],["2024-03-26",4.38],["2024-04-05",4.54],["2024-04-16",4.83],["2024-04-25",4.85],["2024-05-06",4.64],["2024-05-15",4.51],["2024-05-24",4.71],["2024-06-05",4.5],["2024-06-14",4.41],["2024-06-26",4.53],["2024-07-08",4.4],["2024-07-17",4.19],["2024-07-26",4.2],["2024-08-06",3.76],["2024-08-15",3.9],["2024-08-26",3.74],["2024-09-05",3.61],["2024-09-16",3.42],["2024-09-25",3.49],["2024-10-04",3.84],["2024-10-16",3.84],["2024-10-25",4.05],["2024-11-05",4.11],["2024-11-15",4.27],["2024-11-26",4.21],["2024-12-06",4.05],["2024-12-17",4.22],["2024-12-27",4.36],["2025-01-08",4.31],["2025-01-17",4.33],["2025-01-29",4.27],["2025-02-07",4.31],["2025-02-19",4.3],["2025-02-28",3.99],["2025-03-11",3.92],["2025-03-20",3.93],["2025-03-31",3.89],["2025-04-09",3.91],["2025-04-21",3.77],["2025-04-30",3.58],["2025-05-09",3.85],["2025-05-20",3.95],["2025-05-30",3.87],["2025-06-10",3.95],["2025-06-20",3.86],["2025-07-01",3.75],["2025-07-11",3.86],["2025-07-22",3.77],["2025-07-31",3.89],["2025-08-11",3.71],["2025-08-20",3.69],["2025-08-29",3.58],["2025-09-10",3.47],["2025-09-19",3.56],["2025-09-30",3.61],["2025-10-09",3.59],["2025-10-21",3.46],["2025-10-30",3.61],["2025-11-10",3.56],["2025-11-20",3.56],["2025-12-02",3.54],["2025-12-11",3.55],["2025-12-22",3.56],["2026-01-02",3.55],["2026-01-13",3.57],["2026-01-23",3.67],["2026-02-03",3.64],["2026-02-12",3.49],["2026-02-24",3.47],["2026-03-05",3.59],["2026-03-16",3.69],["2026-03-25",3.88],["2026-04-03",3.88],["2026-04-14",3.76],["2026-04-23",3.84],["2026-05-04",3.98],["2026-05-13",4.0],["2026-05-22",4.18],["2026-06-03",4.14],["2026-06-12",4.12],["2026-06-24",4.15],["2026-07-06",4.14],["2026-07-15",4.18],["2026-07-24",4.36],["2026-08-04",4.25],["2026-08-13",4.2],["2026-08-24",4.31],["2026-09-02",4.45],["2026-09-14",4.73],["2026-09-23",4.97],["2026-10-02",4.96],["2026-10-14",4.92],["2026-10-23",4.75],["2026-11-03",4.68],["2026-11-13",4.92],["2026-11-24",4.67],["2026-12-04",4.81],["2026-12-15",4.66],["2026-12-16",4.7]],"us_10y_yield":[["2023-01-03",3.79],["2023-01-12",3.43],["2023-01-24",3.46],["2023-02-02",3.4],["2023-02-13",3.72],["2023-02-23",3.88],["2023-03-06",3.98],["2023-03-15",3.51],["2023-03-24",3.38],["2023-04-04",3.35],["2023-04-13",3.45],["2023-04-24",3.52],["2023-05-03",3.38],["2023-05-12",3.46],["2023-05-23",3.7],["2023-06-02",3.69],["2023-06-13",3.84],["2023-06-23",3.74],["2023-07-05",3.95],["2023-07-14",3.83],["2023-07-25",3.91],["2023-08-03",4.2],["2023-08-14",4.19],["2023-08-23",4.19],["2023-09-01",4.18],["2023-09-13",4.25],["2023-09-22",4.44],["2023-10-03",4.81],["2023-10-13",4.63],["2023-10-24",4.83],["2023-11-02",4.67],["2023-11-13",4.63],["2023-11-22",4.42],["2023-12-04",4.28],["2023-12-13",4.04],["2023-12-22",3.9],["2024-01-04",3.99],["2024-01-16",4.07],["2024-01-25",4.14],["2024-02-05",4.17],["2024-02-14",4.27],["2024-02-26",4.28],["2024-03-06",4.11],["2024-03-15",4.31],["2024-03-26",4.24],["2024-04-05",4.39],["2024-04-16",4.67],["2024-04-25",4.7],["2024-05-06",4.49],["2024-05-15",4.36],["2024-05-24",4.46],["2024-06-05",4.29],["2024-06-14",4.2],["2024-06-26",4.32],["2024-07-08",4.28],["2024-07-17",4.16],["2024-07-26",4.2],["2024-08-06",3.9],["2024-08-15",3.92],["2024-08-26",3.82],["2024-09-05",3.73],["2024-09-16",3.63],["2024-09-25",3.79],["2024-10-04",3.98],["2024-10-16",4.02],["2024-10-25",4.25],["2024-11-05",4.26],["2024-11-15",4.43],["2024-11-26",4.3],["2024-12-06",4.15],["2024-12-17",4.4],["2024-12-27",4.62],["2025-01-08",4.67],["2025-01-17",4.61],["2025-01-29",4.55],["2025-02-07",4.49],["2025-02-19",4.53],["2025-02-28",4.24],["2025-03-11",4.28],["2025-03-20",4.24],["2025-03-31",4.23],["2025-04-09",4.34],["2025-04-21",4.42],["2025-04-30",4.17],["2025-05-09",4.37],["2025-05-20",4.48],["2025-05-30",4.41],["2025-06-10",4.47],["2025-06-20",4.38],["2025-07-01",4.26],["2025-07-11",4.43],["2025-07-22",4.35],["2025-07-31",4.37],["2025-08-11",4.27],["2025-08-20",4.29],["2025-08-29",4.23],["2025-09-10",4.04],["2025-09-19",4.14],["2025-09-30",4.16],["2025-10-09",4.14],["2025-10-21",3.98],["2025-10-30",4.11],["2025-11-10",4.13],["2025-11-20",4.1],["2025-12-02",4.09],["2025-12-11",4.14],["2025-12-22",4.17],["2026-01-02",4.19],["2026-01-13",4.18],["2026-01-23",4.24],["2026-02-03",4.28],["2026-02-12",4.09],["2026-02-24",4.04],["2026-03-05",4.13],["2026-03-16",4.23],["2026-03-25",4.33],["2026-04-03",4.35],["2026-04-14",4.26],["2026-04-23",4.34],["2026-05-04",4.45],["2026-05-13",4.46],["2026-05-22",4.56],["2026-06-03",4.49],["2026-06-12",4.48],["2026-06-24",4.41],["2026-07-06",4.48],["2026-07-15",4.55],["2026-07-24",4.69],["2026-08-04",4.63],["2026-08-13",4.63],["2026-08-24",4.7],["2026-09-02",4.79],["2026-09-14",4.97],["2026-09-23",5.11],["2026-10-02",5.28],["2026-10-14",5.19],["2026-10-23",5.0],["2026-11-03",4.95],["2026-11-13",5.15],["2026-11-24",4.91],["2026-12-04",5.01],["2026-12-15",4.84],["2026-12-18",4.98]],"cn_ncd_aaa_1y":[["2023-01-03",2.41],["2023-01-12",2.515],["2023-01-28",2.56],["2023-02-06",2.625],["2023-02-15",2.63],["2023-02-24",2.72],["2023-03-07",2.735],["2023-03-16",2.705],["2023-03-27",2.6625],["2023-04-06",2.635],["2023-04-17",2.63],["2023-04-25",2.6225],["2023-05-08",2.525],["2023-05-17",2.4575],["2023-05-26",2.42],["2023-06-06",2.345],["2023-06-15",2.295],["2023-06-27",2.38],["2023-07-06",2.275],["2023-07-17",2.3],["2023-07-26",2.315],["2023-08-04",2.265],["2023-08-15",2.225],["2023-08-24",2.2325],["2023-09-04",2.32],["2023-09-13",2.44],["2023-09-22",2.44],["2023-10-09",2.45],["2023-10-18",2.535],["2023-10-27",2.58],["2023-11-07",2.58],["2023-11-16",2.5675],["2023-11-27",2.66],["2023-12-06",2.6675],["2023-12-15",2.6],["2023-12-26",2.53],["2024-01-04",2.46],["2024-01-15",2.45],["2024-01-24",2.415],["2024-02-02",2.35],["2024-02-18",2.31],["2024-02-27",2.25],["2024-03-07",2.2225],["2024-03-18",2.26],["2024-03-27",2.2425],["2024-04-08",2.17],["2024-04-17",2.08],["2024-04-26",2.11],["2024-05-09",2.1],["2024-05-17",2.09],["2024-05-28",2.0925],["2024-06-06",2.04],["2024-06-18",2.0375],["2024-06-27",1.965],["2024-07-08",1.9825],["2024-07-17",1.955],["2024-07-26",1.9025],["2024-08-06",1.855],["2024-08-15",1.93],["2024-08-26",1.97],["2024-09-04",1.9625],["2024-09-13",1.93],["2024-09-25",1.865],["2024-10-10",1.965],["2024-10-18",1.9325],["2024-10-29",1.945],["2024-11-07",1.86],["2024-11-18",1.8688],["2024-11-27",1.8525],["2024-12-06",1.745],["2024-12-17",1.66],["2024-12-26",1.665],["2025-01-07",1.555],["2025-01-16",1.695],["2025-01-26",1.715],["2025-02-11",1.7475],["2025-02-20",1.9383],["2025-03-03",1.98],["2025-03-12",1.98],["2025-03-21",1.93],["2025-04-01",1.89],["2025-04-11",1.735],["2025-04-22",1.7575],["2025-04-30",1.735],["2025-05-14",1.6575],["2025-05-23",1.695],["2025-06-04",1.71],["2025-06-13",1.67],["2025-06-24",1.6413],["2025-07-03",1.6066],["2025-07-14",1.6393],["2025-07-23",1.645],["2025-08-01",1.635],["2025-08-12",1.6375],["2025-08-21",1.665],["2025-09-01",1.655],["2025-09-10",1.675],["2025-09-19",1.675],["2025-09-29",1.685],["2025-10-15",1.665],["2025-10-24",1.675],["2025-11-04",1.635],["2025-11-13",1.6325],["2025-11-24",1.6375],["2025-12-03",1.6475],["2025-12-12",1.66],["2025-12-23",1.6375],["2026-01-04",1.6175],["2026-01-13",1.635],["2026-01-22",1.605],["2026-02-02",1.595],["2026-02-11",1.585],["2026-02-27",1.5775],["2026-03-09",1.5575],["2026-03-18",1.53],["2026-03-27",1.525],["2026-04-08",1.475],["2026-04-17",1.47],["2026-04-28",1.45],["2026-05-11",1.44],["2026-05-20",1.44],["2026-05-29",1.43],["2026-06-09",1.455],["2026-06-18",1.47],["2026-06-30",1.4625],["2026-07-09",1.4625],["2026-07-20",1.47],["2026-07-29",1.48],["2026-08-07",1.478],["2026-08-18",1.4755],["2026-08-27",1.4875],["2026-09-07",1.48],["2026-09-16",1.4875],["2026-09-24",1.4825],["2026-10-12",1.45],["2026-10-21",1.405],["2026-10-30",1.43],["2026-11-10",1.4025],["2026-11-19",1.4075],["2026-11-30",1.4],["2026-12-09",1.3775],["2026-12-18",1.3875]],"cn_mtn_aaa_3y":[["2023-01-03",3.1368],["2023-01-12",3.1535],["2023-01-28",3.2096],["2023-02-06",3.2188],["2023-02-15",3.1131],["2023-02-24",3.165],["2023-03-07",3.1818],["2023-03-16",3.121],["2023-03-27",3.1045],["2023-04-06",3.0683],["2023-04-17",3.0408],["2023-04-25",3.0073],["2023-05-08",2.9286],["2023-05-17",2.9081],["2023-05-26",2.8956],["2023-06-06",2.821],["2023-06-15",2.7388],["2023-06-27",2.8137],["2023-07-06",2.7207],["2023-07-17",2.7085],["2023-07-26",2.7478],["2023-08-04",2.74],["2023-08-15",2.6663],["2023-08-24",2.6429],["2023-09-04",2.7611],["2023-09-13",2.8765],["2023-09-22",2.8405],["2023-10-09",2.8654],["2023-10-18",2.9233],["2023-10-27",2.9392],["2023-11-07",2.8762],["2023-11-16",2.8665],["2023-11-27",2.9357],["2023-12-06",2.9757],["2023-12-15",2.9019],["2023-12-26",2.7861],["2024-01-04",2.7377],["2024-01-15",2.7109],["2024-01-24",2.6681],["2024-02-02",2.5868],["2024-02-18",2.5787],["2024-02-27",2.4944],["2024-03-07",2.4546],["2024-03-18",2.55],["2024-03-27",2.531],["2024-04-08",2.4459],["2024-04-17",2.3006],["2024-04-26",2.3502],["2024-05-09",2.3128],["2024-05-17",2.3159],["2024-05-28",2.2637],["2024-06-06",2.1899],["2024-06-18",2.1774],["2024-06-27",2.147],["2024-07-08",2.1601],["2024-07-17",2.1042],["2024-07-26",2.0207],["2024-08-06",1.9956],["2024-08-15",2.0578],["2024-08-26",2.1289],["2024-09-04",2.0816],["2024-09-13",2.076],["2024-09-25",2.0601],["2024-10-10",2.422],["2024-10-18",2.1523],["2024-10-29",2.2866],["2024-11-07",2.1728],["2024-11-18",2.1443],["2024-11-27",2.0831],["2024-12-06",1.9444],["2024-12-17",1.8233],["2024-12-26",1.8254],["2025-01-07",1.6962],["2025-01-16",1.8366],["2025-01-26",1.8612],["2025-02-11",1.8455],["2025-02-20",1.9438],["2025-03-03",2.0651],["2025-03-12",2.1611],["2025-03-21",2.0262],["2025-04-01",2.0181],["2025-04-11",1.8863],["2025-04-22",1.9054],["2025-04-30",1.9111],["2025-05-14",1.8381],["2025-05-23",1.8204],["2025-06-04",1.8472],["2025-06-13",1.8312],["2025-06-24",1.8046],["2025-07-03",1.7908],["2025-07-14",1.8231],["2025-07-23",1.8347],["2025-08-01",1.8554],["2025-08-12",1.8362],["2025-08-21",1.9313],["2025-09-01",1.9244],["2025-09-10",1.9471],["2025-09-19",1.9623],["2025-09-29",2.0373],["2025-10-15",1.9775],["2025-10-24",1.9256],["2025-11-04",1.8749],["2025-11-13",1.8793],["2025-11-24",1.8603],["2025-12-03",1.9216],["2025-12-12",1.9185],["2025-12-23",1.878],["2026-01-04",1.8932],["2026-01-13",1.8894],["2026-01-22",1.8523],["2026-02-02",1.8464],["2026-02-11",1.8125],["2026-02-27",1.8163],["2026-03-09",1.8058],["2026-03-18",1.7973],["2026-03-27",1.7714],["2026-04-08",1.7186],["2026-04-17",1.7196],["2026-04-28",1.7202],["2026-05-11",1.7246],["2026-05-20",1.6785],["2026-05-29",1.6315],["2026-06-09",1.6462],["2026-06-18",1.6655],["2026-06-30",1.6203],["2026-07-09",1.6454],["2026-07-20",1.6543],["2026-07-29",1.681],["2026-08-07",1.675],["2026-08-18",1.6556],["2026-08-27",1.6738],["2026-09-07",1.6537],["2026-09-16",1.6504],["2026-09-24",1.6284],["2026-10-12",1.6148],["2026-10-21",1.5641],["2026-10-30",1.609],["2026-11-10",1.5828],["2026-11-19",1.649],["2026-11-30",1.7054],["2026-12-09",1.6142],["2026-12-18",1.6689]],"cn_fx_reserve":[["2023-01-01",31844.62],["2023-02-01",31331.53],["2023-03-01",31838.72],["2023-04-01",32047.66],["2023-05-01",31765.08],["2023-06-01",31929.98],["2023-07-01",32042.7],["2023-08-01",31600.98],["2023-09-01",31150.7],["2023-10-01",31012.24],["2023-11-01",31718.07],["2023-12-01",32379.77],["2024-01-01",32193.2],["2024-02-01",32258.17],["2024-03-01",32456.57],["2024-04-01",32008.31],["2024-05-01",32320.39],["2024-06-01",32223.58],["2024-07-01",32563.72],["2024-08-01",32882.15],["2024-09-01",33163.67],["2024-10-01",32610.5],["2024-11-01",32658.6],["2024-12-01",32023.57],["2025-01-01",32090.36],["2025-02-01",32272.24],["2025-03-01",32406.65],["2025-04-01",32816.62],["2025-05-01",32852.55],["2025-06-01",33174.22],["2025-07-01",32922.35],["2025-08-01",33221.54],["2025-09-01",33386.58],["2025-10-01",33433.43],["2025-11-01",33463.72],["2025-12-01",33578.69],["2026-01-01",33990.78],["2026-02-01",34278.07],["2026-03-01",33421.23],["2026-04-01",34105.47],["2026-05-01",34422.38],["2026-06-01",34162.62],["2026-07-01",34187.76],["2026-08-01",34383.25],["2026-09-01",34002.51],["2026-10-01",34051.78],["2026-11-01",33841.31]],"cn_trade_balance":[["2023-01-01",918.6183],["2023-02-01",120.1985],["2023-03-01",770.734],["2023-04-01",850.479],["2023-05-01",651.5183],["2023-06-01",695.5813],["2023-07-01",793.9626],["2023-08-01",672.189],["2023-09-01",751.1956],["2023-10-01",558.6212],["2023-11-01",690.6515],["2023-12-01",747.2743],["2024-01-01",836.947],["2024-02-01",409.8374],["2024-03-01",585.7771],["2024-04-01",718.7903],["2024-05-01",813.962],["2024-06-01",990.3732],["2024-07-01",854.7925],["2024-08-01",915.5265],["2024-09-01",817.571],["2024-10-01",957.1691],["2024-11-01",973.2602],["2024-12-01",1051.7597],["2025-01-01",1378.9756],["2025-02-01",311.8352],["2025-03-01",1018.9418],["2025-04-01",958.6087],["2025-05-01",1026.6558],["2025-06-01",1137.7166],["2025-07-01",973.7298],["2025-08-01",1010.0582],["2025-09-01",887.226],["2025-10-01",879.9825],["2025-11-01",1098.5751],["2025-12-01",1135.9763],["2026-01-01",1197.0716],["2026-02-01",891.1906],["2026-03-01",497.6124],["2026-04-01",846.6557],["2026-05-01",1048.0506],["2026-06-01",1254.7154],["2026-07-01",1121.5211],["2026-08-01",1185.5159],["2026-09-01",1330.9071],["2026-10-01",1050.5872],["2026-11-01",1175.2239]]}};
+
+    const state = {
+      meta: structuredClone(BASELINE_SNAPSHOT.meta || {}),
+      series: structuredClone(BASELINE_SNAPSHOT.series || {}),
+      generatedAt: BASELINE_SNAPSHOT.generated_at || "",
+      sourceMode: "内置实盘快照",
+      customCsvPoints: [],
+      ledger: [
+        { id: 1, dir: "debt", name: "境外美元银团贷款（已办发改委56号令）", ccy: "USD", amtOrig: 2.00, tenor: "long" },
+        { id: 2, dir: "debt", name: "香港离岸人民币同业拆入 / 直贷", ccy: "CNY", amtOrig: 15.00, tenor: "short" },
+        { id: 3, dir: "debt", name: "境外欧元流动资金贷款（≤1年外管登记）", ccy: "EUR", amtOrig: 0.80, tenor: "short" },
+        { id: 4, dir: "loan", name: "向境外控股子公司人民币股东放款（63号文）", ccy: "CNY", amtOrig: 8.00, tenor: "long" },
+        { id: 5, dir: "loan", name: "向东南亚子公司外币放款（占1.5x额度）", ccy: "USD", amtOrig: 0.60, tenor: "long" }
+      ],
+      nextRowId: 6
+    };
+
+    function decodeCompactSeries(raw) {
+      if (!raw || typeof raw !== "object") return [];
+      if (Array.isArray(raw.points)) return raw.points;
+      if (raw.start_date && Array.isArray(raw.deltas) && Array.isArray(raw.values)) {
+        const s = String(raw.start_date);
+        let curMs = Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
+        const n = Math.min(raw.deltas.length, raw.values.length);
+        const out = new Array(n);
+        for (let i = 0; i < n; i++) {
+          curMs += Number(raw.deltas[i]) * 86400000;
+          out[i] = [new Date(curMs).toISOString().slice(0, 10), Number(raw.values[i])];
+        }
+        return out;
+      }
+      return [];
+    }
+
+    function valOf(id, fallback = 0) {
+      const v = state.meta[id]?.latest_value;
+      return Number.isFinite(Number(v)) ? Number(v) : fallback;
+    }
+
+    function fmtYi(yi) {
+      const v = Number(yi) || 0;
+      if (Math.abs(v) >= 1) {
+        return v.toFixed(2) + " 亿元";
+      }
+      return v.toFixed(4) + " 亿元 (" + (v * 10000).toFixed(0) + " 万)";
+    }
+
+    function fmtPct(p, digits = 1) {
+      return (Number(p) || 0).toFixed(digits) + "%";
+    }
+
+    /* Auto-upgrade from same-origin ./data/ when hosted alongside MacroView Next */
+    async function tryLiveUpgrade() {
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncStatusText");
+      if (location.protocol !== "http:" && location.protocol !== "https:") {
+        dot.className = "dot";
+        txt.textContent = `实盘快照就绪 · ${(state.generatedAt || "").slice(0, 10)}`;
+        return;
+      }
+
+      try {
+        const res = await fetch("./data/manifest_lite.json", { cache: "no-cache" });
+        if (res.ok) {
+          const mlite = await res.json();
+          if (Array.isArray(mlite.columns) && Array.isArray(mlite.rows)) {
+            const cols = mlite.columns;
+            const idxId = cols.indexOf("id");
+            const idxVal = cols.indexOf("latest_value");
+            const idxDate = cols.indexOf("latest_date");
+            const idxChg = cols.indexOf("chg");
+            const idxP5 = cols.indexOf("percentile_5y");
+            for (const r of mlite.rows) {
+              const id = r[idxId];
+              if (state.meta[id]) {
+                if (r[idxVal] != null) state.meta[id].latest_value = Number(r[idxVal]);
+                if (r[idxDate]) state.meta[id].latest_date = String(r[idxDate]);
+                if (idxChg >= 0 && r[idxChg] != null) state.meta[id].chg = Number(r[idxChg]);
+                if (idxP5 >= 0 && r[idxP5] != null) state.meta[id].percentile_5y = Number(r[idxP5]);
+              }
+            }
+            state.generatedAt = mlite.generated_at || state.generatedAt;
+            state.sourceMode = "同源实盘 ./data 直连";
+            dot.className = "dot";
+            txt.textContent = `${state.sourceMode} · ${(state.generatedAt || "").slice(0, 10)}`;
+
+            const plotIds = ["us_sofr", "cn_cnh_hibor_1y", "cn_lpr_1y", "cn_mtn_aaa_3y", "us_usdcny", "fx_usdmyr", "eu_eurcny", "fx_usdsgd"];
+            await Promise.all(plotIds.map(async (pid) => {
+              try {
+                const sr = await fetch(`./data/series/${pid}.json`);
+                if (!sr.ok) return;
+                const pts = decodeCompactSeries(await sr.json()).filter((p) => p[0] >= "2023-01-01");
+                if (pts.length > 10) state.series[pid] = pts;
+              } catch (_) {}
+            }));
+
+            syncInputsFromLiveMeta();
+            renderAll();
+            return;
+          }
+        }
+      } catch (_) {}
+
+      dot.className = "dot";
+      txt.textContent = `内置实盘快照 · ${(state.generatedAt || "").slice(0, 10)}`;
+    }
+
+    function syncInputsFromLiveMeta() {
+      const spotUsd = valOf("us_usdcny", 6.6643);
+      const spotEur = valOf("eu_eurcny", 7.2049);
+      document.getElementById("qSpotUsd").value = spotUsd.toFixed(4);
+      document.getElementById("qSpotEur").value = spotEur.toFixed(4);
+
+      const rCny = valOf("cn_ncd_aaa_1y", 1.38) / 100;
+      const rUsd = valOf("us_sofr", 3.93) / 100;
+      const theoPips = Math.round(spotUsd * ((1 + rCny) / (1 + rUsd) - 1) * 10000);
+      document.getElementById("pUsdSwapPips").value = theoPips;
+
+      const mtn3y = valOf("cn_mtn_aaa_3y", 1.6221);
+      document.getElementById("pOnshoreBase").value = (mtn3y + 0.18).toFixed(2);
+    }
+
+    /* 01. Render Top 8 KPI Cards (2 rows x 4 cols, strictly aligned footers) */
+    function renderOverviewCards() {
+      const spotUsd = valOf("us_usdcny", 6.6643);
+      const spotMyr = valOf("fx_usdmyr", 4.12);
+      const cnyMyr = spotMyr / spotUsd;
+      const spotEur = valOf("eu_eurcny", 7.2049);
+      const sofr = valOf("us_sofr", 3.93);
+      const cnh1y = valOf("cn_cnh_hibor_1y", 1.843);
+      const shibor1y = valOf("cn_shibor_1y", 1.427);
+      const lpr1y = valOf("cn_lpr_1y", 3.00);
+      const mtn3y = valOf("cn_mtn_aaa_3y", 1.6221);
+      const ncd1y = valOf("cn_ncd_aaa_1y", 1.38);
+      const fxRes = valOf("cn_fx_reserve", 34051.78);
+
+      const theoPips = Math.round(spotUsd * ((1 + ncd1y / 100) / (1 + sofr / 100) - 1) * 10000);
+      const cipAnnualPct = ((theoPips / 10000) / spotUsd) * 100;
+
+      const cards = [
+        {
+          label: "美元兑人民币即期 USD/CNY",
+          code: "us_usdcny",
+          val: spotUsd.toFixed(4),
+          sub: `5年分位 ${fmtPct(state.meta.us_usdcny?.percentile_5y ?? 9.8)} · EUR/CNY ${spotEur.toFixed(4)}`,
+          footL: `更新 ${state.meta.us_usdcny?.latest_date || "—"}`,
+          footR: "FRED / CFETS"
+        },
+        {
+          label: "东南亚及港币锚 USD/MYR · CNY/MYR",
+          code: "fx_usdmyr",
+          val: `${spotMyr.toFixed(4)}`,
+          sub: `折算 1 CNY ≈ ${cnyMyr.toFixed(4)} MYR · USD/HKD ${valOf("fx_usdhkd", 7.8422).toFixed(4)}`,
+          footL: `5年分位 ${fmtPct(state.meta.fx_usdmyr?.percentile_5y ?? 19.2)}`,
+          footR: "Fed H.10 / BNM"
+        },
+        {
+          label: "美元基准利率 SOFR (隔夜)",
+          code: "us_sofr",
+          val: `${sofr.toFixed(2)}%`,
+          sub: `美债 1Y ${valOf("us_1y_yield", 4.71).toFixed(2)}% · 欧元 €STR ${valOf("eu_ecb_estr", 2.44).toFixed(2)}%`,
+          footL: `更新 ${state.meta.us_sofr?.latest_date || "—"}`,
+          footR: "纽约联储 NYFed"
+        },
+        {
+          label: "离岸人民币 CNH HIBOR (1Y / 3M)",
+          code: "cn_cnh_hibor_1y",
+          val: `${cnh1y.toFixed(2)}%`,
+          sub: `3M ${valOf("cn_cnh_hibor_3m", 1.69).toFixed(2)}% · 离在岸1Y差 ${(cnh1y - shibor1y >= 0 ? "+" : "") + ((cnh1y - shibor1y) * 100).toFixed(0)} BP`,
+          footL: `更新 ${state.meta.cn_cnh_hibor_1y?.latest_date || "—"}`,
+          footR: "香港 TMA"
+        },
+        {
+          label: "境内信贷与债券锚 (1Y LPR / 3Y AAA中票)",
+          code: "cn_mtn_aaa_3y",
+          val: `${lpr1y.toFixed(2)}% / ${mtn3y.toFixed(2)}%`,
+          sub: `1Y AAA存单 ${ncd1y.toFixed(2)}% · FDR007 ${valOf("cn_fdr007", 1.28).toFixed(2)}%`,
+          footL: `中债更新 ${state.meta.cn_mtn_aaa_3y?.latest_date || "—"}`,
+          footR: "CFETS / 中债"
+        },
+        {
+          label: "中美利差 (1Y 国债 / 10Y 国债)",
+          code: "cn_cgb_1y - us_1y",
+          val: `${((valOf("cn_cgb_1y", 1.16) - valOf("us_1y_yield", 4.71)) * 100).toFixed(0)} BP`,
+          sub: `10Y利差 ${((valOf("cn_10y_yield", 1.558) - valOf("us_10y_yield", 5.01)) * 100).toFixed(0)} BP（深度倒挂）`,
+          footL: `CN10Y ${valOf("cn_10y_yield", 1.56).toFixed(2)}% vs US10Y ${valOf("us_10y_yield", 5.01).toFixed(2)}%`,
+          footR: "中债 / 美财政部"
+        },
+        {
+          label: "CIP 1Y 理论远期掉期点 (USD/CNY)",
+          code: "CIP_1Y_SWAP",
+          val: `${theoPips} Pips`,
+          sub: `隐含锁汇年化冲抵 ${cipAnnualPct.toFixed(2)}% · 准备金率 0%`,
+          footL: "近结远购负掉期点冲抵美元息",
+          footR: "利率平价推导"
+        },
+        {
+          label: "中国官方外汇储备与当月贸差",
+          code: "cn_fx_reserve",
+          val: `${fxRes.toFixed(0)} 亿美元`,
+          sub: `当月贸易顺差 ${valOf("cn_trade_balance", 1052.77).toFixed(1)} 亿美元 (5Y分位 ${fmtPct(state.meta.cn_fx_reserve?.percentile_5y ?? 90.0)})`,
+          footL: `统计期 ${state.meta.cn_fx_reserve?.latest_date || "—"}`,
+          footR: "外汇局 / 海关"
+        }
+      ];
+
+      document.getElementById("overviewTimestamp").textContent =
+        `最新数据同步批次：${(state.generatedAt || "").replace("T", " ").replace("Z", " UTC")}`;
+
+      document.getElementById("kpiTopGrid").innerHTML = cards.map((c) => `
+        <article class="kpi-card">
+          <div>
+            <div class="kpi-top">
+              <span class="kpi-label">${c.label}</span>
+              <span class="kpi-code">${c.code}</span>
+            </div>
+            <div class="kpi-val" style="margin-top:6px">${c.val}</div>
+            <div class="kpi-sub">${c.sub}</div>
+          </div>
+          <div class="kpi-foot">
+            <span>${c.footL}</span>
+            <span class="mono">${c.footR}</span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    /* 02. Render Macro-Prudential Quota Water-Level & Detail Ledger */
+    function getRateForCcy(ccy) {
+      if (ccy === "USD") return Number(document.getElementById("qSpotUsd").value) || 6.6643;
+      if (ccy === "EUR") return Number(document.getElementById("qSpotEur").value) || 7.2049;
+      return 1.0;
+    }
+
+    function computeQuotaModel() {
+      const entity = document.getElementById("qEntityType").value;
+      const capYi = Math.max(0.01, Number(document.getElementById("qCapitalYi").value) || 100);
+
+      const leverageMap = { nonbank: 1.0, corp: 2.0, bank: 0.8, ft_upgrade: null };
+      const macroParam = 1.75; // 2025-01-13 PBOC/SAFE parameter
+      const loanParam = 0.60;  // YinFa [2026] No.63 parameter
+
+      const lev = leverageMap[entity];
+      const isFt = entity === "ft_upgrade";
+      const debtCapYi = isFt ? null : capYi * lev * macroParam;
+      const loanCapYi = isFt ? null : capYi * loanParam;
+
+      let debtUsedYi = 0;
+      let loanUsedYi = 0;
+      let debtRawYi = 0;
+      let loanRawYi = 0;
+
+      const enriched = state.ledger.map((row) => {
+        const fx = getRateForCcy(row.ccy);
+        const cnyPrincipal = (Number(row.amtOrig) || 0) * fx;
+        const isForeign = row.ccy !== "CNY";
+        let factor = 1.0;
+        if (row.dir === "debt") {
+          const tenorFactor = row.tenor === "short" ? 1.5 : 1.0;
+          const fxFactor = isForeign ? 0.5 : 0.0;
+          factor = tenorFactor + fxFactor;
+          const weighted = cnyPrincipal * factor;
+          debtUsedYi += weighted;
+          debtRawYi += cnyPrincipal;
+          return { ...row, fx, cnyPrincipal, factor, weighted };
+        } else {
+          factor = isForeign ? 1.5 : 1.0;
+          const weighted = cnyPrincipal * factor;
+          loanUsedYi += weighted;
+          loanRawYi += cnyPrincipal;
+          return { ...row, fx, cnyPrincipal, factor, weighted };
+        }
+      });
+
+      return {
+        entity, capYi, lev, macroParam, loanParam, isFt,
+        debtCapYi, loanCapYi, debtUsedYi, loanUsedYi, debtRawYi, loanRawYi,
+        rows: enriched
+      };
+    }
+
+    function renderQuotaSection() {
+      const m = computeQuotaModel();
+      const host = document.getElementById("quotaCardsHost");
+
+      const renderMeterCard = (title, docRef, cap, used, rawSum) => {
+        if (m.isFt) {
+          return `
+            <div class="quota-card">
+              <div>
+                <div class="kpi-top">
+                  <span class="kpi-label">${title}</span>
+                  <span class="pill">上海 FT 升级户一线豁免对照</span>
+                </div>
+                <div class="kpi-val" style="margin-top:6px">不受全口径额度限制</div>
+                <div class="kpi-sub">当前本金合计 ${fmtYi(rawSum)}（若按一般非银 1.75/0.6 折算加权占用为 ${fmtYi(used)}）</div>
+              </div>
+              <div class="kpi-foot">
+                <span>依据：上海自贸区 FT 功能升级实施办法（2025-12-05）</span>
+                <span class="mono">一线凭指令划转</span>
+              </div>
+            </div>
+          `;
+        }
+        const pctUsed = cap > 0 ? (used / cap) * 100 : 0;
+        const remain = cap - used;
+        const pctRemain = 100 - pctUsed;
+        const barCls = pctUsed > 100 ? "err" : pctUsed >= 80 ? "warn" : "";
+        const statusTxt = pctUsed > 100 ? "超限阻断 (>100%)" : pctUsed >= 80 ? "临近预警 (≥80%)" : "安全水位 (<80%)";
+        return `
+          <div class="quota-card">
+            <div>
+              <div class="kpi-top">
+                <span class="kpi-label">${title}</span>
+                <span class="pill">${statusTxt}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px;flex-wrap:wrap">
+                <div class="kpi-val">剩余 ${fmtYi(remain)} <span style="font-size:14px;color:var(--brand)">(${fmtPct(pctRemain)})</span></div>
+                <div class="mono" style="font-size:12px;color:var(--text-2)">上限 ${fmtYi(cap)} (100.0%)</div>
+              </div>
+              <div style="margin:9px 0 5px">
+                <div class="meter-track">
+                  <div class="meter-fill ${barCls}" style="width:${Math.min(100, Math.max(0, pctUsed)).toFixed(1)}%"></div>
+                  <div class="meter-thresh" title="80% 内部预警线"></div>
+                </div>
+              </div>
+              <div class="kpi-sub">已用风险加权余额：<strong>${fmtYi(used)}（占上限 ${fmtPct(pctUsed)}）</strong> · 原币折算本金合计 ${fmtYi(rawSum)}</div>
+            </div>
+            <div class="kpi-foot">
+              <span>${docRef}</span>
+              <span class="mono">80% 红线 = ${fmtYi(cap * 0.8)}</span>
+            </div>
+          </div>
+        `;
+      };
+
+      host.innerHTML =
+        renderMeterCard(
+          "全口径跨境融资（外债）额度水位",
+          `公式：基数 ${m.capYi.toFixed(2)} 亿 × 杠杆率 ${m.lev ?? "—"} × 参数 1.75`,
+          m.debtCapYi,
+          m.debtUsedYi,
+          m.debtRawYi
+        ) +
+        renderMeterCard(
+          "境内主体境外放款（债权）额度水位",
+          `公式：所有者权益 ${m.capYi.toFixed(2)} 亿 × 银发〔2026〕63号参数 0.60`,
+          m.loanCapYi,
+          m.loanUsedYi,
+          m.loanRawYi
+        );
+
+      const tbody = document.getElementById("quotaLedgerBody");
+      tbody.innerHTML = m.rows.map((r) => {
+        const capRef = r.dir === "debt" ? m.debtCapYi : m.loanCapYi;
+        const usedRef = r.dir === "debt" ? m.debtUsedYi : m.loanUsedYi;
+        const pctOfCap = capRef ? fmtPct((r.weighted / capRef) * 100) : "豁免";
+        const pctOfUsed = usedRef > 0 ? fmtPct((r.weighted / usedRef) * 100) : "0.0%";
+        return `
+          <tr data-rowid="${r.id}">
+            <td class="left">${r.dir === "debt" ? "借入外债" : "境外放款"}</td>
+            <td class="left"><input type="text" class="input" style="height:25px;min-width:210px" data-edit="name" value="${r.name}" /></td>
+            <td>
+              <select class="select" style="height:25px;width:74px" data-edit="ccy">
+                <option value="CNY" ${r.ccy === "CNY" ? "selected" : ""}>CNY</option>
+                <option value="USD" ${r.ccy === "USD" ? "selected" : ""}>USD</option>
+                <option value="EUR" ${r.ccy === "EUR" ? "selected" : ""}>EUR</option>
+              </select>
+            </td>
+            <td class="num"><input type="number" step="0.1" min="0" class="input num" style="height:25px;width:82px;text-align:right" data-edit="amtOrig" value="${r.amtOrig}" /></td>
+            <td class="num">${fmtYi(r.cnyPrincipal)}</td>
+            <td>
+              <select class="select" style="height:25px;width:104px" data-edit="tenor" ${r.dir === "loan" ? "disabled" : ""}>
+                <option value="long" ${r.tenor === "long" ? "selected" : ""}>&gt;1年中长期</option>
+                <option value="short" ${r.tenor === "short" ? "selected" : ""}>≤1年短期</option>
+              </select>
+            </td>
+            <td class="num">${r.factor.toFixed(2)}x</td>
+            <td class="num"><strong>${fmtYi(r.weighted)}</strong></td>
+            <td class="num">${pctOfCap}</td>
+            <td class="num">${pctOfUsed}</td>
+            <td><button type="button" class="btn" style="padding:1px 7px;font-size:11px" data-del="${r.id}">删</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      const debtCapPct = m.debtCapYi ? fmtPct((m.debtUsedYi / m.debtCapYi) * 100) : "豁免";
+      const loanCapPct = m.loanCapYi ? fmtPct((m.loanUsedYi / m.loanCapYi) * 100) : "豁免";
+      document.getElementById("quotaLedgerFoot").innerHTML = `
+        <tr>
+          <td class="left" colspan="4">汇总：外债本金 ${fmtYi(m.debtRawYi)} ｜ 境外放款本金 ${fmtYi(m.loanRawYi)}</td>
+          <td class="num">${fmtYi(m.debtRawYi + m.loanRawYi)}</td>
+          <td colspan="2">加权占用合计</td>
+          <td class="num">外债 ${fmtYi(m.debtUsedYi)} / 放款 ${fmtYi(m.loanUsedYi)}</td>
+          <td class="num">外债 ${debtCapPct} / 放款 ${loanCapPct}</td>
+          <td class="num">100.0%</td>
+          <td>—</td>
+        </tr>
+      `;
+    }
+
+    /* 03. Render 5-Channel All-in Funding Cost Comparison & Stacked Horizontal Bar */
+    function computePricingSchemes() {
+      const notionalYi = Math.max(0.1, Number(document.getElementById("pNotionalYi").value) || 10);
+      const tenorY = Math.max(0.25, Number(document.getElementById("pTenorYears").value) || 1);
+      const onshoreRate = Number(document.getElementById("pOnshoreBase").value) || 1.80;
+      const cnhSpread = (Number(document.getElementById("pCnhSpreadBp").value) || 65) / 100;
+      const usdSpread = (Number(document.getElementById("pUsdSpreadBp").value) || 95) / 100;
+      const usdPips = Number(document.getElementById("pUsdSwapPips").value) || -1635;
+      const sblcFee = Number(document.getElementById("pSblcFeePct").value) || 0.40;
+      const whtRate = Math.min(0.25, Math.max(0, (Number(document.getElementById("pWhtPct").value) || 10) / 100));
+
+      const spotUsd = Number(document.getElementById("qSpotUsd").value) || valOf("us_usdcny", 6.6643);
+      const spotEur = Number(document.getElementById("qSpotEur").value) || valOf("eu_eurcny", 7.2049);
+      const sofr = valOf("us_sofr", 3.93);
+      const cnhBase = valOf("cn_cnh_hibor_1y", 1.843);
+      const estr = valOf("eu_ecb_estr", 2.444);
+
+      const usdSwapAnnual = ((usdPips / 10000) / spotUsd / tenorY) * 100;
+      const ncd1y = valOf("cn_ncd_aaa_1y", 1.38);
+      const eurSwapAnnual = (((1 + ncd1y / 100) / (1 + estr / 100)) - 1) * 100;
+
+      const grossUpTax = (couponPct, t) => (t > 0 ? couponPct * (1 / (1 - t) - 1) : 0);
+      const isShort = tenorY <= 1.0;
+
+      const schemes = [
+        {
+          key: "onshore",
+          name: "境内金融债续发 / AAA 中票基准",
+          base: onshoreRate,
+          spread: 0.12,
+          swap: 0.0,
+          fee: 0.0,
+          tax: 0.0,
+          quotaFactor: 0.0
+        },
+        {
+          key: "ftz_bond",
+          name: "上海自贸区离岸债 (中债230号口径)",
+          base: cnhBase,
+          spread: Math.max(0.25, cnhSpread - 0.15),
+          swap: 0.0,
+          fee: 0.15,
+          tax: 0.0,
+          quotaFactor: isShort ? 1.5 : 1.0
+        },
+        {
+          key: "cnh_loan",
+          name: "香港离岸人民币直贷 / 点心银团",
+          base: cnhBase,
+          spread: cnhSpread,
+          swap: 0.0,
+          fee: 0.10,
+          tax: grossUpTax(cnhBase + cnhSpread, whtRate),
+          quotaFactor: isShort ? 1.5 : 1.0
+        },
+        {
+          key: "usd_hedged",
+          name: "美元外债 + 掉期全额锁汇 (0%准备金)",
+          base: sofr,
+          spread: usdSpread,
+          swap: usdSwapAnnual,
+          fee: 0.10,
+          tax: grossUpTax(sofr + usdSpread, whtRate),
+          quotaFactor: isShort ? 2.0 : 1.5
+        },
+        {
+          key: "eur_sblc",
+          name: "欧元内保外贷 + SBLC保函 + 掉期锁汇",
+          base: estr,
+          spread: 0.75,
+          swap: eurSwapAnnual,
+          fee: sblcFee,
+          tax: grossUpTax(estr + 0.75, whtRate),
+          quotaFactor: isShort ? 2.0 : 1.5
+        }
+      ].map((s) => {
+        const allInPct = s.base + s.spread + s.swap + s.fee + s.tax;
+        const totalCostYi = notionalYi * (allInPct / 100) * tenorY;
+        const quotaYi = notionalYi * s.quotaFactor;
+        return { ...s, allInPct, totalCostYi, quotaYi };
+      });
+
+      const onshoreAnchor = schemes[0];
+      const sumAllCosts = schemes.reduce((a, b) => a + Math.max(0, b.totalCostYi), 0) || 1;
+      const sorted = [...schemes].sort((a, b) => a.allInPct - b.allInPct);
+      return { notionalYi, tenorY, onshoreAnchor, sumAllCosts, sorted, spotUsd, spotEur };
+    }
+
+    function renderPricingSection() {
+      const m = computePricingSchemes();
+      const anchorCost = m.onshoreAnchor.totalCostYi;
+      const anchorRate = m.onshoreAnchor.allInPct;
+
+      const tbody = document.getElementById("pricingTableBody");
+      tbody.innerHTML = m.sorted.map((s, idx) => {
+        const diffRateBp = (s.allInPct - anchorRate) * 100;
+        const saveYi = anchorCost - s.totalCostYi;
+        const savePct = anchorCost > 0 ? (saveYi / anchorCost) * 100 : 0;
+        const costSharePct = (Math.max(0, s.totalCostYi) / m.sumAllCosts) * 100;
+        const saveText = s.key === "onshore"
+          ? "对标基准锚 (0 BP)"
+          : saveYi >= 0
+            ? `节支 ${fmtYi(saveYi)} (-${Math.abs(diffRateBp).toFixed(0)}BP / -${fmtPct(Math.abs(savePct))})`
+            : `多支 ${fmtYi(Math.abs(saveYi))} (+${Math.abs(diffRateBp).toFixed(0)}BP / +${fmtPct(Math.abs(savePct))})`;
+        const quotaText = s.quotaFactor === 0
+          ? "0.00 亿元 (0.0% 境内不占外债)"
+          : `${fmtYi(s.quotaYi)} (${s.quotaFactor.toFixed(1)}x 本金)`;
+
+        return `
+          <tr>
+            <td class="left"><strong>#${idx + 1} ${s.name}</strong></td>
+            <td class="num">${s.base.toFixed(2)}%</td>
+            <td class="num">+${(s.spread + s.fee).toFixed(2)}%</td>
+            <td class="num">${(s.swap >= 0 ? "+" : "") + s.swap.toFixed(2)}%</td>
+            <td class="num">+${s.tax.toFixed(2)}%</td>
+            <td class="num"><strong>${s.allInPct.toFixed(2)}%</strong></td>
+            <td class="num">${fmtYi(s.totalCostYi)} (池占比 ${fmtPct(costSharePct)})</td>
+            <td class="num">${saveText}</td>
+            <td class="num">${quotaText}</td>
+          </tr>
+        `;
+      }).join("");
+
+      drawPricingBarChart(m.sorted);
+    }
+
+    function setupHiDpiCanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(280, Math.floor(rect.width));
+      const h = Math.max(160, Math.floor(rect.height));
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawPricingBarChart(sortedSchemes) {
+      const canvas = document.getElementById("pricingBarCanvas");
+      if (!canvas) return;
+      const { ctx, w, h } = setupHiDpiCanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = Math.min(228, Math.floor(w * 0.36));
+      const padR = 76;
+      const padT = 14;
+      const padB = 24;
+      const plotW = Math.max(80, w - padL - padR);
+      const plotH = h - padT - padB;
+
+      const maxRate = Math.max(5.0, ...sortedSchemes.map((s) => Math.max(s.allInPct, s.base + s.spread + s.fee + s.tax) + 0.5));
+      const xOf = (pct) => padL + (Math.max(0, pct) / maxRate) * plotW;
+
+      ctx.strokeStyle = "#e5e3dc";
+      ctx.lineWidth = 1;
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#616670";
+      for (let g = 0; g <= Math.floor(maxRate); g += 1) {
+        const gx = xOf(g);
+        ctx.beginPath();
+        ctx.moveTo(gx, padT);
+        ctx.lineTo(gx, h - padB);
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillText(g.toFixed(1) + "%", gx, h - 7);
+      }
+
+      const rowH = plotH / sortedSchemes.length;
+      sortedSchemes.forEach((s, i) => {
+        const cy = padT + i * rowH + rowH * 0.5;
+        const barH = Math.min(18, rowH * 0.54);
+        const by = cy - barH / 2;
+
+        ctx.fillStyle = "#141619";
+        ctx.font = i === 0 ? "600 11.5px -apple-system, PingFang SC, sans-serif" : "11.5px -apple-system, PingFang SC, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(`#${i + 1} ${s.name}`, padL - 10, cy + 4);
+
+        let curX = padL;
+        const segs = [
+          { val: Math.max(0, s.base + s.spread), col: "#1b4d89" },
+          { val: Math.max(0, s.swap), col: "#0e7468" },
+          { val: Math.max(0, s.fee), col: "#a8620a" },
+          { val: Math.max(0, s.tax), col: "#b8332e" }
+        ];
+        segs.forEach((sg) => {
+          if (sg.val <= 0) return;
+          const sw = (sg.val / maxRate) * plotW;
+          ctx.fillStyle = sg.col;
+          ctx.fillRect(curX, by, sw, barH);
+          curX += sw;
+        });
+
+        if (s.swap < 0) {
+          const netX = xOf(s.allInPct);
+          ctx.fillStyle = "rgba(243, 242, 238, 0.72)";
+          ctx.fillRect(netX, by + 1, Math.max(0, curX - netX), barH - 2);
+          ctx.strokeStyle = "#0e7468";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(netX, by - 2);
+          ctx.lineTo(netX, by + barH + 2);
+          ctx.stroke();
+        }
+
+        const labelX = xOf(Math.max(s.allInPct, 0)) + 7;
+        ctx.fillStyle = "#141619";
+        ctx.font = "700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(`${s.allInPct.toFixed(2)}%`, Math.min(w - padR + 6, labelX), cy + 4);
+      });
+    }
+
+    /* 04. Multi-Line Time-Series Canvas Charts (High Hue Contrast, Zero Clutter) */
+    function drawMultiLineChart(canvasId, seriesSpecs, minDate, normalizeBase100 = false, unitSuffix = "%") {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const { ctx, w, h } = setupHiDpiCanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const prepared = seriesSpecs.map((sp) => {
+        const raw = (sp.points || state.series[sp.id] || []).filter((p) => p[0] >= minDate && Number.isFinite(Number(p[1])));
+        if (!raw.length) return { ...sp, pts: [] };
+        const base = Number(raw[0][1]) || 1;
+        const pts = raw.map((p) => [p[0], normalizeBase100 ? (Number(p[1]) / base) * 100 : Number(p[1])]);
+        return { ...sp, pts };
+      }).filter((s) => s.pts.length >= 2);
+
+      if (!prepared.length) return;
+
+      let minV = Infinity, maxV = -Infinity;
+      let minD = "9999-99-99", maxD = "0000-00-00";
+      prepared.forEach((s) => {
+        s.pts.forEach(([d, v]) => {
+          if (v < minV) minV = v;
+          if (v > maxV) maxV = v;
+          if (d < minD) minD = d;
+          if (d > maxD) maxD = d;
+        });
+      });
+      if (minV === maxV) { minV -= 1; maxV += 1; }
+      const spanV = maxV - minV;
+      minV -= spanV * 0.08;
+      maxV += spanV * 0.08;
+
+      const t0 = Date.parse(minD);
+      const t1 = Math.max(t0 + 86400000, Date.parse(maxD));
+
+      const padL = 48, padR = 54, padT = 12, padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const xOf = (dStr) => padL + ((Date.parse(dStr) - t0) / (t1 - t0)) * plotW;
+      const yOf = (v) => padT + (1 - (v - minV) / (maxV - minV)) * plotH;
+
+      ctx.strokeStyle = "#e6e4dd";
+      ctx.lineWidth = 1;
+      ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#616670";
+      for (let i = 0; i <= 4; i++) {
+        const val = minV + ((maxV - minV) * i) / 4;
+        const gy = yOf(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(w - padR, gy);
+        ctx.stroke();
+        ctx.textAlign = "right";
+        ctx.fillText(val.toFixed(normalizeBase100 ? 1 : 2) + unitSuffix, padL - 6, gy + 3.5);
+      }
+
+      if (normalizeBase100 && minV < 100 && maxV > 100) {
+        const y100 = yOf(100);
+        ctx.strokeStyle = "#86837a";
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(padL, y100);
+        ctx.lineTo(w - padR, y100);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.textAlign = "left";
+      ctx.fillText(minD.slice(0, 7), padL, h - 6);
+      const midIso = new Date((t0 + t1) / 2).toISOString().slice(0, 7);
+      ctx.textAlign = "center";
+      ctx.fillText(midIso, padL + plotW / 2, h - 6);
+      ctx.textAlign = "right";
+      ctx.fillText(maxD.slice(0, 7), w - padR, h - 6);
+
+      prepared.forEach((s) => {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 1.85;
+        ctx.beginPath();
+        s.pts.forEach(([d, v], idx) => {
+          const px = xOf(d), py = yOf(v);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        const last = s.pts[s.pts.length - 1];
+        const lx = xOf(last[0]), ly = yOf(last[1]);
+        ctx.fillStyle = s.color;
+        ctx.fillRect(lx - 2, ly - 2, 4, 4);
+        ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(last[1].toFixed(normalizeBase100 ? 1 : 2) + unitSuffix, lx + 5, ly + 3.5);
+      });
+    }
+
+    function renderCharts() {
+      const minDate = document.getElementById("chartRangeSelect").value;
+      drawMultiLineChart(
+        "ratesChartCanvas",
+        [
+          { id: "us_sofr", color: "#1b4d89" },
+          { id: "cn_cnh_hibor_1y", color: "#b8332e" },
+          { id: "cn_lpr_1y", color: "#0e7468" },
+          { id: "cn_mtn_aaa_3y", color: "#a8620a" }
+        ],
+        minDate,
+        false,
+        "%"
+      );
+
+      const fxSpecs = [
+        { id: "us_usdcny", color: "#1b4d89" },
+        { id: "fx_usdmyr", color: "#b8332e" },
+        { id: "eu_eurcny", color: "#0e7468" },
+        { id: "fx_usdsgd", color: "#5b4699" }
+      ];
+      if (state.customCsvPoints.length >= 2) {
+        fxSpecs.push({ id: "ifind_custom", color: "#a8620a", points: state.customCsvPoints });
+      }
+      document.getElementById("ifindLegendItem").style.display = state.customCsvPoints.length >= 2 ? "inline-flex" : "none";
+      drawMultiLineChart("fxChartCanvas", fxSpecs, minDate, true, "");
+    }
+
+    function parseIfindCsv(text) {
+      const lines = String(text || "").trim().split(/\r?\n/);
+      const pts = [];
+      for (const line of lines) {
+        const parts = line.trim().split(/[\t,;]+/);
+        if (parts.length < 2) continue;
+        const dRaw = parts[0].trim().replace(/\//g, "-");
+        if (!/^\d{4}-\d{2}-\d{2}/.test(dRaw)) continue;
+        const val = Number(parts[1].trim().replace(/,/g, ""));
+        if (!Number.isFinite(val)) continue;
+        pts.push([dRaw.slice(0, 10), Math.abs(val) > 0 ? Math.abs(val) : val]);
+      }
+      pts.sort((a, b) => a[0].localeCompare(b[0]));
+      return pts;
+    }
+
+    function renderAll() {
+      renderOverviewCards();
+      renderQuotaSection();
+      renderPricingSection();
+      renderCharts();
+    }
+
+    function initEvents() {
+      const shell = document.getElementById("workspaceShell");
+      const btnRail = document.getElementById("btnToggleRail");
+      if (new URLSearchParams(location.search).get("embed") === "1" || window.innerWidth < 920) {
+        shell.classList.add("collapsed");
+        btnRail.textContent = "展开";
+      }
+      btnRail.addEventListener("click", () => {
+        const isCol = shell.classList.toggle("collapsed");
+        btnRail.textContent = isCol ? "展开" : "折叠";
+        setTimeout(() => { renderPricingSection(); renderCharts(); }, 60);
+      });
+
+      ["qEntityType", "qCapitalYi", "qSpotUsd", "qSpotEur"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", () => {
+          renderQuotaSection();
+          renderPricingSection();
+        });
+      });
+
+      ["pNotionalYi", "pTenorYears", "pOnshoreBase", "pCnhSpreadBp", "pUsdSpreadBp", "pUsdSwapPips", "pSblcFeePct", "pWhtPct"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", () => renderPricingSection());
+      });
+
+      document.getElementById("quotaLedgerBody").addEventListener("input", (e) => {
+        const tr = e.target.closest("tr[data-rowid]");
+        if (!tr) return;
+        const row = state.ledger.find((x) => x.id === Number(tr.dataset.rowid));
+        if (!row) return;
+        const field = e.target.dataset.edit;
+        if (field === "amtOrig") row.amtOrig = Number(e.target.value) || 0;
+        else if (field === "name") row.name = e.target.value;
+        else if (field === "ccy") row.ccy = e.target.value;
+        else if (field === "tenor") row.tenor = e.target.value;
+        renderQuotaSection();
+      });
+
+      document.getElementById("quotaLedgerBody").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del]");
+        if (!delBtn) return;
+        const id = Number(delBtn.dataset.del);
+        state.ledger = state.ledger.filter((x) => x.id !== id);
+        renderQuotaSection();
+      });
+
+      document.getElementById("btnAddDebtRow").addEventListener("click", () => {
+        state.ledger.push({
+          id: state.nextRowId++,
+          dir: "debt",
+          name: "拟新增跨境融资模拟笔",
+          ccy: "USD",
+          amtOrig: 1.00,
+          tenor: "long"
+        });
+        renderQuotaSection();
+      });
+
+      document.getElementById("btnAddLoanRow").addEventListener("click", () => {
+        state.ledger.push({
+          id: state.nextRowId++,
+          dir: "loan",
+          name: "拟新增境外子公司放款模拟笔",
+          ccy: "CNY",
+          amtOrig: 3.00,
+          tenor: "long"
+        });
+        renderQuotaSection();
+      });
+
+      document.getElementById("chartRangeSelect").addEventListener("change", () => renderCharts());
+
+      const csvInput = document.getElementById("ifindCsvInput");
+      const statsBar = document.getElementById("ifindStatsBar");
+      const handleCsvUpdate = () => {
+        state.customCsvPoints = parseIfindCsv(csvInput.value);
+        if (state.customCsvPoints.length >= 2) {
+          const first = state.customCsvPoints[0];
+          const last = state.customCsvPoints[state.customCsvPoints.length - 1];
+          const chgPct = ((last[1] - first[1]) / (first[1] || 1)) * 100;
+          statsBar.textContent = `已叠加 ${state.customCsvPoints.length} 个观测点（${first[0]} 至 ${last[0]}）｜最新值 ${last[1].toFixed(2)}｜区间变动 ${(chgPct >= 0 ? "+" : "") + chgPct.toFixed(2)}%`;
+        } else {
+          statsBar.textContent = "当前未加载外部 iFinD 粘贴序列（至少需 2 行 YYYY-MM-DD, 数值）。";
+        }
+        renderCharts();
+      };
+      csvInput.addEventListener("input", handleCsvUpdate);
+
+      document.getElementById("btnLoadSampleCsv").addEventListener("click", () => {
+        csvInput.value = [
+          "日期,CFETS_1Y掉期点绝对值(Pips)",
+          "2024-01-15,2480",
+          "2024-05-15,2790",
+          "2024-09-15,2150",
+          "2025-01-15,1980",
+          "2025-06-15,1860",
+          "2025-11-15,1790",
+          "2026-04-15,1720",
+          "2026-09-15,1690",
+          "2026-12-04,1675"
+        ].join("\n");
+        handleCsvUpdate();
+      });
+
+      document.getElementById("btnClearCsv").addEventListener("click", () => {
+        csvInput.value = "";
+        handleCsvUpdate();
+      });
+
+      window.addEventListener("resize", () => {
+        renderPricingSection();
+        renderCharts();
+      });
+    }
+
+    syncInputsFromLiveMeta();
+    initEvents();
+    renderAll();
+    tryLiveUpgrade();
+  </script>
+</body>
+</html>

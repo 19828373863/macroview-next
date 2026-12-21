@@ -1,5 +1,4 @@
-# Local workspace, logs & macOS artifacts
-.work/
+# Local runtime logs & macOS/Python caches
 logs/
 .DS_Store
 __pycache__/
@@ -9,4 +8,4 @@ __pycache__/
 .env
 .venv/
 node_modules/
-docs/superpowers/
+reports/
