@@ -12,27 +12,27 @@
     "美国宏观": {
       "slug": "us_macro",
       "count": 125,
-      "bytes": 291434
+      "bytes": 291431
     },
     "国际宏观": {
       "slug": "global_macro",
       "count": 187,
-      "bytes": 461686
+      "bytes": 461681
     },
     "利率与债券": {
       "slug": "rates_bonds",
       "count": 203,
-      "bytes": 462161
+      "bytes": 462193
     },
     "外汇与大宗": {
       "slug": "fx_commodities",
       "count": 91,
-      "bytes": 208996
+      "bytes": 208905
     },
     "股市与金融压力": {
       "slug": "equities_stress",
       "count": 51,
-      "bytes": 111884
+      "bytes": 111891
     }
   }
 }
