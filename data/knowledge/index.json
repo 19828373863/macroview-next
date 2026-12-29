@@ -22,17 +22,17 @@
     "利率与债券": {
       "slug": "rates_bonds",
       "count": 203,
-      "bytes": 462258
+      "bytes": 462285
     },
     "外汇与大宗": {
       "slug": "fx_commodities",
       "count": 91,
-      "bytes": 208936
+      "bytes": 208929
     },
     "股市与金融压力": {
       "slug": "equities_stress",
       "count": 51,
-      "bytes": 111924
+      "bytes": 111925
     }
   }
 }
