@@ -27,12 +27,12 @@
     "外汇与大宗": {
       "slug": "fx_commodities",
       "count": 91,
-      "bytes": 208907
+      "bytes": 208904
     },
     "股市与金融压力": {
       "slug": "equities_stress",
       "count": 51,
-      "bytes": 111885
+      "bytes": 111877
     }
   }
 }
